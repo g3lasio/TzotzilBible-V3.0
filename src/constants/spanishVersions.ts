@@ -1,8 +1,10 @@
 /**
  * Spanish Bible Version Constants
- * 
- * Defines available Spanish Bible translations and their metadata.
- * Used for version picker UI and text retrieval logic.
+ *
+ * ⚠️ LEGADO SIN USO (dic-2026): ningún módulo importa este archivo y sus
+ * coberturas están desactualizadas. El catálogo vigente es
+ * `bibleVersions.ts` (15 versiones, coberturas de la puerta v2).
+ * Se conserva solo como referencia histórica.
  */
 
 export type SpanishVersionKey = 'RV1960' | 'NVI' | 'TLA' | 'DHH';

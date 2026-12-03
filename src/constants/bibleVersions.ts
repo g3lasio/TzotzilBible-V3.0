@@ -6,9 +6,17 @@
  * cada traducción). Incluidas en la app: SOLO tzotzil + RV1960.
  * Todas las demás se descargan como paquetes (VersionManager).
  *
- * `licenseHold`: versiones detenidas en la verificación de licencias
- * (Fase 1.0) — sin evidencia de permiso de distribución. Se ofrecen con
- * su cobertura real a la vista; NO se anuncian como completas.
+ * `licenseHold`: versiones detenidas (Fase 1.0 por licencias; tras la
+ * corrección de fidelidad de dic-2026, PDDPT y BES quedan detenidas por
+ * DATOS: no existe fuente pública verificada de su misma edición).
+ * Se ofrecen con su cobertura real a la vista; NO se anuncian completas.
+ *
+ * Corrección de fidelidad (dic-2026): DHH, RVC, NBLA, TLA y VBL se
+ * completaron desde fuentes públicas DE SU MISMA EDICIÓN (huella de
+ * edición verificada antes de rellenar; detalle en
+ * scripts/data/expected_inventory.json y el reporte de la corrección).
+ * `hasDeuterocanon`: la edición de la versión incluye deuterocanónicos,
+ * disponibles como módulo descargable separado (bloque E).
  */
 export type BibleVersion = {
   id: string;
@@ -26,6 +34,8 @@ export type BibleVersion = {
   downloadSizeMB?: number;
   licenseHold?: boolean;
   dataNote?: string;
+  hasDeuterocanon?: boolean;
+  deuteroSizeMB?: number;
 };
 
 export const TZOTZIL_VERSION: BibleVersion = {
@@ -57,6 +67,7 @@ export const SECONDARY_VERSIONS: BibleVersion[] = [
     coverage: 100,
     isBundled: true,
     isDownloadable: false,
+    dataNote: 'Completa según su edición: Apocalipsis 12:18 no existe en la RV1960 (la numeración salta de 12:17 a 13:1) y se muestra como omisión.',
   },
 
   // === DESCARGABLES COMPLETAS (verificadas por la puerta) ===
@@ -99,7 +110,7 @@ export const SECONDARY_VERSIONS: BibleVersion[] = [
     isBundled: false,
     isDownloadable: true,
     downloadSizeMB: 5.4,
-    dataNote: 'Cantares y Hechos completados desde el texto público de la misma traducción.',
+    dataNote: 'Cantares y Hechos realineados a una sola impresión de la NTV (la de BibleGateway, la misma que domina en el resto del texto).',
   },
   {
     id: 'rva2015',
@@ -109,10 +120,11 @@ export const SECONDARY_VERSIONS: BibleVersion[] = [
     color: '#27ae60',
     textField: 'text_spanish_rva2015',
     isAvailable: true,
-    coverage: 99.98,
+    coverage: 99.93,
     isBundled: false,
     isDownloadable: true,
     downloadSizeMB: 5.0,
+    dataNote: 'Casi completa: quedan 2 huecos conocidos (Salmos 71:1 y 134:1) sin fuente verificada de su edición.',
   },
   {
     id: 'tlai',
@@ -155,7 +167,9 @@ export const SECONDARY_VERSIONS: BibleVersion[] = [
     downloadSizeMB: 5.0,
   },
 
-  // === DETENIDAS POR LICENCIA (cobertura real, sin anunciar completas) ===
+  // === COMPLETADAS EN LA CORRECCIÓN DE FIDELIDAD (dic-2026) ===
+  // Rellenos desde fuentes públicas de la MISMA edición, con huella
+  // verificada; cada una queda completa según SU edición.
   {
     id: 'dhh',
     name: 'Dios Habla Hoy',
@@ -164,12 +178,13 @@ export const SECONDARY_VERSIONS: BibleVersion[] = [
     color: '#e67e22',
     textField: 'text_spanish_dhh',
     isAvailable: true,
-    coverage: 79.96,
+    coverage: 99.94,
     isBundled: false,
     isDownloadable: true,
-    downloadSizeMB: 4.3,
-    licenseHold: true,
-    dataNote: 'Incompleta: faltan Salmos y los Evangelios. Licencia por confirmar.',
+    downloadSizeMB: 4.9,
+    dataNote: 'Completa según su edición: Salmos y Evangelios completados desde la misma edición (texto público). Los 16 versículos del texto crítico que la DHH no imprime se muestran como omisión. Su edición con deuterocanónicos está disponible como módulo aparte.',
+    hasDeuterocanon: true,
+    deuteroSizeMB: 0.8,
   },
   {
     id: 'tla',
@@ -179,12 +194,13 @@ export const SECONDARY_VERSIONS: BibleVersion[] = [
     color: '#1abc9c',
     textField: 'text_spanish_tla',
     isAvailable: true,
-    coverage: 92.08,
+    coverage: 99.99,
     isBundled: false,
     isDownloadable: true,
     downloadSizeMB: 7.2,
-    licenseHold: true,
-    dataNote: 'Incompleta: falta el libro de Salmos. Licencia por confirmar.',
+    dataNote: 'Completa según su edición: Salmos completado desde la misma edición (texto público). Su edición con deuterocanónicos está disponible como módulo aparte.',
+    hasDeuterocanon: true,
+    deuteroSizeMB: 0.9,
   },
   {
     id: 'nbla',
@@ -194,12 +210,11 @@ export const SECONDARY_VERSIONS: BibleVersion[] = [
     color: '#6c3483',
     textField: 'text_spanish_nbla',
     isAvailable: true,
-    coverage: 92.08,
+    coverage: 99.99,
     isBundled: false,
     isDownloadable: true,
-    downloadSizeMB: 4.7,
-    licenseHold: true,
-    dataNote: 'Incompleta: falta el libro de Salmos. Licencia por confirmar.',
+    downloadSizeMB: 4.8,
+    dataNote: 'Completa según su edición: Salmos completado desde la misma edición (texto público).',
   },
   {
     id: 'rvc',
@@ -209,12 +224,11 @@ export const SECONDARY_VERSIONS: BibleVersion[] = [
     color: '#16a085',
     textField: 'text_spanish_rvc',
     isAvailable: true,
-    coverage: 87.88,
+    coverage: 100,
     isBundled: false,
     isDownloadable: true,
-    downloadSizeMB: 4.5,
-    licenseHold: true,
-    dataNote: 'Incompleta: faltan los Evangelios. Licencia por confirmar.',
+    downloadSizeMB: 4.8,
+    dataNote: 'Completa según su edición: los Evangelios se completaron desde la misma edición (texto público). La RVC sí incluye versículos que otras versiones modernas omiten.',
   },
   {
     id: 'vbl',
@@ -224,13 +238,14 @@ export const SECONDARY_VERSIONS: BibleVersion[] = [
     color: '#d35400',
     textField: 'text_spanish_vbl',
     isAvailable: true,
-    coverage: 89.22,
+    coverage: 99.94,
     isBundled: false,
     isDownloadable: true,
-    downloadSizeMB: 4.8,
-    licenseHold: true,
-    dataNote: 'Incompleta: faltan Salmos y Lamentaciones. Licencia por confirmar.',
+    downloadSizeMB: 5.0,
+    dataNote: 'Completa según su edición: Salmos, Lamentaciones y los huecos dispersos se completaron desde el texto público de la misma edición (VPL).',
   },
+
+  // === DETENIDA POR DATOS (cobertura real, sin anunciar completa) ===
   {
     id: 'pddpt',
     name: 'Palabra de Dios para Todos',
@@ -244,7 +259,7 @@ export const SECONDARY_VERSIONS: BibleVersion[] = [
     isDownloadable: true,
     downloadSizeMB: 4.0,
     licenseHold: true,
-    dataNote: 'Incompleta: faltan Salmos, Proverbios, Eclesiastés, Cantares y Lamentaciones. Licencia por confirmar.',
+    dataNote: 'Incompleta y detenida: faltan Salmos, Proverbios, Eclesiastés, Cantares y Lamentaciones, y hay huecos en muchos otros libros. Las fuentes públicas disponibles traen OTRA edición de la PDT (la huella no coincide), así que no se rellenó para no mezclar ediciones.',
   },
 ];
 
