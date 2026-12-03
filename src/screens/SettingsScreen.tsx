@@ -12,10 +12,9 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { NevinAIService } from '../services/NevinAIService';
 import NotificationService from '../services/NotificationService';
 import MainLayout from '../components/MainLayout';
-import { FONTS } from '../config';
+import { FONTS, APP_VERSION } from '../config';
+import { useTheme, ThemeName, FontSizeName } from '../theme/ThemeContext';
 import type { RootStackParamList } from '../types/navigation';
-
-const APP_VERSION = '7.0.0';
 const FEEDBACK_EMAIL = 'feedback@tzotzilbible.app';
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
 
@@ -29,6 +28,7 @@ const COLORS = {
 
 export default function SettingsScreen() {
   const navigation = useNavigation<NavigationProp>();
+  const theme = useTheme();
   const [fontSize, setFontSize] = useState('medium');
   const [nevinStyle, setNevinStyle] = useState<'devocional' | 'academico' | 'conversacional'>('devocional');
   const [dailyVerseEnabled, setDailyVerseEnabled] = useState(false);
@@ -187,7 +187,61 @@ export default function SettingsScreen() {
       <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
 
         <View style={styles.section}>
-          <Text style={[styles.sectionTitle, { color: COLORS.reading, textShadowColor: COLORS.reading }]}>LECTURA</Text>
+          <Text style={[styles.sectionTitle, { color: COLORS.reading, textShadowColor: COLORS.reading }]}>APARIENCIA Y LECTURA</Text>
+          {/* Tema (Fase 2): claro / oscuro / sepia — papel cálido y tinta */}
+          <View style={styles.settingCard}>
+            <LinearGradient colors={['rgba(20,30,45,0.8)', 'rgba(15,25,40,0.9)']} style={styles.settingGradient}>
+              <View style={styles.settingRow}>
+                <View style={[styles.iconBadge, { backgroundColor: `${COLORS.reading}18` }]}>
+                  <MaterialCommunityIcons name="palette-outline" size={20} color={COLORS.reading} />
+                </View>
+                <View style={styles.settingInfo}>
+                  <Text style={styles.settingTitle}>Tema</Text>
+                  <Text style={styles.settingDesc}>Papel cálido y tinta, sin neón</Text>
+                </View>
+              </View>
+              <View style={styles.styleChips}>
+                {([
+                  { key: 'claro', label: 'Claro' },
+                  { key: 'oscuro', label: 'Oscuro' },
+                  { key: 'sepia', label: 'Sepia' },
+                ] as { key: ThemeName; label: string }[]).map(opt => (
+                  <TouchableOpacity
+                    key={opt.key}
+                    style={[styles.styleChip, theme.themeName === opt.key && { borderColor: COLORS.reading, backgroundColor: `${COLORS.reading}18` }]}
+                    onPress={() => theme.setThemeName(opt.key)}
+                  >
+                    <Text style={[styles.styleChipText, theme.themeName === opt.key && { color: COLORS.reading }]}>{opt.label}</Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            </LinearGradient>
+          </View>
+          {/* Tamaño de letra global S–XL (Fase 2) */}
+          <View style={styles.settingCard}>
+            <LinearGradient colors={['rgba(20,30,45,0.8)', 'rgba(15,25,40,0.9)']} style={styles.settingGradient}>
+              <View style={styles.settingRow}>
+                <View style={[styles.iconBadge, { backgroundColor: `${COLORS.reading}18` }]}>
+                  <MaterialCommunityIcons name="format-size" size={20} color={COLORS.reading} />
+                </View>
+                <View style={styles.settingInfo}>
+                  <Text style={styles.settingTitle}>Tamaño de letra</Text>
+                  <Text style={styles.settingDesc}>Para leer los versículos</Text>
+                </View>
+                <View style={styles.fontSizeControl}>
+                  {(['S', 'M', 'L', 'XL'] as FontSizeName[]).map((size, i) => (
+                    <TouchableOpacity
+                      key={size}
+                      style={[styles.fontButton, theme.fontSizeName === size && styles.fontButtonActive]}
+                      onPress={() => theme.setFontSizeName(size)}
+                    >
+                      <Text style={[styles.fontButtonText, { fontSize: 10 + i * 3 }, theme.fontSizeName === size && styles.fontButtonTextActive]}>A</Text>
+                    </TouchableOpacity>
+                  ))}
+                </View>
+              </View>
+            </LinearGradient>
+          </View>
           <FontSizeSelector />
         </View>
 

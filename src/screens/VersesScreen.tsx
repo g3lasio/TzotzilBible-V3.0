@@ -15,6 +15,10 @@ import VersionToggle, { TogglePosition } from '../components/VersionToggle';
 import VersionPickerModal from '../components/VersionPickerModal';
 import BibleWheelPicker from '../components/BibleWheelPicker';
 import { TZOTZIL_VERSION, SECONDARY_VERSIONS, BibleVersion, getVersionById } from '../constants/bibleVersions';
+import { useTheme, READING_FONT_FAMILY } from '../theme/ThemeContext';
+import { userDataService } from '../services/UserDataService';
+import { audioService, ChapterAudioState } from '../services/AudioService';
+import { versionManager } from '../services/VersionManager';
 
 const DEFAULT_SECONDARY_VERSION = 'rv1960';
 
@@ -60,6 +64,8 @@ const FONT_SIZE_KEY = 'verse_font_size';
 export default function VersesScreen() {
   const route = useRoute<VersesRouteProp>();
   const navigation = useNavigation<NavigationProp>();
+  const theme = useTheme();
+  const { colors } = theme;
   const { book, chapter, initialVerse, fromReadingPlan, planDay, totalChapters } = route.params;
   
   const [verses, setVerses] = useState<BibleVerse[]>([]);
@@ -77,6 +83,13 @@ export default function VersesScreen() {
   const [chaptersRead, setChaptersRead] = useState(0);
   const [canComplete, setCanComplete] = useState(false);
   const [wheelPickerVisible, setWheelPickerVisible] = useState(false);
+  const [audioState, setAudioState] = useState<ChapterAudioState>(audioService.getState());
+
+  useEffect(() => audioService.subscribe(setAudioState), []);
+  // Al salir del capítulo o cambiar de capítulo, el audio se detiene.
+  useEffect(() => {
+    return () => { audioService.stop(); };
+  }, [book, chapter]);
 
   const loadVerses = async () => {
     try {
@@ -84,7 +97,20 @@ export default function VersesScreen() {
       const verseData = await BibleService.getVerses(book, chapter);
       setVerses(verseData);
       setError(null);
-      
+
+      // Historial + «continuar leyendo» (Fase 1)
+      if (verseData.length > 0) {
+        const first = verseData[0];
+        userDataService.recordHistory({
+          book_id: first.book_id, book_name: book,
+          chapter, verse: initialVerse ?? first.verse,
+        }).catch(() => {});
+        userDataService.setLastPosition({
+          book_id: first.book_id, book_name: book,
+          chapter, verse: initialVerse ?? first.verse,
+        }).catch(() => {});
+      }
+
       // Track chapter read for reading plan
       if (fromReadingPlan && planDay) {
         const ReadingPlanService = (await import('../services/ReadingPlanService')).default;
@@ -125,6 +151,10 @@ export default function VersesScreen() {
       
       if (savedFontSize !== null && ['small', 'medium', 'large'].includes(savedFontSize)) {
         setFontSize(savedFontSize as 'small' | 'medium' | 'large');
+        // El tamaño vive en el tema global (Fase 2): S/M/L/XL.
+        theme.setFontSizeName(
+          savedFontSize === 'small' ? 'S' : savedFontSize === 'large' ? 'L' : 'M'
+        );
       }
     } catch (error) {
       console.error('Error loading preferences:', error);
@@ -149,6 +179,7 @@ export default function VersesScreen() {
   };
 
   useEffect(() => {
+    versionManager.initialize();
     loadVerses();
     loadPreferences();
     loadFavorites();
@@ -186,15 +217,35 @@ export default function VersesScreen() {
   const toggleFavorite = async (verse: BibleVerse) => {
     const verseKey = `${book}-${chapter}-${verse.verse}`;
     const newFavorites = new Set(favorites);
-    
-    if (newFavorites.has(verseKey)) {
+    const isFav = newFavorites.has(verseKey);
+
+    if (isFav) {
       newFavorites.delete(verseKey);
     } else {
       newFavorites.add(verseKey);
     }
-    
+
     setFavorites(newFavorites);
     await AsyncStorage.setItem(FAVORITES_KEY, JSON.stringify([...newFavorites]));
+
+    // Espejo en UserDataService: el marcador vive también en la pantalla
+    // de Marcadores (Fase 1), con el texto tzotzil como principal.
+    try {
+      if (isFav) {
+        await userDataService.removeBookmark(verse.book_id, chapter, verse.verse, 'tzotzil');
+      } else {
+        await userDataService.addBookmark({
+          book_id: verse.book_id,
+          book_name: book,
+          chapter,
+          verse: verse.verse,
+          version_id: 'tzotzil',
+          text: verse.text_tzotzil || '',
+        });
+      }
+    } catch (e) {
+      console.error('Error espejando marcador:', e);
+    }
     setMenuVisible(false);
     setSelectedVerse(null);
   };
@@ -211,28 +262,48 @@ export default function VersesScreen() {
   const askNevinAboutVerse = (verse: BibleVerse) => {
     setMenuVisible(false);
     setSelectedVerse(null);
-    
+
     const question = `Nevin, explícame este versículo: ${book} ${chapter}:${verse.verse}`;
-    
-    navigation.dispatch(
-      CommonActions.navigate({
-        name: 'MainTabs',
-        params: {
-          screen: 'NevinTab',
-          params: {
-            initialQuestion: question,
-            verseContext: {
-              book,
-              chapter,
-              verse: verse.verse,
-              textTzotzil: verse.text_tzotzil,
-              textSpanish: verse.text
-            }
-          }
-        },
-        merge: true
-      })
-    );
+
+    // Nevin vive dentro de este mismo stack («Leer») desde la Fase 2.
+    navigation.navigate('Nevin', {
+      initialQuestion: question,
+      verseContext: {
+        book,
+        chapter,
+        verse: verse.verse,
+        textTzotzil: verse.text_tzotzil,
+        textSpanish: verse.text,
+      },
+    });
+  };
+
+  /** Escucha un solo versículo en voz alta (acción «Escuchar»). */
+  const listenVerse = (verse: BibleVerse) => {
+    setMenuVisible(false);
+    setSelectedVerse(null);
+    const text = displayMode === 'secondary'
+      ? (verse[currentSecondaryVersion.textField] || '')
+      : (verse.text_tzotzil || '');
+    if (text.trim()) {
+      audioService.playChapter(book, chapter, [text]);
+    }
+  };
+
+  /** Lee el capítulo completo en la vista actual (tzotzil por defecto). */
+  const listenChapter = () => {
+    if (audioState.status === 'playing' && audioState.bookName === book && audioState.chapter === chapter) {
+      audioService.pause();
+      return;
+    }
+    if (audioState.status === 'paused' && audioState.bookName === book && audioState.chapter === chapter) {
+      audioService.resume();
+      return;
+    }
+    const texts = verses.map((v) => displayMode === 'secondary'
+      ? (v[currentSecondaryVersion.textField] || '')
+      : (v.text_tzotzil || ''));
+    audioService.playChapter(book, chapter, texts);
   };
 
   const handleDisplayModeChange = (mode: DisplayMode) => {
@@ -258,24 +329,24 @@ export default function VersesScreen() {
   const handleShare = async (verse: BibleVerse, secondaryVersion: BibleVersion) => {
     try {
       let text = `${book} ${chapter}:${verse.verse}\n`;
-      
+
       if (displayMode === 'tzotzil') {
         text += `\n${TZOTZIL_VERSION.shortName}:\n${verse.text_tzotzil}`;
       } else if (displayMode === 'secondary') {
-        const { text: verseText, isFallback } = getVerseText(verse, secondaryVersion);
-        if (verseText) {
-          const versionLabel = isFallback ? `${secondaryVersion.shortName} (RV1960)` : secondaryVersion.shortName;
-          text += `\n${versionLabel}:\n${verseText}`;
+        const result = getVerseText(verse, secondaryVersion);
+        if (result.state === 'ok') {
+          text += `\n${secondaryVersion.shortName}:\n${result.text}`;
+        } else {
+          text += `\n${secondaryVersion.shortName}: (este versículo no aparece en esta versión)`;
         }
       } else {
         text += `\n${TZOTZIL_VERSION.shortName}:\n${verse.text_tzotzil}`;
-        const { text: verseText, isFallback } = getVerseText(verse, secondaryVersion);
-        if (verseText) {
-          const versionLabel = isFallback ? `${secondaryVersion.shortName} (RV1960)` : secondaryVersion.shortName;
-          text += `\n\n${versionLabel}:\n${verseText}`;
+        const result = getVerseText(verse, secondaryVersion);
+        if (result.state === 'ok') {
+          text += `\n\n${secondaryVersion.shortName}:\n${result.text}`;
         }
       }
-      
+
       await Share.share({
         message: `${text}\n\n- Tzotzil Bible`,
       });
@@ -306,173 +377,185 @@ export default function VersesScreen() {
   };
 
   /**
-   * Get verse text for a specific version with fallback to RV1960
-   * Returns object with text and whether fallback was used
+   * Texto de un versículo en una versión, SIN sustituciones silenciosas
+   * (Fase 0): si la versión no trae el versículo, el estado lo dice —
+   * 'omitted' (la traducción no lo incluye) o 'not-downloaded' (la
+   * versión aún no está en el aparato) — y la pantalla muestra «—»
+   * con su nota, nunca el texto de otra versión disfrazado.
    */
-  const getVerseText = (verse: BibleVerse, version: BibleVersion): { text: string | undefined; isFallback: boolean } => {
+  const getVerseText = (
+    verse: BibleVerse,
+    version: BibleVersion
+  ): { text?: string; state: 'ok' | 'omitted' | 'not-downloaded' } => {
     const text = verse[version.textField];
-    
-    // If text exists and is not empty, return it
     if (text && text.trim()) {
-      return { text, isFallback: false };
+      return { text, state: 'ok' };
     }
-    
-    // Fallback to RV1960 if available
-    const fallbackText = verse.text_spanish_rv1960 || verse.text;
-    return { 
-      text: fallbackText, 
-      isFallback: true 
-    };
+    if (!version.isBundled && !versionManager.isVersionDownloaded(version.id)) {
+      return { state: 'not-downloaded' };
+    }
+    return { state: 'omitted' };
   };
 
   const currentSecondaryVersion = getAvailableSecondaryVersion(selectedSecondaryVersion);
 
+  // Tamaños de lectura del tema (serif, interlineado 1.6 — Fase 2).
   const getFontSizeValue = () => {
-    switch (fontSize) {
-      case 'small': return { normal: 14, parallel: 11 };
-      case 'large': return { normal: 18, parallel: 15 };
-      default: return { normal: 16, parallel: 13 };
-    }
+    return { normal: theme.fontSize, parallel: Math.max(13, theme.fontSize - 3) };
   };
 
   const getLineHeightValue = () => {
-    switch (fontSize) {
-      case 'small': return { normal: 22, parallel: 18 };
-      case 'large': return { normal: 30, parallel: 24 };
-      default: return { normal: 26, parallel: 21 };
-    }
+    return { normal: theme.lineHeight, parallel: Math.round(theme.lineHeight * 0.85) };
   };
 
-  const renderVerseSingle = (verse: BibleVerse, mode: 'tzotzil' | 'secondary') => {
+  /** Nota visible cuando una versión no trae el versículo (Fase 0). */
+  const renderOmittedNote = (state: 'omitted' | 'not-downloaded', small = false) => (
+    <View style={styles.omittedBlock}>
+      <Text style={[styles.omittedDash, { color: colors.textMuted }, small && styles.omittedDashSmall]}>—</Text>
+      <Text style={[styles.omittedText, { color: colors.textMuted }, small && styles.omittedTextSmall]}>
+        {state === 'not-downloaded'
+          ? `La versión ${currentSecondaryVersion.shortName} aún no está descargada. Ábrela desde el selector de versiones.`
+          : `Este versículo no aparece en ${currentSecondaryVersion.shortName}.`}
+      </Text>
+    </View>
+  );
+
+  const renderVerseSingle = (verse: BibleVerse, mode: 'tzotzil' | 'secondary', index = -1) => {
     let verseText: string | undefined;
-    let isFallback = false;
-    
+    let omittedState: 'omitted' | 'not-downloaded' | null = null;
+
     if (mode === 'tzotzil') {
       verseText = verse.text_tzotzil;
     } else {
       const result = getVerseText(verse, currentSecondaryVersion);
       verseText = result.text;
-      isFallback = result.isFallback;
+      if (result.state !== 'ok') omittedState = result.state;
     }
-    
+
+    const isPlayingThis = audioState.status !== 'idle'
+      && audioState.bookName === book && audioState.chapter === chapter
+      && audioState.verseIndex === index;
+
     return (
       <TouchableOpacity
         key={verse.id || `${verse.chapter}-${verse.verse}`}
         style={[
           styles.verseCard,
-          initialVerse === verse.verse && styles.highlightedVerse
+          { backgroundColor: colors.surface, borderColor: colors.border },
+          initialVerse === verse.verse && { borderColor: colors.accent, borderWidth: 2 },
+          isPlayingThis && { borderColor: colors.accent, borderWidth: 2, backgroundColor: colors.accentSoft },
         ]}
+        onPress={() => openVerseMenu(verse)}
         onLongPress={() => handleShare(verse, currentSecondaryVersion)}
         activeOpacity={0.8}
       >
-        <LinearGradient
-          colors={initialVerse === verse.verse 
-            ? ['rgba(0, 255, 136, 0.2)', 'rgba(0, 255, 136, 0.1)']
-            : ['rgba(20, 30, 45, 0.8)', 'rgba(15, 25, 40, 0.9)']}
-          style={styles.verseGradient}
-        >
+        <View style={styles.verseGradient}>
           <View style={styles.singleVerseHeader}>
             <View style={styles.singleHeaderSpacer}>
               {isFavorite(verse) && (
-                <MaterialCommunityIcons name="heart" size={14} color="#ff6b6b" />
+                <MaterialCommunityIcons name="bookmark" size={16} color={colors.accent} />
               )}
             </View>
-            
-            <View style={styles.verseNumberBadge}>
-              <Text style={styles.verseNumber}>{verse.verse}</Text>
+
+            <View style={[styles.verseNumberBadge, { backgroundColor: colors.accentSoft }]}>
+              <Text style={[styles.verseNumber, { color: colors.accent }]}>{verse.verse}</Text>
             </View>
-            
+
             <View style={styles.singleHeaderSpacer}>
               <TouchableOpacity
                 style={styles.menuButton}
                 onPress={() => openVerseMenu(verse)}
               >
-                <MaterialCommunityIcons name="dots-vertical" size={20} color="#6b7c93" />
+                <MaterialCommunityIcons name="dots-vertical" size={20} color={colors.textMuted} />
               </TouchableOpacity>
             </View>
           </View>
-          
+
           <View style={styles.textBlock}>
-            <Text style={[styles.verseText, { fontSize: getFontSizeValue().normal, lineHeight: getLineHeightValue().normal }]}>{verseText}</Text>
-            {isFallback && mode === 'secondary' && (
-              <View style={styles.fallbackIndicator}>
-                <MaterialCommunityIcons name="information-outline" size={12} color="#ffa500" />
-                <Text style={styles.fallbackText}>
-                  Texto de RV1960 (no disponible en {currentSecondaryVersion.shortName})
-                </Text>
-              </View>
+            {omittedState ? (
+              renderOmittedNote(omittedState)
+            ) : (
+              <Text style={[styles.verseText, {
+                color: colors.text,
+                fontFamily: READING_FONT_FAMILY,
+                fontSize: getFontSizeValue().normal,
+                lineHeight: getLineHeightValue().normal,
+              }]}>{verseText}</Text>
             )}
           </View>
-        </LinearGradient>
+        </View>
       </TouchableOpacity>
     );
   };
 
-  const renderVerseParallel = (verse: BibleVerse) => {
+  const renderVerseParallel = (verse: BibleVerse, index = -1) => {
     const secondaryVersion = currentSecondaryVersion;
-    const { text: secondaryText, isFallback } = getVerseText(verse, secondaryVersion);
-    
+    const result = getVerseText(verse, secondaryVersion);
+    const isPlayingThis = audioState.status !== 'idle'
+      && audioState.bookName === book && audioState.chapter === chapter
+      && audioState.verseIndex === index;
+
     return (
       <TouchableOpacity
         key={verse.id || `${verse.chapter}-${verse.verse}`}
         style={[
           styles.parallelVerseCard,
-          initialVerse === verse.verse && styles.highlightedVerse
+          { backgroundColor: colors.surface, borderColor: colors.border },
+          initialVerse === verse.verse && { borderColor: colors.accent, borderWidth: 2 },
+          isPlayingThis && { borderColor: colors.accent, borderWidth: 2, backgroundColor: colors.accentSoft },
         ]}
+        onPress={() => openVerseMenu(verse)}
         onLongPress={() => handleShare(verse, currentSecondaryVersion)}
         activeOpacity={0.8}
       >
-        <LinearGradient
-          colors={initialVerse === verse.verse 
-            ? ['rgba(0, 255, 136, 0.15)', 'rgba(0, 255, 136, 0.08)']
-            : ['rgba(18, 28, 42, 0.95)', 'rgba(12, 22, 36, 0.98)']}
-          style={styles.parallelVerseGradient}
-        >
+        <View style={styles.parallelVerseGradient}>
           <View style={styles.parallelHeaderRow}>
             <View style={styles.parallelHeaderSpacer}>
               {isFavorite(verse) && (
-                <MaterialCommunityIcons name="heart" size={14} color="#ff6b6b" />
+                <MaterialCommunityIcons name="bookmark" size={16} color={colors.accent} />
               )}
             </View>
-            
-            <View style={styles.parallelVerseNumberBadge}>
-              <Text style={styles.parallelVerseNumber}>{verse.verse}</Text>
+
+            <View style={[styles.parallelVerseNumberBadge, { backgroundColor: colors.accentSoft }]}>
+              <Text style={[styles.parallelVerseNumber, { color: colors.accent }]}>{verse.verse}</Text>
             </View>
-            
+
             <View style={styles.parallelHeaderSpacer}>
               <TouchableOpacity
                 style={styles.parallelMenuButton}
                 onPress={() => openVerseMenu(verse)}
               >
-                <MaterialCommunityIcons name="dots-vertical" size={18} color="#6b7c93" />
+                <MaterialCommunityIcons name="dots-vertical" size={18} color={colors.textMuted} />
               </TouchableOpacity>
             </View>
           </View>
-          
+
           <View style={styles.parallelColumns}>
             <View style={styles.parallelColumnLeft}>
-              <Text style={[styles.parallelVerseText, { fontSize: getFontSizeValue().parallel, lineHeight: getLineHeightValue().parallel }]}>{verse.text_tzotzil}</Text>
+              <Text style={[styles.parallelVerseText, {
+                color: colors.text,
+                fontFamily: READING_FONT_FAMILY,
+                fontSize: getFontSizeValue().parallel,
+                lineHeight: getLineHeightValue().parallel,
+              }]}>{verse.text_tzotzil}</Text>
             </View>
-            
-            <View style={styles.holographicDividerContainer}>
-              <LinearGradient
-                colors={['rgba(0, 243, 255, 0)', 'rgba(0, 243, 255, 0.6)', 'rgba(0, 255, 200, 0.9)', 'rgba(0, 243, 255, 0.6)', 'rgba(0, 243, 255, 0)']}
-                style={styles.holographicDivider}
-              />
-              <View style={styles.holographicGlow} />
-            </View>
-            
+
+            <View style={[styles.parallelDivider, { backgroundColor: colors.border }]} />
+
             <View style={styles.parallelColumnRight}>
-              <Text style={[styles.parallelVerseText, { fontSize: getFontSizeValue().parallel, lineHeight: getLineHeightValue().parallel }]}>{secondaryText || '-'}</Text>
-              {isFallback && (
-                <View style={styles.fallbackIndicatorSmall}>
-                  <MaterialCommunityIcons name="information-outline" size={10} color="#ffa500" />
-                  <Text style={styles.fallbackTextSmall}>RV1960</Text>
-                </View>
+              {result.state === 'ok' ? (
+                <Text style={[styles.parallelVerseText, {
+                  color: colors.text,
+                  fontFamily: READING_FONT_FAMILY,
+                  fontSize: getFontSizeValue().parallel,
+                  lineHeight: getLineHeightValue().parallel,
+                }]}>{result.text}</Text>
+              ) : (
+                renderOmittedNote(result.state, true)
               )}
             </View>
           </View>
-        </LinearGradient>
+        </View>
       </TouchableOpacity>
     );
   };
@@ -530,6 +613,34 @@ export default function VersesScreen() {
             <Text style={styles.goToButtonText}>Ir a libro / capítulo</Text>
             <MaterialCommunityIcons name="chevron-right" size={13} color="#00ff88" />
           </TouchableOpacity>
+
+          {/* Escuchar el capítulo (Fase 2): botón grande, reproductor simple */}
+          <View style={styles.listenBar}>
+            <TouchableOpacity
+              style={[styles.listenChapterButton, { backgroundColor: colors.accent }]}
+              onPress={listenChapter}
+              activeOpacity={0.85}
+            >
+              <MaterialCommunityIcons
+                name={audioState.status === 'playing' && audioState.bookName === book && audioState.chapter === chapter ? 'pause' : 'play'}
+                size={26}
+                color={colors.surface}
+              />
+              <Text style={[styles.listenChapterText, { color: colors.surface }]}>
+                {audioState.status !== 'idle' && audioState.bookName === book && audioState.chapter === chapter
+                  ? `Escuchando · ${audioState.verseIndex + 1} de ${audioState.totalVerses}`
+                  : 'Escuchar capítulo'}
+              </Text>
+            </TouchableOpacity>
+            {audioState.status !== 'idle' && audioState.bookName === book && audioState.chapter === chapter && (
+              <TouchableOpacity
+                style={[styles.stopChapterButton, { borderColor: colors.accent }]}
+                onPress={() => audioService.stop()}
+              >
+                <MaterialCommunityIcons name="stop" size={22} color={colors.accent} />
+              </TouchableOpacity>
+            )}
+          </View>
         </View>
 
         <ScrollView 
@@ -541,13 +652,13 @@ export default function VersesScreen() {
           }
           showsVerticalScrollIndicator={false}
         >
-          {verses.map((verse) => {
+          {verses.map((verse, index) => {
             if (displayMode === 'both') {
-              return renderVerseParallel(verse);
+              return renderVerseParallel(verse, index);
             } else if (displayMode === 'tzotzil') {
-              return renderVerseSingle(verse, 'tzotzil');
+              return renderVerseSingle(verse, 'tzotzil', index);
             } else {
-              return renderVerseSingle(verse, 'secondary');
+              return renderVerseSingle(verse, 'secondary', index);
             }
           })}
           
@@ -644,7 +755,30 @@ export default function VersesScreen() {
                     {book} {chapter}:{selectedVerse.verse}
                   </Text>
                 )}
-                
+
+                {/* Acciones del versículo (Fase 2): Escuchar · Marcar · Compartir · Comparar */}
+                <TouchableOpacity
+                  style={styles.menuItem}
+                  onPress={() => selectedVerse && listenVerse(selectedVerse)}
+                >
+                  <MaterialCommunityIcons name="volume-high" size={20} color="#00f3ff" />
+                  <Text style={styles.menuItemText}>Escuchar</Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={styles.menuItem}
+                  onPress={() => selectedVerse && toggleFavorite(selectedVerse)}
+                >
+                  <MaterialCommunityIcons
+                    name={selectedVerse && isFavorite(selectedVerse) ? "bookmark" : "bookmark-outline"}
+                    size={20}
+                    color="#ff6b6b"
+                  />
+                  <Text style={styles.menuItemText}>
+                    {selectedVerse && isFavorite(selectedVerse) ? 'Quitar marcador' : 'Marcar'}
+                  </Text>
+                </TouchableOpacity>
+
                 <TouchableOpacity
                   style={styles.menuItem}
                   onPress={() => selectedVerse && handleShare(selectedVerse, currentSecondaryVersion)}
@@ -655,52 +789,53 @@ export default function VersesScreen() {
 
                 <TouchableOpacity
                   style={styles.menuItem}
+                  onPress={() => {
+                    setMenuVisible(false);
+                    setSelectedVerse(null);
+                    handleDisplayModeChange('both');
+                  }}
+                >
+                  <MaterialCommunityIcons name="compare-horizontal" size={20} color="#00f3ff" />
+                  <Text style={styles.menuItemText}>Comparar (tzotzil ↔ español)</Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={styles.menuItem}
                   onPress={() => selectedVerse && askNevinAboutVerse(selectedVerse)}
                 >
                   <MaterialCommunityIcons name="creation" size={20} color="#00ff88" />
                   <Text style={styles.menuItemText}>Preguntar a Nevin</Text>
                 </TouchableOpacity>
 
-                <TouchableOpacity
-                  style={styles.menuItem}
-                  onPress={() => selectedVerse && toggleFavorite(selectedVerse)}
-                >
-                  <MaterialCommunityIcons 
-                    name={selectedVerse && isFavorite(selectedVerse) ? "heart" : "heart-outline"} 
-                    size={20} 
-                    color="#ff6b6b" 
-                  />
-                  <Text style={styles.menuItemText}>
-                    {selectedVerse && isFavorite(selectedVerse) ? 'Quitar de favoritos' : 'Marcar como favorito'}
-                  </Text>
-                </TouchableOpacity>
-
                 <View style={styles.menuItem}>
                   <MaterialCommunityIcons name="format-size" size={20} color="#00f3ff" />
                   <Text style={styles.menuItemText}>Tamaño de fuente</Text>
                   <View style={styles.fontSizeControl}>
-                    <TouchableOpacity 
+                    <TouchableOpacity
                       style={[styles.fontButton, fontSize === 'small' && styles.fontButtonActive]}
                       onPress={async () => {
                         setFontSize('small');
+                        theme.setFontSizeName('S');
                         await AsyncStorage.setItem(FONT_SIZE_KEY, 'small');
                       }}
                     >
                       <Text style={[styles.fontButtonText, fontSize === 'small' && styles.fontButtonTextActive]}>A</Text>
                     </TouchableOpacity>
-                    <TouchableOpacity 
+                    <TouchableOpacity
                       style={[styles.fontButton, fontSize === 'medium' && styles.fontButtonActive]}
                       onPress={async () => {
                         setFontSize('medium');
+                        theme.setFontSizeName('M');
                         await AsyncStorage.setItem(FONT_SIZE_KEY, 'medium');
                       }}
                     >
                       <Text style={[styles.fontButtonTextMedium, fontSize === 'medium' && styles.fontButtonTextActive]}>A</Text>
                     </TouchableOpacity>
-                    <TouchableOpacity 
+                    <TouchableOpacity
                       style={[styles.fontButton, fontSize === 'large' && styles.fontButtonActive]}
                       onPress={async () => {
                         setFontSize('large');
+                        theme.setFontSizeName('L');
                         await AsyncStorage.setItem(FONT_SIZE_KEY, 'large');
                       }}
                     >
@@ -900,6 +1035,62 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     borderWidth: 1,
     borderColor: 'rgba(0, 243, 255, 0.2)',
+  },
+  omittedBlock: {
+    alignItems: 'flex-start',
+    paddingVertical: 4,
+  },
+  omittedDash: {
+    fontSize: 28,
+    fontWeight: '300',
+    lineHeight: 32,
+  },
+  omittedDashSmall: {
+    fontSize: 20,
+    lineHeight: 24,
+  },
+  omittedText: {
+    fontSize: 13,
+    lineHeight: 18,
+    marginTop: 4,
+    fontStyle: 'italic',
+  },
+  omittedTextSmall: {
+    fontSize: 11,
+    lineHeight: 15,
+  },
+  listenBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    marginTop: 10,
+    width: '100%',
+  },
+  listenChapterButton: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 14,
+    paddingVertical: 12,
+    minHeight: 52,
+    gap: 8,
+  },
+  listenChapterText: {
+    fontSize: 16,
+    fontWeight: '700',
+  },
+  stopChapterButton: {
+    width: 52,
+    height: 52,
+    borderRadius: 14,
+    borderWidth: 1.5,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  parallelDivider: {
+    width: 1,
+    alignSelf: 'stretch',
   },
   highlightedVerse: {
     borderColor: 'rgba(0, 255, 136, 0.5)',

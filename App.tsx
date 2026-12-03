@@ -2,16 +2,28 @@ import 'react-native-gesture-handler';
 import React, { useState, useEffect } from 'react';
 import { View, ActivityIndicator, StyleSheet, Text, TouchableOpacity, Image, Platform } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
-import { Provider as PaperProvider, MD3DarkTheme } from 'react-native-paper';
+import { Provider as PaperProvider, MD3DarkTheme, MD3LightTheme } from 'react-native-paper';
 import AppNavigator from './src/navigation/AppNavigator';
 import { StatusBar } from 'expo-status-bar';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { databaseService } from './src/services/DatabaseService';
 import { fetchRemoteConfig } from './src/config';
-import { LinearGradient } from 'expo-linear-gradient';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useFonts, Quantico_400Regular, Quantico_700Bold } from '@expo-google-fonts/quantico';
 import * as SplashScreen from 'expo-splash-screen';
+import * as Sentry from '@sentry/react-native';
+import { ThemeProvider, useTheme } from './src/theme/ThemeContext';
+
+// Sentry (Fase 0): solo se activa si la variable de entorno trae un DSN.
+// Sin DSN no se envía nada y la app corre igual. Ninguna llave vive en el repo.
+const SENTRY_DSN = process.env.EXPO_PUBLIC_SENTRY_DSN;
+if (SENTRY_DSN) {
+  Sentry.init({
+    dsn: SENTRY_DSN,
+    tracesSampleRate: 0.2,
+    sendDefaultPii: false,
+  });
+}
 
 // SQLiteProvider handles the asset copy natively — no manual FileSystem code needed.
 // On Android and iOS it uses Asset.fromModule().downloadAsync() + importAssetDatabaseAsync()
@@ -25,17 +37,23 @@ SplashScreen.preventAutoHideAsync();
 
 const queryClient = new QueryClient();
 
-const darkTheme = {
-  ...MD3DarkTheme,
-  colors: {
-    ...MD3DarkTheme.colors,
-    primary: '#00f3ff',
-    secondary: '#00ff88',
-    background: '#0a0e14',
-    surface: '#0d1117',
-    text: '#e6f3ff',
-  },
-};
+/** Tema de Paper derivado del tema de lectura elegido (claro/oscuro/sepia). */
+function usePaperTheme() {
+  const { colors, themeName } = useTheme();
+  const base = themeName === 'oscuro' ? MD3DarkTheme : MD3LightTheme;
+  return {
+    ...base,
+    colors: {
+      ...base.colors,
+      primary: colors.accent,
+      secondary: colors.accent,
+      background: colors.background,
+      surface: colors.surface,
+      onSurface: colors.text,
+      text: colors.text,
+    },
+  };
+}
 
 type AppState = 'loading' | 'ready' | 'error';
 
@@ -43,6 +61,8 @@ type AppState = 'loading' | 'ready' | 'error';
 function InnerApp() {
   const [appState, setAppState] = useState<AppState>('loading');
   const [errorMessage, setErrorMessage] = useState<string>('');
+  const paperTheme = usePaperTheme();
+  const { colors, themeName } = useTheme();
 
   const [fontsLoaded] = useFonts({
     Quantico_400Regular,
@@ -94,48 +114,42 @@ function InnerApp() {
 
   if (appState === 'loading' || !fontsLoaded) {
     return (
-      <View style={styles.loadingContainer}>
-        <LinearGradient
-          colors={['#0a0e14', '#1a2332']}
-          style={styles.gradient}
-        >
+      <View style={[styles.loadingContainer, { backgroundColor: colors.background }]}>
+        <View style={styles.gradient}>
           <Image
             source={require('./assets/icon.png')}
             style={styles.appLogo}
             resizeMode="contain"
           />
-          <Text style={styles.loadingTitle}>Tzotzil Bible</Text>
-          <ActivityIndicator size="large" color="#00f3ff" style={styles.loader} />
-          <Text style={styles.loadingText}>Iniciando...</Text>
-        </LinearGradient>
+          <Text style={[styles.loadingTitle, { color: colors.text }]}>Tzotzil Bible</Text>
+          <ActivityIndicator size="large" color={colors.accent} style={styles.loader} />
+          <Text style={[styles.loadingText, { color: colors.textMuted }]}>Iniciando...</Text>
+        </View>
       </View>
     );
   }
 
   if (appState === 'error') {
     return (
-      <View style={styles.errorContainer}>
-        <LinearGradient
-          colors={['#0a0e14', '#1a2332']}
-          style={styles.gradient}
-        >
-          <MaterialCommunityIcons name="alert-circle" size={60} color="#ff6b6b" />
-          <Text style={styles.errorTitle}>Error de Inicialización</Text>
-          <Text style={styles.errorMessage}>{errorMessage}</Text>
-          <TouchableOpacity style={styles.retryButton} onPress={initializeApp}>
-            <Text style={styles.retryButtonText}>Reintentar</Text>
+      <View style={[styles.errorContainer, { backgroundColor: colors.background }]}>
+        <View style={styles.gradient}>
+          <MaterialCommunityIcons name="alert-circle" size={60} color={colors.danger} />
+          <Text style={[styles.errorTitle, { color: colors.danger }]}>Error de Inicialización</Text>
+          <Text style={[styles.errorMessage, { color: colors.textMuted }]}>{errorMessage}</Text>
+          <TouchableOpacity style={[styles.retryButton, { backgroundColor: colors.accent }]} onPress={initializeApp}>
+            <Text style={[styles.retryButtonText, { color: colors.surface }]}>Reintentar</Text>
           </TouchableOpacity>
-        </LinearGradient>
+        </View>
       </View>
     );
   }
 
   return (
     <QueryClientProvider client={queryClient}>
-      <PaperProvider theme={darkTheme}>
+      <PaperProvider theme={paperTheme}>
         <NavigationContainer>
           <AppNavigator />
-          <StatusBar style="light" />
+          <StatusBar style={themeName === 'oscuro' ? 'light' : 'dark'} />
         </NavigationContainer>
       </PaperProvider>
     </QueryClientProvider>
@@ -143,7 +157,7 @@ function InnerApp() {
 }
 
 // ─── Root — wraps with SQLiteProvider on native, renders directly on web ─────
-export default function App() {
+function RootApp() {
   // On web, SQLiteProvider is not needed (DatabaseService uses API fallback)
   if (Platform.OS === 'web' || !SQLiteProvider) {
     return <InnerApp />;
@@ -152,6 +166,8 @@ export default function App() {
   // On Android and iOS: SQLiteProvider copies bible.db from assets to the
   // SQLite documents directory before InnerApp runs. This is the ONLY reliable
   // method for local Gradle builds, EAS builds, and App Store submissions.
+  // forceOverwrite stays false on purpose: downloaded version packs are
+  // imported INTO bible.db and must survive app restarts.
   return (
     <SQLiteProvider
       databaseName="bible.db"
@@ -164,6 +180,16 @@ export default function App() {
     </SQLiteProvider>
   );
 }
+
+function ThemedRoot() {
+  return (
+    <ThemeProvider>
+      <RootApp />
+    </ThemeProvider>
+  );
+}
+
+export default SENTRY_DSN ? Sentry.wrap(ThemedRoot) : ThemedRoot;
 
 const styles = StyleSheet.create({
   loadingContainer: {
@@ -182,11 +208,7 @@ const styles = StyleSheet.create({
   loadingTitle: {
     fontSize: 28,
     fontFamily: 'Quantico_700Bold',
-    color: '#00ff88',
     marginTop: 16,
-    textShadowColor: '#00ff88',
-    textShadowOffset: { width: 0, height: 0 },
-    textShadowRadius: 10,
     letterSpacing: 1,
   },
   loader: {
@@ -195,7 +217,6 @@ const styles = StyleSheet.create({
   loadingText: {
     marginTop: 16,
     fontSize: 16,
-    color: '#6b7c93',
   },
   errorContainer: {
     flex: 1,
@@ -203,25 +224,23 @@ const styles = StyleSheet.create({
   errorTitle: {
     fontSize: 22,
     fontWeight: 'bold',
-    color: '#ff6b6b',
     marginTop: 16,
     marginBottom: 12,
   },
   errorMessage: {
     fontSize: 16,
-    color: '#6b7c93',
     textAlign: 'center',
     marginBottom: 24,
     paddingHorizontal: 20,
   },
   retryButton: {
-    backgroundColor: '#00f3ff',
     paddingHorizontal: 32,
     paddingVertical: 14,
     borderRadius: 12,
+    minHeight: 48,
+    justifyContent: 'center',
   },
   retryButtonText: {
-    color: '#0a0e14',
     fontWeight: 'bold',
     fontSize: 16,
   },

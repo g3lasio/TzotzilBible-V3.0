@@ -8,7 +8,7 @@ import { useNavigation, useRoute, RouteProp, useFocusEffect } from '@react-navig
 import { NevinAIService } from '../services/NevinAIService';
 import { MomentsService } from '../services/MomentsService';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import type { RootStackParamList, TabParamList } from '../types/navigation';
+import type { RootStackParamList, BibleStackParamList } from '../types/navigation';
 import type { Moment, ChatMessage } from '../types/nevin';
 import MainLayout from '../components/MainLayout';
 import ClickableVerseText from '../components/ClickableVerseText';
@@ -95,7 +95,7 @@ const NevinMessageContent = React.memo(({ content }: { content: string }) => {
 });
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
-type NevinRouteProp = RouteProp<TabParamList, 'NevinTab'>;
+type NevinRouteProp = RouteProp<BibleStackParamList, 'Nevin'>;
 
 const { width } = Dimensions.get('window');
 

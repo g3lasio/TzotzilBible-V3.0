@@ -61,12 +61,12 @@ export default function MomentsScreen() {
 
   const handleOpenMoment = async (momentId: string) => {
     await MomentsService.setActiveMoment(momentId);
-    navigation.navigate('MainTabs', { screen: 'NevinTab' });
+    navigation.navigate('MainTabs', { screen: 'BibleTab', params: { screen: 'Nevin', params: { momentId } } });
   };
 
   const handleNewMoment = async () => {
     await MomentsService.createMoment();
-    navigation.navigate('MainTabs', { screen: 'NevinTab' });
+    navigation.navigate('MainTabs', { screen: 'BibleTab', params: { screen: 'Nevin' } });
   };
 
   const handleDeleteMoment = (momentId: string, title: string) => {

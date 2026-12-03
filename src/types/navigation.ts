@@ -1,40 +1,44 @@
 import { NavigatorScreenParams } from '@react-navigation/native';
 
+export type NevinParams = {
+  initialQuestion?: string;
+  verseContext?: {
+    book: string;
+    chapter: number;
+    verse: number;
+    textTzotzil?: string;
+    textSpanish?: string;
+  };
+  momentId?: string;
+} | undefined;
+
 export type BibleStackParamList = {
   BibleList: undefined;
   Chapter: { book: string };
-  Verses: { 
-    book: string; 
-    chapter: number; 
+  Verses: {
+    book: string;
+    chapter: number;
     initialVerse?: number;
     fromReadingPlan?: boolean;
     planDay?: number;
     totalChapters?: number;
   };
-  VerseCommentary: { 
-    book: string; 
-    chapter: number; 
-    verse: number; 
-    textTzotzil?: string; 
-    textSpanish?: string; 
+  VerseCommentary: {
+    book: string;
+    chapter: number;
+    verse: number;
+    textTzotzil?: string;
+    textSpanish?: string;
   };
+  // Fase 2: Nevin vive DENTRO de «Leer», ya no es una pestaña propia.
+  Nevin: NevinParams;
 };
 
 export type TabParamList = {
   HomeTab: undefined;
   SearchTab: undefined;
   BibleTab: NavigatorScreenParams<BibleStackParamList>;
-  NevinTab: { 
-    initialQuestion?: string;
-    verseContext?: {
-      book: string;
-      chapter: number;
-      verse: number;
-      textTzotzil?: string;
-      textSpanish?: string;
-    };
-    momentId?: string;
-  } | undefined;
+  BookmarksTab: undefined;
   SettingsTab: undefined;
 };
 

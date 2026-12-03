@@ -1,13 +1,12 @@
 import React, { useState } from 'react';
-import { View, StyleSheet, TouchableOpacity, Modal, Dimensions, Platform, Image } from 'react-native';
+import { View, StyleSheet, TouchableOpacity, Modal, Dimensions, Image } from 'react-native';
 import { Text, IconButton } from 'react-native-paper';
-import { LinearGradient } from 'expo-linear-gradient';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useNavigation, useRoute, CommonActions } from '@react-navigation/native';
+import { useNavigation, useRoute } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RootStackParamList, TabParamList } from '../types/navigation';
-import { FONTS } from '../config';
+import { useTheme } from '../theme/ThemeContext';
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
 
@@ -24,30 +23,38 @@ type MenuItem = {
   name: string;
   icon: string;
   label: string;
-  route: keyof TabParamList | keyof RootStackParamList;
-  isTab: boolean;
+  labelTzotzil?: string;
+  action: 'tab' | 'root' | 'nevin';
+  route?: keyof TabParamList | keyof RootStackParamList;
 };
 
 const menuItems: MenuItem[] = [
-  { name: 'Home', icon: 'home', label: 'Inicio', route: 'HomeTab', isTab: true },
-  { name: 'Bible', icon: 'book-open-page-variant', label: 'Explorar la Biblia', route: 'BibleTab', isTab: true },
-  { name: 'Search', icon: 'magnify', label: 'Buscar', route: 'SearchTab', isTab: true },
-  { name: 'Nevin', icon: 'creation', label: 'Nevin AI', route: 'NevinTab', isTab: true },
-  { name: 'ReadingPlan', icon: 'book-clock', label: 'Plan de Estudio', route: 'ReadingPlan', isTab: false },
-  { name: 'Timeline', icon: 'timeline-text', label: 'Cronología Bíblica', route: 'Timeline', isTab: false },
-  { name: 'Settings', icon: 'cog', label: 'Ajustes', route: 'SettingsTab', isTab: true },
+  { name: 'Home', icon: 'home', label: 'Inicio', action: 'tab', route: 'HomeTab' },
+  { name: 'Bible', icon: 'book-open-page-variant', label: 'Leer la Biblia', action: 'tab', route: 'BibleTab' },
+  { name: 'Search', icon: 'magnify', label: 'Buscar', action: 'tab', route: 'SearchTab' },
+  { name: 'Bookmarks', icon: 'bookmark-multiple', label: 'Marcadores e historial', action: 'tab', route: 'BookmarksTab' },
+  { name: 'Nevin', icon: 'creation', label: 'Preguntar a Nevin', action: 'nevin' },
+  { name: 'ReadingPlan', icon: 'book-clock', label: 'Plan de lectura', action: 'root', route: 'ReadingPlan' },
+  { name: 'Timeline', icon: 'timeline-text', label: 'Cronología bíblica', action: 'root', route: 'Timeline' },
+  { name: 'Settings', icon: 'cog', label: 'Ajustes', action: 'tab', route: 'SettingsTab' },
 ];
 
 export default function MainLayout({ children, showBackButton = false, title, onBackPress }: MainLayoutProps) {
   const navigation = useNavigation<NavigationProp>();
   const route = useRoute();
   const [menuVisible, setMenuVisible] = useState(false);
+  const { colors } = useTheme();
 
   const currentRoute = route.name;
 
   const handleNavigate = (item: MenuItem) => {
     setMenuVisible(false);
-    if (item.isTab) {
+    if (item.action === 'nevin') {
+      navigation.navigate('MainTabs', {
+        screen: 'BibleTab',
+        params: { screen: 'Nevin' },
+      } as any);
+    } else if (item.action === 'tab') {
       navigation.navigate('MainTabs', { screen: item.route } as any);
     } else {
       navigation.navigate(item.route as 'ReadingPlan' | 'Timeline');
@@ -57,117 +64,114 @@ export default function MainLayout({ children, showBackButton = false, title, on
   const isActive = (item: MenuItem) => {
     const tabRouteMap: Record<string, string[]> = {
       'HomeTab': ['HomeTab', 'Home'],
-      'BibleTab': ['BibleList', 'Bible', 'Chapter', 'Verses', 'BibleTab'],
+      'BibleTab': ['BibleList', 'Bible', 'Chapter', 'Verses', 'VerseCommentary', 'BibleTab'],
       'SearchTab': ['Search', 'SearchTab'],
-      'NevinTab': ['Nevin', 'NevinTab'],
+      'BookmarksTab': ['Bookmarks', 'BookmarksTab'],
       'ReadingPlan': ['ReadingPlan', 'ReadingPlanDay', 'ReadingPlanSettings'],
       'Timeline': ['Timeline', 'TimelineEventDetail'],
       'SettingsTab': ['Settings', 'SettingsTab'],
     };
-    return tabRouteMap[item.route]?.includes(currentRoute) || false;
+    if (item.action === 'nevin') return currentRoute === 'Nevin';
+    return tabRouteMap[item.route as string]?.includes(currentRoute) || false;
   };
 
   return (
-    <View style={styles.container}>
-      <LinearGradient
-        colors={['#0a0e14', '#1a2332']}
-        style={styles.gradient}
-      >
-        <SafeAreaView style={styles.safeArea} edges={['top']}>
-          <View style={styles.header}>
-            <View style={styles.headerLeft}>
-              {showBackButton ? (
-                <IconButton
-                  icon="arrow-left"
-                  iconColor="#00f3ff"
-                  size={24}
-                  onPress={onBackPress || (() => navigation.goBack())}
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
+      <SafeAreaView style={styles.safeArea} edges={['top']}>
+        <View style={[styles.header, { borderBottomColor: colors.border, backgroundColor: colors.surface }]}>
+          <View style={styles.headerLeft}>
+            {showBackButton ? (
+              <IconButton
+                icon="arrow-left"
+                iconColor={colors.accent}
+                size={24}
+                onPress={onBackPress || (() => navigation.goBack())}
+              />
+            ) : (
+              <View style={styles.logoContainer}>
+                <Image
+                  source={require('../../assets/icon.png')}
+                  style={styles.headerLogo}
+                  resizeMode="contain"
                 />
-              ) : (
-                <View style={styles.logoContainer}>
-                  <Image 
-                    source={require('../../assets/icon.png')} 
-                    style={styles.headerLogo}
-                    resizeMode="contain"
-                  />
-                </View>
-              )}
-              <Text style={[styles.headerTitle, !title && styles.headerTitleBrand]}>{title || 'Tzotzil Bible'}</Text>
-            </View>
-            <IconButton
-              icon="menu"
-              iconColor="#00f3ff"
-              size={28}
-              onPress={() => setMenuVisible(true)}
-            />
+              </View>
+            )}
+            <Text style={[styles.headerTitle, { color: colors.text }]}>{title || 'Tzotzil Bible'}</Text>
           </View>
+          <IconButton
+            icon="menu"
+            iconColor={colors.accent}
+            size={28}
+            onPress={() => setMenuVisible(true)}
+          />
+        </View>
 
-          <View style={styles.content}>
-            {children}
-          </View>
-        </SafeAreaView>
+        <View style={styles.content}>
+          {children}
+        </View>
+      </SafeAreaView>
 
-        <Modal
-          visible={menuVisible}
-          transparent
-          animationType="fade"
-          onRequestClose={() => setMenuVisible(false)}
+      <Modal
+        visible={menuVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setMenuVisible(false)}
+      >
+        <TouchableOpacity
+          style={styles.modalOverlay}
+          activeOpacity={1}
+          onPress={() => setMenuVisible(false)}
         >
-          <TouchableOpacity 
-            style={styles.modalOverlay} 
-            activeOpacity={1} 
-            onPress={() => setMenuVisible(false)}
-          >
-            <View style={styles.menuContainer}>
-              <LinearGradient
-                colors={['rgba(10, 14, 20, 0.98)', 'rgba(26, 35, 50, 0.98)']}
-                style={styles.menuGradient}
-              >
-                <View style={styles.menuHeader}>
-                  <Image 
-                    source={require('../../assets/icon.png')} 
-                    style={styles.menuLogo}
-                    resizeMode="contain"
-                  />
-                  <Text style={styles.menuTitle}>Tzotzil Bible</Text>
-                </View>
-                <View style={styles.menuDivider} />
-                {menuItems.map((item) => {
-                  const active = isActive(item);
-                  return (
-                    <TouchableOpacity
-                      key={item.name}
-                      style={[styles.menuItem, active && styles.menuItemActive]}
-                      onPress={() => handleNavigate(item)}
-                    >
-                      <MaterialCommunityIcons
-                        name={item.icon as any}
-                        size={24}
-                        color={active ? '#00ff88' : '#00f3ff'}
-                      />
-                      <Text style={[styles.menuItemText, active && styles.menuItemTextActive]}>
-                        {item.label}
-                      </Text>
-                    </TouchableOpacity>
-                  );
-                })}
-                <View style={styles.menuFooter}>
-                  <Text style={styles.menuFooterText}>by <Text style={styles.menuFooterBrand}>Chyrris Technologies</Text></Text>
-                </View>
-              </LinearGradient>
+          <View style={[styles.menuContainer, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+            <View style={styles.menuHeader}>
+              <Image
+                source={require('../../assets/icon.png')}
+                style={styles.menuLogo}
+                resizeMode="contain"
+              />
+              <Text style={[styles.menuTitle, { color: colors.text }]}>Tzotzil Bible</Text>
             </View>
-          </TouchableOpacity>
-        </Modal>
-      </LinearGradient>
+            <View style={[styles.menuDivider, { backgroundColor: colors.border }]} />
+            {menuItems.map((item) => {
+              const active = isActive(item);
+              return (
+                <TouchableOpacity
+                  key={item.name}
+                  style={[
+                    styles.menuItem,
+                    active && { backgroundColor: colors.accentSoft, borderWidth: 1, borderColor: colors.accent },
+                  ]}
+                  onPress={() => handleNavigate(item)}
+                >
+                  <MaterialCommunityIcons
+                    name={item.icon as any}
+                    size={24}
+                    color={active ? colors.accent : colors.textMuted}
+                  />
+                  <Text style={[
+                    styles.menuItemText,
+                    { color: active ? colors.accent : colors.text },
+                    active && styles.menuItemTextActive,
+                  ]}>
+                    {item.label}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+            <View style={styles.menuFooter}>
+              <Text style={[styles.menuFooterText, { color: colors.textMuted }]}>
+                by <Text style={{ color: colors.accent, fontWeight: '700' }}>Chyrris Technologies</Text>
+              </Text>
+            </View>
+          </View>
+        </TouchableOpacity>
+      </Modal>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
-    flex: 1,
-  },
-  gradient: {
     flex: 1,
   },
   safeArea: {
@@ -180,7 +184,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 8,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(0, 243, 255, 0.2)',
   },
   headerLeft: {
     flexDirection: 'row',
@@ -199,24 +202,15 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 20,
     fontWeight: 'bold',
-    color: '#e6f3ff',
     marginLeft: 4,
     flexShrink: 1,
-  },
-  headerTitleBrand: {
-    fontFamily: FONTS.bold,
-    letterSpacing: 1,
-    color: '#00ff88',
-    textShadowColor: '#00ff88',
-    textShadowOffset: { width: 0, height: 0 },
-    textShadowRadius: 6,
   },
   content: {
     flex: 1,
   },
   modalOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.8)',
+    backgroundColor: 'rgba(0, 0, 0, 0.6)',
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -226,9 +220,6 @@ const styles = StyleSheet.create({
     borderRadius: 24,
     overflow: 'hidden',
     borderWidth: 1,
-    borderColor: 'rgba(0, 243, 255, 0.3)',
-  },
-  menuGradient: {
     padding: 24,
   },
   menuHeader: {
@@ -241,39 +232,28 @@ const styles = StyleSheet.create({
   },
   menuTitle: {
     fontSize: 24,
-    fontFamily: FONTS.bold,
-    color: '#00ff88',
+    fontWeight: 'bold',
     marginTop: 12,
-    letterSpacing: 1,
-    textShadowColor: '#00ff88',
-    textShadowOffset: { width: 0, height: 0 },
-    textShadowRadius: 10,
+    letterSpacing: 0.5,
   },
   menuDivider: {
     height: 1,
-    backgroundColor: 'rgba(0, 243, 255, 0.3)',
     marginBottom: 16,
   },
   menuItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 16,
-    paddingHorizontal: 20,
+    paddingVertical: 14,
+    paddingHorizontal: 16,
     borderRadius: 12,
-    marginBottom: 8,
-  },
-  menuItemActive: {
-    backgroundColor: 'rgba(0, 255, 136, 0.1)',
-    borderWidth: 1,
-    borderColor: 'rgba(0, 255, 136, 0.3)',
+    marginBottom: 6,
+    minHeight: 52,
   },
   menuItemText: {
-    fontSize: 18,
-    color: '#e6f3ff',
+    fontSize: 17,
     marginLeft: 16,
   },
   menuItemTextActive: {
-    color: '#00ff88',
     fontWeight: 'bold',
   },
   menuFooter: {
@@ -282,10 +262,5 @@ const styles = StyleSheet.create({
   },
   menuFooterText: {
     fontSize: 12,
-    color: '#6b7c93',
-  },
-  menuFooterBrand: {
-    fontFamily: FONTS.bold,
-    color: '#00ff88',
   },
 });
