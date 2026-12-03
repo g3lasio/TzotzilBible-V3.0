@@ -1,0 +1,170 @@
+{
+ "dataVersion": 2,
+ "bundled": [
+  "tzotzil",
+  "rv1960"
+ ],
+ "versions": {
+  "tzotzil": {
+   "id": "tzotzil",
+   "name": "Tzotzil",
+   "language": "tzotzil",
+   "column": "text_tzotzil",
+   "verses": 31105,
+   "coverage": 100.0,
+   "bundled": true
+  },
+  "rv1960": {
+   "id": "rv1960",
+   "name": "Reina-Valera 1960",
+   "language": "es",
+   "column": "text_spanish_rv1960",
+   "verses": 31105,
+   "coverage": 100.0,
+   "bundled": true
+  },
+  "nvi": {
+   "id": "nvi",
+   "name": "Nueva Versión Internacional",
+   "language": "es",
+   "column": "text_spanish_nvi",
+   "verses": 31087,
+   "coverage": 99.94,
+   "bundled": false,
+   "packFile": "nvi.db",
+   "packMB": 4.99
+  },
+  "dhh": {
+   "id": "dhh",
+   "name": "Dios Habla Hoy",
+   "language": "es",
+   "column": "text_spanish_dhh",
+   "verses": 24857,
+   "coverage": 79.91,
+   "bundled": false,
+   "packFile": "dhh.db",
+   "packMB": 4.27
+  },
+  "tla": {
+   "id": "tla",
+   "name": "Traducción en Lenguaje Actual",
+   "language": "es",
+   "column": "text_spanish_tla",
+   "verses": 28641,
+   "coverage": 92.08,
+   "bundled": false,
+   "packFile": "tla.db",
+   "packMB": 7.2
+  },
+  "lbla": {
+   "id": "lbla",
+   "name": "La Biblia de las Américas",
+   "language": "es",
+   "column": "text_spanish_lbla",
+   "verses": 31103,
+   "coverage": 99.99,
+   "bundled": false,
+   "packFile": "lbla.db",
+   "packMB": 5.0
+  },
+  "nbla": {
+   "id": "nbla",
+   "name": "Nueva Biblia de las Américas",
+   "language": "es",
+   "column": "text_spanish_nbla",
+   "verses": 28642,
+   "coverage": 92.08,
+   "bundled": false,
+   "packFile": "nbla.db",
+   "packMB": 4.72
+  },
+  "ntv": {
+   "id": "ntv",
+   "name": "Nueva Traducción Viviente",
+   "language": "es",
+   "column": "text_spanish_ntv",
+   "verses": 31088,
+   "coverage": 99.95,
+   "bundled": false,
+   "packFile": "ntv.db",
+   "packMB": 5.35
+  },
+  "rva2015": {
+   "id": "rva2015",
+   "name": "Reina Valera Actualizada 2015",
+   "language": "es",
+   "column": "text_spanish_rva2015",
+   "verses": 31097,
+   "coverage": 99.97,
+   "bundled": false,
+   "packFile": "rva2015.db",
+   "packMB": 5.03
+  },
+  "rvc": {
+   "id": "rvc",
+   "name": "Reina Valera Contemporánea",
+   "language": "es",
+   "column": "text_spanish_rvc",
+   "verses": 27325,
+   "coverage": 87.85,
+   "bundled": false,
+   "packFile": "rvc.db",
+   "packMB": 4.51
+  },
+  "tlai": {
+   "id": "tlai",
+   "name": "Traducción de Lenguaje Actual (TLAI)",
+   "language": "es",
+   "column": "text_spanish_tlai",
+   "verses": 31103,
+   "coverage": 99.99,
+   "bundled": false,
+   "packFile": "tlai.db",
+   "packMB": 7.54
+  },
+  "vbl": {
+   "id": "vbl",
+   "name": "Versión Biblia Libre",
+   "language": "es",
+   "column": "text_spanish_vbl",
+   "verses": 27738,
+   "coverage": 89.18,
+   "bundled": false,
+   "packFile": "vbl.db",
+   "packMB": 4.75
+  },
+  "bes": {
+   "id": "bes",
+   "name": "Biblia en Español Sencillo",
+   "language": "es",
+   "column": "text_spanish_bes",
+   "verses": 31056,
+   "coverage": 99.84,
+   "bundled": false,
+   "packFile": "bes.db",
+   "packMB": 5.19
+  },
+  "pddpt": {
+   "id": "pddpt",
+   "name": "Palabra de Dios Para Todos",
+   "language": "es",
+   "column": "text_spanish_pddpt",
+   "verses": 25348,
+   "coverage": 81.49,
+   "bundled": false,
+   "packFile": "pddpt.db",
+   "packMB": 4.04
+  },
+  "nkjv": {
+   "id": "nkjv",
+   "name": "New King James Version",
+   "language": "en",
+   "column": "text_english_nkjv",
+   "verses": 31102,
+   "coverage": 100.0,
+   "bundled": false,
+   "packFile": "nkjv.db",
+   "packMB": 4.99
+  }
+ }
+}

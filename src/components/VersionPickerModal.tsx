@@ -17,7 +17,7 @@ export default function VersionPickerModal({ visible, selectedVersion, onSelect,
 
   useEffect(() => {
     if (visible) {
-      refreshDownloadStatus();
+      versionManager.initialize().then(refreshDownloadStatus);
     }
   }, [visible]);
 
@@ -194,6 +194,11 @@ export default function VersionPickerModal({ visible, selectedVersion, onSelect,
               {version.coverage && version.coverage < 100 && (
                 <Text style={styles.coverageText}>
                   {version.coverage}% cobertura
+                </Text>
+              )}
+              {version.dataNote && (
+                <Text style={styles.coverageText} numberOfLines={2}>
+                  {version.dataNote}
                 </Text>
               )}
             </View>

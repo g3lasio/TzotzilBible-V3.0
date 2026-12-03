@@ -56,3 +56,6 @@ assets/bible_slim.db
 # SQLite runtime temp files
 *.db-wal
 *.db-shm
+
+# Paquetes de versiones generados por scripts/data/build_data.py (se sirven aparte)
+assets/server-packs/

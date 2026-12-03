@@ -1,16 +1,22 @@
 /**
  * WebBibleService - Web-specific Bible data service
- * 
- * Loads base data (Tzotzil + RV1960) from bundled slim JSON.
- * On-demand versions loaded via VersionManager when downloaded.
- * 
- * FIX: Changed from per-verse enrichment to batch chapter loading
- * to avoid race conditions when loading large JSON from localStorage.
+ *
+ * FASE 1 (pipeline único): ya NO se importa ningún JSON gigante en el
+ * bundle. La vista web descarga `all_verses_slim.json` (tzotzil + RV1960),
+ * generado por scripts/data/build_data.py y servido junto a los paquetes
+ * de versiones (EXPO_PUBLIC_BIBLE_DATA_URL o el backend configurado).
+ * Las apps de tienda (Android/iOS) usan SQLite y no pasan por aquí.
  */
 
 import { BibleVerse, Book } from '../types/bible';
 import { versionManager } from './VersionManager';
 import { SECONDARY_VERSIONS } from '../constants/bibleVersions';
+import { BACKEND_URL } from '../config';
+
+const getSlimDataUrl = (): string => {
+  const base = process.env.EXPO_PUBLIC_BIBLE_DATA_URL || BACKEND_URL;
+  return `${base.replace(/\/$/, '')}/all_verses_slim.json`;
+};
 
 let allVerses: any[] | null = null;
 let isLoading = false;
@@ -39,15 +45,11 @@ async function loadVerses(): Promise<void> {
   isLoading = true;
   loadPromise = (async () => {
     try {
-      // Try slim version first (Tzotzil + RV1960 only, ~12 MB)
-      let versesData;
-      try {
-        versesData = require('../../assets/bible_data/all_verses_slim.json');
-      } catch {
-        // Fallback to full version if slim doesn't exist
-        versesData = require('../../assets/bible_data/all_verses.json');
+      const response = await fetch(getSlimDataUrl());
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status} al descargar los datos web`);
       }
-      allVerses = versesData;
+      allVerses = await response.json();
       console.log(`[WebBible] Loaded ${allVerses?.length || 0} base verses`);
       
       // Initialize VersionManager for on-demand versions
