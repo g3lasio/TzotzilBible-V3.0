@@ -32,6 +32,14 @@ export type BibleStackParamList = {
   };
   // Fase 2: Nevin vive DENTRO de «Leer», ya no es una pestaña propia.
   Nevin: NevinParams;
+  // Bloque E: lector del módulo deuterocanónico (paquete por versión).
+  Deutero: {
+    versionId: string;
+    versionName: string;
+    bookId: number;
+    bookName: string;
+    chapters: number;
+  };
 };
 
 export type TabParamList = {

@@ -13,6 +13,7 @@ import VersesScreen from '../screens/VersesScreen';
 import VerseCommentaryScreen from '../screens/VerseCommentaryScreen';
 import SearchScreen from '../screens/SearchScreen';
 import NevinScreen from '../screens/NevinScreen';
+import DeuteroScreen from '../screens/DeuteroScreen';
 import BookmarksScreen from '../screens/BookmarksScreen';
 import MomentsScreen from '../screens/MomentsScreen';
 import SettingsScreen from '../screens/SettingsScreen';
@@ -46,6 +47,8 @@ function BibleStackNavigator() {
       <BibleStack.Screen name="VerseCommentary" component={VerseCommentaryScreen} />
       {/* Fase 2: Nevin vive dentro de «Leer». */}
       <BibleStack.Screen name="Nevin" component={NevinScreen} />
+      {/* Bloque E: lector deuterocanónico (módulo separado de los 66). */}
+      <BibleStack.Screen name="Deutero" component={DeuteroScreen} />
     </BibleStack.Navigator>
   );
 }

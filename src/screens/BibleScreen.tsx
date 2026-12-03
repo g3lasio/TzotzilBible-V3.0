@@ -1,11 +1,14 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { View, StyleSheet, SectionList, Dimensions, TouchableOpacity } from 'react-native';
-import { Text, Searchbar, ActivityIndicator, Chip } from 'react-native-paper';
+import { Text, Searchbar, ActivityIndicator, Chip, Button } from 'react-native-paper';
 import { LinearGradient } from 'expo-linear-gradient';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useFocusEffect } from '@react-navigation/native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { BibleService } from '../services/BibleService';
+import { deuteroService, type DeuteroBook } from '../services/DeuteroService';
+import { getVersionById } from '../constants/bibleVersions';
 import type { BibleStackParamList } from '../types/navigation';
 import MainLayout from '../components/MainLayout';
 
@@ -14,6 +17,7 @@ interface BookDisplay {
   name: string;
   chapters: number;
   testament: string;
+  deutero?: boolean;
 }
 
 type NavigationProp = NativeStackNavigationProp<BibleStackParamList>;
@@ -26,10 +30,55 @@ export default function BibleScreen() {
   const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(true);
   const [selectedTestament, setSelectedTestament] = useState<'all' | 'old' | 'new'>('all');
+  // Bloque E: módulo deuterocanónico de la versión secundaria activa.
+  const [deuteroVersionId, setDeuteroVersionId] = useState<string | null>(null);
+  const [deuteroVersionName, setDeuteroVersionName] = useState('');
+  const [deuteroBooks, setDeuteroBooks] = useState<DeuteroBook[]>([]);
+  const [deuteroDownloaded, setDeuteroDownloaded] = useState(false);
+  const [deuteroBusy, setDeuteroBusy] = useState(false);
+  const [deuteroProgress, setDeuteroProgress] = useState(0);
+  const [deuteroError, setDeuteroError] = useState('');
 
   useEffect(() => {
     loadBooks();
   }, []);
+
+  const loadDeutero = useCallback(async () => {
+    try {
+      const vid = (await AsyncStorage.getItem('selected_secondary_version')) || 'rv1960';
+      const version = getVersionById(vid);
+      if (!version?.hasDeuterocanon) {
+        setDeuteroVersionId(null);
+        setDeuteroBooks([]);
+        return;
+      }
+      await deuteroService.initialize();
+      setDeuteroVersionId(vid);
+      setDeuteroVersionName(version.name);
+      const downloaded = deuteroService.isDownloaded(vid);
+      setDeuteroDownloaded(downloaded);
+      setDeuteroBooks(downloaded ? await deuteroService.getBooks(vid) : []);
+    } catch (error) {
+      console.error('Error loading deuterocanon:', error);
+    }
+  }, []);
+
+  useFocusEffect(useCallback(() => { loadDeutero(); }, [loadDeutero]));
+
+  const handleDownloadDeutero = async () => {
+    if (!deuteroVersionId) return;
+    setDeuteroBusy(true);
+    setDeuteroError('');
+    const ok = await deuteroService.download(deuteroVersionId, (p, err) => {
+      setDeuteroProgress(p);
+      if (err) setDeuteroError(err);
+    });
+    setDeuteroBusy(false);
+    if (ok) {
+      setDeuteroDownloaded(true);
+      setDeuteroBooks(await deuteroService.getBooks(deuteroVersionId));
+    }
+  };
 
   const loadBooks = async () => {
     try {
@@ -70,7 +119,19 @@ export default function BibleScreen() {
     <TouchableOpacity
       key={item.id}
       style={styles.bookCard}
-      onPress={() => navigation.navigate('Chapter', { book: item.name })}
+      onPress={() => {
+        if (item.deutero && deuteroVersionId) {
+          navigation.navigate('Deutero', {
+            versionId: deuteroVersionId,
+            versionName: deuteroVersionName,
+            bookId: item.id,
+            bookName: item.name,
+            chapters: item.chapters,
+          });
+        } else {
+          navigation.navigate('Chapter', { book: item.name });
+        }
+      }}
       activeOpacity={0.7}
     >
       <LinearGradient
@@ -129,6 +190,19 @@ export default function BibleScreen() {
     if (filteredNew.length > 0) {
       sections.push({ title: 'NUEVO TESTAMENTO', data: chunkArray(filteredNew, 2) });
     }
+    // Sección propia del módulo deuterocanónico (fuera del canon de 66):
+    // solo si la versión activa los trae y su paquete está descargado.
+    if (deuteroDownloaded && deuteroBooks.length > 0) {
+      const filteredDeutero: BookDisplay[] = deuteroBooks
+        .filter(b => b.name.toLowerCase().includes(searchQuery.toLowerCase()))
+        .map(b => ({
+          id: b.id, name: b.name, chapters: b.chapters_count,
+          testament: 'deutero', deutero: true,
+        }));
+      if (filteredDeutero.length > 0) {
+        sections.push({ title: 'DEUTEROCANÓNICOS', data: chunkArray(filteredDeutero, 2) });
+      }
+    }
     return sections;
   };
 
@@ -178,6 +252,31 @@ export default function BibleScreen() {
             NT ({newTestamentBooks.length})
           </Chip>
         </View>
+
+        {deuteroVersionId && !deuteroDownloaded && (
+          <View style={styles.deuteroCard}>
+            <Text style={styles.deuteroTitle}>Libros deuterocanónicos</Text>
+            <Text style={styles.deuteroText}>
+              La edición de {deuteroVersionName} los incluye (Tobías, Judit,
+              Sabiduría, Eclesiástico, Baruc, Macabeos…). Se descargan como
+              módulo separado; no forman parte de los 66 libros.
+            </Text>
+            {deuteroError ? (
+              <Text style={styles.deuteroError}>{deuteroError}</Text>
+            ) : null}
+            <Button
+              mode="contained"
+              onPress={handleDownloadDeutero}
+              loading={deuteroBusy}
+              disabled={deuteroBusy}
+              style={styles.deuteroButton}
+            >
+              {deuteroBusy
+                ? `Descargando… ${deuteroProgress}%`
+                : 'Descargar deuterocanónicos'}
+            </Button>
+          </View>
+        )}
 
         <SectionList
           sections={getSections()}
@@ -325,6 +424,34 @@ const styles = StyleSheet.create({
   bookChapters: {
     fontSize: 11,
     color: '#6b7c93',
+    marginTop: 4,
+  },
+  deuteroCard: {
+    marginHorizontal: 16,
+    marginBottom: 12,
+    padding: 16,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: 'rgba(0, 243, 255, 0.4)',
+    backgroundColor: 'rgba(20, 30, 45, 0.8)',
+  },
+  deuteroTitle: {
+    fontSize: 15,
+    fontWeight: 'bold',
+    color: '#e6f3ff',
+    marginBottom: 6,
+  },
+  deuteroText: {
+    fontSize: 13,
+    color: '#6b7c93',
+    marginBottom: 10,
+  },
+  deuteroError: {
+    fontSize: 13,
+    color: '#e57373',
+    marginBottom: 10,
+  },
+  deuteroButton: {
     marginTop: 4,
   },
   emptyContainer: {

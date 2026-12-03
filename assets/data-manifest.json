@@ -1,5 +1,5 @@
 {
- "dataVersion": 2,
+ "dataVersion": 3,
  "bundled": [
   "tzotzil",
   "rv1960"
@@ -19,7 +19,7 @@
    "name": "Reina-Valera 1960",
    "language": "es",
    "column": "text_spanish_rv1960",
-   "verses": 31105,
+   "verses": 31104,
    "coverage": 100.0,
    "bundled": true
   },
@@ -39,22 +39,34 @@
    "name": "Dios Habla Hoy",
    "language": "es",
    "column": "text_spanish_dhh",
-   "verses": 24857,
-   "coverage": 79.91,
+   "verses": 31087,
+   "coverage": 99.94,
    "bundled": false,
    "packFile": "dhh.db",
-   "packMB": 4.27
+   "packMB": 5.12,
+   "deuterocanon": {
+    "books": 11,
+    "verses": 4523,
+    "packFile": "dhh-deutero.db",
+    "packMB": 0.78
+   }
   },
   "tla": {
    "id": "tla",
    "name": "Traducción en Lenguaje Actual",
    "language": "es",
    "column": "text_spanish_tla",
-   "verses": 28641,
-   "coverage": 92.08,
+   "verses": 31103,
+   "coverage": 99.99,
    "bundled": false,
    "packFile": "tla.db",
-   "packMB": 7.2
+   "packMB": 7.53,
+   "deuterocanon": {
+    "books": 11,
+    "verses": 4483,
+    "packFile": "tla-deutero.db",
+    "packMB": 0.89
+   }
   },
   "lbla": {
    "id": "lbla",
@@ -72,11 +84,11 @@
    "name": "Nueva Biblia de las Américas",
    "language": "es",
    "column": "text_spanish_nbla",
-   "verses": 28642,
-   "coverage": 92.08,
+   "verses": 31103,
+   "coverage": 99.99,
    "bundled": false,
    "packFile": "nbla.db",
-   "packMB": 4.72
+   "packMB": 5.01
   },
   "ntv": {
    "id": "ntv",
@@ -94,8 +106,8 @@
    "name": "Reina Valera Actualizada 2015",
    "language": "es",
    "column": "text_spanish_rva2015",
-   "verses": 31097,
-   "coverage": 99.97,
+   "verses": 31084,
+   "coverage": 99.93,
    "bundled": false,
    "packFile": "rva2015.db",
    "packMB": 5.03
@@ -105,11 +117,11 @@
    "name": "Reina Valera Contemporánea",
    "language": "es",
    "column": "text_spanish_rvc",
-   "verses": 27325,
-   "coverage": 87.85,
+   "verses": 31104,
+   "coverage": 100.0,
    "bundled": false,
    "packFile": "rvc.db",
-   "packMB": 4.51
+   "packMB": 5.07
   },
   "tlai": {
    "id": "tlai",
@@ -127,11 +139,11 @@
    "name": "Versión Biblia Libre",
    "language": "es",
    "column": "text_spanish_vbl",
-   "verses": 27738,
-   "coverage": 89.18,
+   "verses": 31086,
+   "coverage": 99.94,
    "bundled": false,
    "packFile": "vbl.db",
-   "packMB": 4.75
+   "packMB": 5.23
   },
   "bes": {
    "id": "bes",
@@ -149,8 +161,8 @@
    "name": "Palabra de Dios Para Todos",
    "language": "es",
    "column": "text_spanish_pddpt",
-   "verses": 25348,
-   "coverage": 81.49,
+   "verses": 25327,
+   "coverage": 81.42,
    "bundled": false,
    "packFile": "pddpt.db",
    "packMB": 4.04
