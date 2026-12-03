@@ -23,13 +23,28 @@ export default {
     scheme: "com.chyrris.tzotzilbible",
     orientation: "portrait",
     icon: "./assets/icon.png",
-    userInterfaceStyle: "dark",
+    userInterfaceStyle: "automatic",
     splash: {
       image: "./assets/splash-icon.png",
       resizeMode: "contain",
       backgroundColor: "#0a0e14",
     },
-    assetBundlePatterns: ["**/*"],
+    // Solo lo que la app usa de verdad: con "**/*" viajaban ~300 MB de JSON
+    // y bases viejas. La Biblia incluida es assets/bible.db (generada por
+    // scripts/data/build_data.py); los libros EGW se sirven del backend.
+    assetBundlePatterns: [
+      "assets/bible.db",
+      "assets/data-manifest.json",
+      "assets/icon.png",
+      "assets/splash-icon.png",
+      "assets/adaptive-icon.png",
+      "assets/favicon.png",
+      "assets/nevin-icon.png",
+      "assets/feature-graphic.png",
+      "assets/bible_books.json",
+      "assets/timeline_data/**/*",
+      "assets/reading_plans/**/*",
+    ],
     platforms: ["ios", "android", "web"],
     ios: {
       supportsTablet: true,
@@ -53,8 +68,8 @@ export default {
       package: "com.chyrris.tzotzilbible",
       versionCode: VERSION_CODE,
       permissions: ["android.permission.INTERNET"],
-      compileSdkVersion: 34,
-      targetSdkVersion: 34,
+      compileSdkVersion: 35,
+      targetSdkVersion: 35,
       minSdkVersion: 21,
       blockedPermissions: [
         "android.permission.RECORD_AUDIO",
@@ -110,6 +125,9 @@ export default {
         },
       ],
       // expo-clipboard does NOT have an app.plugin.js — no plugin entry needed.
+      // Sentry: solo reporta si EXPO_PUBLIC_SENTRY_DSN está definida al
+      // compilar; sin DSN la app corre igual y no envía nada.
+      "@sentry/react-native/expo",
     ],
     updates: {
       fallbackToCacheTimeout: 0,
