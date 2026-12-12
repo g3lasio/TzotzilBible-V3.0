@@ -124,7 +124,9 @@ export class NevinAIService {
         emotions: {},
         metadata: {
           system_version: "Nevin AI v4.0 Teológico",
-          powered_by: "Claude Sonnet 4"
+          // El servidor corre claude-haiku-4-5 (server.js, ANTHROPIC_MODEL).
+          // Antes decía «Claude Sonnet 4», que era falso.
+          powered_by: "Claude Haiku 4.5"
         }
       };
     } catch (error: any) {

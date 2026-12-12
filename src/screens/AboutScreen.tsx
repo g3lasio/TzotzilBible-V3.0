@@ -31,6 +31,11 @@ export default function AboutScreen() {
       title: 'Nuestra Visión',
       body: 'Este proyecto une teología, lenguaje y tecnología, con un compromiso claro hacia la verdad bíblica, la excelencia técnica y una experiencia de estudio profunda y significativa.',
     },
+    {
+      icon: 'book-account-outline',
+      title: '¿Por qué se llama Nevin?',
+      body: 'El asistente bíblico de esta app lleva el nombre de John Nevin Andrews (1829–1883), uno de los eruditos bíblicos más notables de su siglo: dominaba las lenguas originales de la Escritura, escribió la historia definitiva del sábado bíblico y en 1874 fue el primer misionero oficial que su iglesia envió al extranjero. Nevin honra ese legado: estudio riguroso, amor por la verdad y servicio a los demás.',
+    },
   ];
 
   return (

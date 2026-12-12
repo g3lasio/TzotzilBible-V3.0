@@ -169,7 +169,7 @@ export default function VerseCommentaryScreen() {
               <ActivityIndicator size="large" color={colors.accent} />
               <Text style={styles.loadingText}>Nevin está analizando el versículo...</Text>
               <Text style={styles.loadingSubtext}>
-                Aplicando metodología hermenéutica adventista
+                Aplicando el método histórico-gramatical
               </Text>
             </View>
           ) : error ? (
@@ -201,7 +201,7 @@ export default function VerseCommentaryScreen() {
               <View style={styles.footer}>
                 <MaterialCommunityIcons name="shield-check" size={16} color={colors.textMuted} />
                 <Text style={styles.footerText}>
-                  Basado en principios hermenéuticos adventistas
+                  La Escritura interpreta a la Escritura
                 </Text>
               </View>
             </View>
