@@ -42,6 +42,13 @@ export interface ThemeColors {
   system: string;
   systemSoft: string;
   /**
+   * Contenedor oscuro de sistema y su contenido (píldora de versión):
+   * el cian viaja sobre el marino de la casa en oscuro y claro; en
+   * sepia el contenedor es cálido y el contenido es el papel del tema.
+   */
+  systemContainer: string;
+  systemOnContainer: string;
+  /**
    * Contenedor oscuro de acento y su contenido: el neón no pasa como texto
    * sobre fondos claros, así que viaja sobre un contenedor oscuro (#0a0e14)
    * con contraste altísimo (14.42:1). En sepia el contenedor es cálido.
@@ -74,6 +81,8 @@ const THEMES: Record<ThemeName, ThemeColors> = {
     // Cian profundo: 5.5:1 sobre el crema (AA) para texto/iconos sueltos.
     system: '#006d77',
     systemSoft: '#d7ecec',
+    systemContainer: '#0a0e14',
+    systemOnContainer: '#00f3ff',
     accentContainer: '#0a0e14',
     accentOnContainer: '#00ff88',
     accentFill: '#00ff88',
@@ -96,6 +105,8 @@ const THEMES: Record<ThemeName, ThemeColors> = {
     // Cian oficial de la casa: el acento de sistema.
     system: '#00f3ff',
     systemSoft: '#0d2b36',
+    systemContainer: '#0a0e14',
+    systemOnContainer: '#00f3ff',
     accentContainer: '#0a0e14',
     accentOnContainer: '#00ff88',
     accentFill: '#00ff88',
@@ -115,6 +126,8 @@ const THEMES: Record<ThemeName, ThemeColors> = {
     // El cian de sistema en clave cálida: teal profundo (5.9:1, AA).
     system: '#1f5f5b',
     systemSoft: '#dde0cd',
+    systemContainer: '#3a2c1c',
+    systemOnContainer: '#f3e7cf',
     // Misma lógica de contraste, en clave cálida: contenedor oscuro cálido
     // con texto papel (11.01:1) y relleno oliva con texto papel (6.09:1).
     accentContainer: '#3a2c1c',

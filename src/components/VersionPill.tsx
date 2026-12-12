@@ -19,16 +19,16 @@ export default function VersionPill({ label, onPress }: VersionPillProps) {
   const { colors } = useTheme();
   return (
     <TouchableOpacity
-      style={[styles.pill, { backgroundColor: colors.accentContainer, borderColor: colors.accentOnContainer }]}
+      style={[styles.pill, { backgroundColor: colors.systemContainer, borderColor: colors.systemOnContainer }]}
       onPress={onPress}
       activeOpacity={0.75}
       accessibilityRole="button"
       accessibilityLabel={`Versión actual: ${label}. Toca para cambiar de versión`}
     >
-      <Text style={[styles.label, { color: colors.accentOnContainer }]} numberOfLines={1}>
+      <Text style={[styles.label, { color: colors.systemOnContainer }]} numberOfLines={1}>
         {label}
       </Text>
-      <MaterialCommunityIcons name="chevron-down" size={16} color={colors.accentOnContainer} />
+      <MaterialCommunityIcons name="chevron-down" size={16} color={colors.systemOnContainer} />
     </TouchableOpacity>
   );
 }
