@@ -103,6 +103,42 @@ const OFFLINE_PROMISES = [
 
 const isWeb = Platform.OS === 'web';
 
+export interface DailyPromise {
+  text: string;
+  reference: string;
+}
+
+/** ¿Este segmento parece una referencia bíblica («Juan 3:16», «Salmo 56:3-4»)? */
+function looksLikeReference(segment: string): boolean {
+  const t = segment.trim();
+  return t.length > 0 && t.length <= 48 && /\d+\s*:\s*\d+/.test(t);
+}
+
+/**
+ * Parsea una promesa cruda a { texto, referencia }.
+ * La BD guarda «Referencia - Texto» y la lista offline «Texto - Referencia»;
+ * este parseo único acepta ambos formatos (bug histórico: Home partía
+ * suponiendo siempre el formato offline y el versículo salía invertido).
+ */
+export function parsePromise(raw: string): DailyPromise {
+  const s = (raw || '').trim();
+  const lastSep = s.lastIndexOf(' - ');
+  if (lastSep > 0) {
+    const tail = s.slice(lastSep + 3).trim();
+    if (looksLikeReference(tail)) {
+      return { text: s.slice(0, lastSep).trim(), reference: tail };
+    }
+  }
+  const firstSep = s.indexOf(' - ');
+  if (firstSep > 0) {
+    const head = s.slice(0, firstSep).trim();
+    if (looksLikeReference(head)) {
+      return { text: s.slice(firstSep + 3).trim(), reference: head };
+    }
+  }
+  return { text: s, reference: '' };
+}
+
 export class BibleService {
   static async initialize(): Promise<boolean> {
     if (isWeb) {
@@ -191,6 +227,31 @@ export class BibleService {
       console.error('Error fetching verses:', error);
       return [];
     }
+  }
+
+  /**
+   * Versículo del día: selección DETERMINISTA sembrada por la fecha local.
+   * La misma fecha da el mismo versículo en todos los dispositivos y rota
+   * al día siguiente. Usa la tabla `promises` de la BD (nativo) o la lista
+   * offline (web/respaldo).
+   */
+  static async getDailyPromise(date: Date = new Date()): Promise<DailyPromise> {
+    let raws: string[] = [];
+    try {
+      if (!isWeb && databaseService.isReady()) {
+        const entries = await databaseService.getAllPromises();
+        raws = entries.map((e) => e.text).filter((t) => t && t.trim());
+      }
+    } catch (error) {
+      console.error('Error fetching daily promise list:', error);
+    }
+    if (raws.length === 0) raws = OFFLINE_PROMISES;
+
+    const dayNumber = Math.floor(
+      new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime() / 86400000
+    );
+    const index = ((dayNumber % raws.length) + raws.length) % raws.length;
+    return parsePromise(raws[index]);
   }
 
   static async getRandomPromise(): Promise<string> {

@@ -34,15 +34,9 @@ export default function HomeScreen() {
 
   const loadDailyPromise = useCallback(async () => {
     try {
-      const promise = await BibleService.getRandomPromise();
-      const parts = promise.split(' - ');
-      if (parts.length > 1) {
-        setDailyPromise(parts[0]);
-        setPromiseReference(parts[1]);
-      } else {
-        setDailyPromise(promise);
-        setPromiseReference('Salmo 23:1');
-      }
+      const daily = await BibleService.getDailyPromise();
+      setDailyPromise(daily.text);
+      setPromiseReference(daily.reference || 'Salmo 23:1');
     } catch (error) {
       console.error('Error loading daily promise:', error);
       setDailyPromise('El Señor es mi pastor; nada me faltará.');
