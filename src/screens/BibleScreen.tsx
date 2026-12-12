@@ -1,7 +1,6 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { View, StyleSheet, SectionList, Dimensions, TouchableOpacity } from 'react-native';
 import { Text, Searchbar, ActivityIndicator, Chip, Button } from 'react-native-paper';
-import { LinearGradient } from 'expo-linear-gradient';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -11,6 +10,7 @@ import { deuteroService, type DeuteroBook } from '../services/DeuteroService';
 import { getVersionById } from '../constants/bibleVersions';
 import type { BibleStackParamList } from '../types/navigation';
 import MainLayout from '../components/MainLayout';
+import { useTheme, ThemeColors } from '../theme/ThemeContext';
 
 interface BookDisplay {
   id: number;
@@ -26,6 +26,8 @@ const { width } = Dimensions.get('window');
 
 export default function BibleScreen() {
   const navigation = useNavigation<NavigationProp>();
+  const { colors } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const [books, setBooks] = useState<BookDisplay[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(true);
@@ -134,13 +136,10 @@ export default function BibleScreen() {
       }}
       activeOpacity={0.7}
     >
-      <LinearGradient
-        colors={['rgba(20, 30, 45, 0.8)', 'rgba(15, 25, 40, 0.9)']}
-        style={styles.bookCardGradient}
-      >
+      <View style={styles.bookCardGradient}>
         <Text style={styles.bookName}>{item.name}</Text>
         <Text style={styles.bookChapters}>{item.chapters} cap.</Text>
-      </LinearGradient>
+      </View>
     </TouchableOpacity>
   );
 
@@ -163,7 +162,7 @@ export default function BibleScreen() {
     return (
       <MainLayout title="Leer">
         <View style={styles.centered}>
-          <ActivityIndicator size="large" color="#00f3ff" />
+          <ActivityIndicator size="large" color={colors.accent} />
           <Text style={styles.loadingText}>Cargando libros...</Text>
         </View>
       </MainLayout>
@@ -221,8 +220,8 @@ export default function BibleScreen() {
             onChangeText={setSearchQuery}
             style={styles.searchBar}
             inputStyle={styles.searchInput}
-            iconColor="#00f3ff"
-            placeholderTextColor="#6b7c93"
+            iconColor={colors.accent}
+            placeholderTextColor={colors.textMuted}
           />
         </View>
 
@@ -288,7 +287,7 @@ export default function BibleScreen() {
           stickySectionHeadersEnabled={false}
           ListEmptyComponent={
             <View style={styles.emptyContainer}>
-              <MaterialCommunityIcons name="book-search" size={60} color="#6b7c93" />
+              <MaterialCommunityIcons name="book-search" size={60} color={colors.textMuted} />
               <Text style={styles.emptyText}>No se encontraron libros</Text>
             </View>
           }
@@ -302,7 +301,7 @@ const HORIZONTAL_PADDING = 16;
 const CARD_GAP = 12;
 const cardWidth = (width - (HORIZONTAL_PADDING * 2) - CARD_GAP) / 2;
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) => StyleSheet.create({
   container: {
     flex: 1,
   },
@@ -313,7 +312,7 @@ const styles = StyleSheet.create({
   },
   loadingText: {
     marginTop: 16,
-    color: '#6b7c93',
+    color: colors.textMuted,
     fontSize: 16,
   },
   headerSection: {
@@ -324,16 +323,13 @@ const styles = StyleSheet.create({
   pageTitle: {
     fontSize: 24,
     fontWeight: 'bold',
-    color: '#00f3ff',
+    color: colors.accent,
     textTransform: 'uppercase',
     letterSpacing: 2,
-    textShadowColor: '#00f3ff',
-    textShadowOffset: { width: 0, height: 0 },
-    textShadowRadius: 8,
   },
   pageSubtitle: {
     fontSize: 14,
-    color: '#6b7c93',
+    color: colors.textMuted,
     marginTop: 4,
   },
   searchContainer: {
@@ -341,14 +337,14 @@ const styles = StyleSheet.create({
     paddingTop: 12,
   },
   searchBar: {
-    backgroundColor: 'rgba(20, 30, 45, 0.8)',
+    backgroundColor: colors.surface,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: 'rgba(0, 243, 255, 0.3)',
+    borderColor: colors.border,
     elevation: 0,
   },
   searchInput: {
-    color: '#e6f3ff',
+    color: colors.text,
   },
   filterContainer: {
     flexDirection: 'row',
@@ -357,19 +353,19 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   filterChip: {
-    backgroundColor: 'rgba(20, 30, 45, 0.6)',
+    backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: 'rgba(0, 243, 255, 0.3)',
+    borderColor: colors.border,
   },
   filterChipActive: {
-    backgroundColor: 'rgba(0, 243, 255, 0.15)',
-    borderColor: '#00f3ff',
+    backgroundColor: colors.accentSoft,
+    borderColor: colors.accent,
   },
   filterChipText: {
-    color: '#6b7c93',
+    color: colors.textMuted,
   },
   filterChipTextActive: {
-    color: '#00f3ff',
+    color: colors.accent,
   },
   sectionHeader: {
     width: width - 32,
@@ -379,17 +375,14 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 14,
     fontWeight: 'bold',
-    color: '#00f3ff',
+    color: colors.accent,
     textTransform: 'uppercase',
     letterSpacing: 2,
     marginBottom: 8,
-    textShadowColor: '#00f3ff',
-    textShadowOffset: { width: 0, height: 0 },
-    textShadowRadius: 6,
   },
   sectionLine: {
     height: 1,
-    backgroundColor: 'rgba(0, 243, 255, 0.3)',
+    backgroundColor: colors.border,
   },
   listContent: {
     padding: 16,
@@ -405,7 +398,8 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     overflow: 'hidden',
     borderWidth: 1,
-    borderColor: 'rgba(0, 243, 255, 0.4)',
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
   },
   bookCardPlaceholder: {
     width: cardWidth,
@@ -418,12 +412,12 @@ const styles = StyleSheet.create({
   bookName: {
     fontSize: 14,
     fontWeight: 'bold',
-    color: '#e6f3ff',
+    color: colors.text,
     textAlign: 'center',
   },
   bookChapters: {
     fontSize: 11,
-    color: '#6b7c93',
+    color: colors.textMuted,
     marginTop: 4,
   },
   deuteroCard: {
@@ -432,23 +426,23 @@ const styles = StyleSheet.create({
     padding: 16,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: 'rgba(0, 243, 255, 0.4)',
-    backgroundColor: 'rgba(20, 30, 45, 0.8)',
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
   },
   deuteroTitle: {
     fontSize: 15,
     fontWeight: 'bold',
-    color: '#e6f3ff',
+    color: colors.text,
     marginBottom: 6,
   },
   deuteroText: {
     fontSize: 13,
-    color: '#6b7c93',
+    color: colors.textMuted,
     marginBottom: 10,
   },
   deuteroError: {
     fontSize: 13,
-    color: '#e57373',
+    color: colors.danger,
     marginBottom: 10,
   },
   deuteroButton: {
@@ -462,7 +456,7 @@ const styles = StyleSheet.create({
   },
   emptyText: {
     marginTop: 16,
-    color: '#6b7c93',
+    color: colors.textMuted,
     fontSize: 16,
   },
 });

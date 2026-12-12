@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useRef } from 'react';
+import React, { useState, useCallback, useRef, useMemo } from 'react';
 import {
   View,
   Text,
@@ -13,10 +13,13 @@ import { useNavigation, useFocusEffect, NavigationProp } from '@react-navigation
 import ReadingPlanService from '../services/ReadingPlanService';
 import { DayProgress, ReadingPlanStats, PlanType } from '../types/readingPlan';
 import { RootStackParamList } from '../types/navigation';
+import { useTheme, ThemeColors } from '../theme/ThemeContext';
 
 const ReadingPlanScreen = () => {
   const navigation = useNavigation<NavigationProp<RootStackParamList>>();
   const flatListRef = useRef<FlatList>(null);
+  const { colors } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
 
   const [loading, setLoading] = useState(true);
   const [hasActivePlan, setHasActivePlan] = useState(false);
@@ -101,7 +104,7 @@ const ReadingPlanScreen = () => {
   if (loading) {
     return (
       <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color="#00F3FF" />
+        <ActivityIndicator size="large" color={colors.accent} />
       </View>
     );
   }
@@ -112,7 +115,7 @@ const ReadingPlanScreen = () => {
       <View style={styles.container}>
         <View style={styles.header}>
           <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
-            <Ionicons name="arrow-back" size={24} color="#FFFFFF" />
+            <Ionicons name="arrow-back" size={24} color={colors.text} />
           </TouchableOpacity>
           <Text style={styles.headerTitle}>Plan de Estudio</Text>
           <View style={{ width: 24 }} />
@@ -120,7 +123,7 @@ const ReadingPlanScreen = () => {
 
         <ScrollView style={styles.content}>
           <View style={styles.welcomeIconRow}>
-            <Ionicons name="book" size={48} color="#00F3FF" />
+            <Ionicons name="book" size={48} color={colors.accent} />
           </View>
           <Text style={styles.welcomeTitle}>Comienza tu Viaje Bíblico</Text>
           <Text style={styles.welcomeSubtitle}>
@@ -134,7 +137,7 @@ const ReadingPlanScreen = () => {
             onPress={() => handleStartPlan('canonical')}
           >
             <View style={styles.planIconContainer}>
-              <Ionicons name="book-outline" size={32} color="#00F3FF" />
+              <Ionicons name="book-outline" size={32} color={colors.accent} />
             </View>
             <View style={styles.planInfo}>
               <Text style={styles.planName}>Plan Canónico</Text>
@@ -143,7 +146,7 @@ const ReadingPlanScreen = () => {
               </Text>
               <Text style={styles.planMeta}>~3–4 capítulos por día</Text>
             </View>
-            <Ionicons name="chevron-forward" size={24} color="#00F3FF" />
+            <Ionicons name="chevron-forward" size={24} color={colors.accent} />
           </TouchableOpacity>
 
           {/* Chronological Plan */}
@@ -152,7 +155,7 @@ const ReadingPlanScreen = () => {
             onPress={() => handleStartPlan('chronological')}
           >
             <View style={styles.planIconContainer}>
-              <Ionicons name="time-outline" size={32} color="#00F3FF" />
+              <Ionicons name="time-outline" size={32} color={colors.accent} />
             </View>
             <View style={styles.planInfo}>
               <Text style={styles.planName}>Plan Cronológico</Text>
@@ -161,11 +164,11 @@ const ReadingPlanScreen = () => {
               </Text>
               <Text style={styles.planMeta}>~3–4 capítulos por día</Text>
             </View>
-            <Ionicons name="chevron-forward" size={24} color="#00F3FF" />
+            <Ionicons name="chevron-forward" size={24} color={colors.accent} />
           </TouchableOpacity>
 
           <View style={styles.warningBox}>
-            <Ionicons name="lock-closed" size={20} color="#FFB800" />
+            <Ionicons name="lock-closed" size={20} color={colors.accent} />
             <Text style={styles.warningText}>
               Una vez que inicies un plan, no podrás cambiarlo. Puedes saltarte días y
               retomar después — el plan nunca se bloquea.
@@ -184,11 +187,11 @@ const ReadingPlanScreen = () => {
       {/* Header */}
       <View style={styles.header}>
         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
-          <Ionicons name="arrow-back" size={24} color="#FFFFFF" />
+          <Ionicons name="arrow-back" size={24} color={colors.text} />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Plan de Estudio</Text>
         <TouchableOpacity onPress={handleSettingsPress} style={styles.settingsButton}>
-          <Ionicons name="settings-outline" size={24} color="#00F3FF" />
+          <Ionicons name="settings-outline" size={24} color={colors.accent} />
         </TouchableOpacity>
       </View>
 
@@ -208,7 +211,7 @@ const ReadingPlanScreen = () => {
           </View>
           <View style={styles.todayCardRight}>
             <View style={styles.todayStartButton}>
-              <Ionicons name="play" size={20} color="#0A1628" />
+              <Ionicons name="play" size={20} color={colors.background} />
             </View>
           </View>
         </TouchableOpacity>
@@ -229,7 +232,7 @@ const ReadingPlanScreen = () => {
         </View>
         {(stats?.currentStreak ?? 0) > 1 && (
           <View style={styles.streakRow}>
-            <Ionicons name="flame" size={14} color="#FF6B35" />
+            <Ionicons name="flame" size={14} color={colors.accent} />
             <Text style={styles.streakText}>
               {stats?.currentStreak} días seguidos
             </Text>
@@ -239,7 +242,7 @@ const ReadingPlanScreen = () => {
 
       {/* Scroll-to-today button */}
       <TouchableOpacity style={styles.scrollTodayButton} onPress={scrollToCurrentDay}>
-        <Ionicons name="locate" size={14} color="#00F3FF" />
+        <Ionicons name="locate" size={14} color={colors.accent} />
         <Text style={styles.scrollTodayText}>Ir al día actual</Text>
       </TouchableOpacity>
 
@@ -265,9 +268,9 @@ const ReadingPlanScreen = () => {
               {/* Checkbox */}
               <View style={[styles.checkbox, item.isCompleted && styles.checkboxCompleted]}>
                 {item.isCompleted ? (
-                  <Ionicons name="checkmark" size={18} color="#0A1628" />
+                  <Ionicons name="checkmark" size={18} color={colors.background} />
                 ) : isLocked ? (
-                  <Ionicons name="lock-closed" size={14} color="#666666" />
+                  <Ionicons name="lock-closed" size={14} color={colors.textMuted} />
                 ) : null}
               </View>
 
@@ -305,14 +308,14 @@ const ReadingPlanScreen = () => {
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#0A1628',
+    backgroundColor: colors.background,
   },
   loadingContainer: {
     flex: 1,
-    backgroundColor: '#0A1628',
+    backgroundColor: colors.background,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -323,13 +326,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: '#1A2638',
+    borderBottomColor: colors.surface,
   },
   backButton: { padding: 4 },
   headerTitle: {
     fontSize: 18,
     fontWeight: '600',
-    color: '#FFFFFF',
+    color: colors.text,
   },
   settingsButton: { padding: 4 },
 
@@ -343,13 +346,13 @@ const styles = StyleSheet.create({
   welcomeTitle: {
     fontSize: 24,
     fontWeight: 'bold',
-    color: '#FFFFFF',
+    color: colors.text,
     marginBottom: 8,
     textAlign: 'center',
   },
   welcomeSubtitle: {
     fontSize: 15,
-    color: '#B0B0B0',
+    color: colors.textMuted,
     marginBottom: 32,
     textAlign: 'center',
     lineHeight: 22,
@@ -357,18 +360,18 @@ const styles = StyleSheet.create({
   planCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#1A2638',
+    backgroundColor: colors.surface,
     borderRadius: 12,
     padding: 16,
     marginBottom: 16,
     borderWidth: 1,
-    borderColor: '#2A3648',
+    borderColor: colors.border,
   },
   planIconContainer: {
     width: 48,
     height: 48,
     borderRadius: 24,
-    backgroundColor: '#0A1628',
+    backgroundColor: colors.background,
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 16,
@@ -377,29 +380,29 @@ const styles = StyleSheet.create({
   planName: {
     fontSize: 18,
     fontWeight: '600',
-    color: '#FFFFFF',
+    color: colors.text,
     marginBottom: 4,
   },
   planDescription: {
     fontSize: 14,
-    color: '#B0B0B0',
+    color: colors.textMuted,
     marginBottom: 2,
   },
   planMeta: {
     fontSize: 12,
-    color: '#00F3FF',
+    color: colors.accent,
   },
   warningBox: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    backgroundColor: '#2A2410',
+    backgroundColor: colors.accentSoft,
     borderRadius: 8,
     padding: 12,
     marginTop: 8,
   },
   warningText: {
     fontSize: 13,
-    color: '#FFB800',
+    color: colors.accent,
     marginLeft: 8,
     flex: 1,
     lineHeight: 18,
@@ -409,9 +412,9 @@ const styles = StyleSheet.create({
   todayCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#0F2040',
+    backgroundColor: colors.surfaceAlt,
     borderWidth: 1.5,
-    borderColor: '#00F3FF',
+    borderColor: colors.accent,
     borderRadius: 12,
     marginHorizontal: 16,
     marginTop: 14,
@@ -422,19 +425,19 @@ const styles = StyleSheet.create({
   todayLabel: {
     fontSize: 10,
     fontWeight: '700',
-    color: '#00F3FF',
+    color: colors.accent,
     letterSpacing: 1.5,
     marginBottom: 4,
   },
   todayDay: {
     fontSize: 18,
     fontWeight: '700',
-    color: '#FFFFFF',
+    color: colors.text,
     marginBottom: 4,
   },
   todayReadings: {
     fontSize: 13,
-    color: '#B0C4D8',
+    color: colors.textMuted,
     lineHeight: 18,
   },
   todayCardRight: {
@@ -444,7 +447,7 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: '#00F3FF',
+    backgroundColor: colors.accent,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -456,14 +459,14 @@ const styles = StyleSheet.create({
   },
   progressBarBackground: {
     height: 6,
-    backgroundColor: '#1A2638',
+    backgroundColor: colors.surface,
     borderRadius: 3,
     overflow: 'hidden',
     marginBottom: 6,
   },
   progressBarFill: {
     height: '100%',
-    backgroundColor: '#00F3FF',
+    backgroundColor: colors.accent,
     borderRadius: 3,
   },
   progressRow: {
@@ -472,12 +475,12 @@ const styles = StyleSheet.create({
   },
   progressText: {
     fontSize: 12,
-    color: '#B0B0B0',
+    color: colors.textMuted,
   },
   progressPercent: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#00F3FF',
+    color: colors.accent,
   },
   streakRow: {
     flexDirection: 'row',
@@ -486,7 +489,7 @@ const styles = StyleSheet.create({
   },
   streakText: {
     fontSize: 12,
-    color: '#FF6B35',
+    color: colors.accent,
     marginLeft: 4,
     fontWeight: '600',
   },
@@ -501,7 +504,7 @@ const styles = StyleSheet.create({
   },
   scrollTodayText: {
     fontSize: 12,
-    color: '#00F3FF',
+    color: colors.accent,
     marginLeft: 4,
   },
 
@@ -516,12 +519,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: 10,
     borderBottomWidth: 1,
-    borderBottomColor: '#1A2638',
+    borderBottomColor: colors.surface,
   },
   dayItemCurrent: {
-    backgroundColor: '#0F1F35',
+    backgroundColor: colors.surfaceAlt,
     borderWidth: 1.5,
-    borderColor: '#00F3FF',
+    borderColor: colors.accent,
     borderRadius: 8,
     paddingHorizontal: 10,
     marginVertical: 4,
@@ -532,39 +535,39 @@ const styles = StyleSheet.create({
     height: 22,
     borderRadius: 4,
     borderWidth: 2,
-    borderColor: '#00F3FF',
+    borderColor: colors.accent,
     marginRight: 12,
     justifyContent: 'center',
     alignItems: 'center',
     flexShrink: 0,
   },
   checkboxCompleted: {
-    backgroundColor: '#00F3FF',
-    borderColor: '#00F3FF',
+    backgroundColor: colors.accent,
+    borderColor: colors.accent,
   },
   dayInfo: { flex: 1 },
   dayText: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#FFFFFF',
+    color: colors.text,
     marginBottom: 2,
   },
   dayTextCompleted: {
-    color: '#4A5568',
+    color: colors.textMuted,
     textDecorationLine: 'line-through',
   },
   dayTextCurrent: {
-    color: '#00F3FF',
+    color: colors.accent,
   },
   dayReadings: {
     fontSize: 12,
-    color: '#8A9BB0',
+    color: colors.textMuted,
   },
   dayReadingsCompleted: {
-    color: '#3A4558',
+    color: colors.textMuted,
   },
   currentBadge: {
-    backgroundColor: '#00F3FF',
+    backgroundColor: colors.accent,
     borderRadius: 4,
     paddingHorizontal: 6,
     paddingVertical: 2,
@@ -573,7 +576,7 @@ const styles = StyleSheet.create({
   currentBadgeText: {
     fontSize: 10,
     fontWeight: '700',
-    color: '#0A1628',
+    color: colors.background,
     letterSpacing: 0.5,
   },
 });

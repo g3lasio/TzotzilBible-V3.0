@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   View,
   Text,
@@ -19,11 +19,14 @@ import ReadingPlanService from '../services/ReadingPlanService';
 import { DayReading } from '../types/readingPlan';
 import { RootStackParamList } from '../types/navigation';
 import { translateBookName } from '../constants/bookNameMapping';
+import { useTheme, ThemeColors } from '../theme/ThemeContext';
 
 const ReadingPlanDayScreen = () => {
   const navigation = useNavigation<NavigationProp<RootStackParamList>>();
   const route = useRoute<RouteProp<RootStackParamList, 'ReadingPlanDay'>>();
   const { day } = route.params;
+  const { colors } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
 
   const [loading, setLoading] = useState(true);
   const [dayReading, setDayReading] = useState<DayReading | null>(null);
@@ -133,7 +136,7 @@ const ReadingPlanDayScreen = () => {
   if (loading) {
     return (
       <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color="#00F3FF" />
+        <ActivityIndicator size="large" color={colors.accent} />
       </View>
     );
   }
@@ -143,7 +146,7 @@ const ReadingPlanDayScreen = () => {
       <View style={styles.container}>
         <View style={styles.header}>
           <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
-            <Ionicons name="arrow-back" size={24} color="#FFFFFF" />
+            <Ionicons name="arrow-back" size={24} color={colors.text} />
           </TouchableOpacity>
           <Text style={styles.headerTitle}>Día {day}</Text>
           <View style={{ width: 24 }} />
@@ -166,12 +169,12 @@ const ReadingPlanDayScreen = () => {
       {/* Header */}
       <View style={styles.header}>
         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
-          <Ionicons name="arrow-back" size={24} color="#FFFFFF" />
+          <Ionicons name="arrow-back" size={24} color={colors.text} />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Día {day}</Text>
         {isAlreadyCompleted ? (
           <View style={styles.completedBadgeHeader}>
-            <Ionicons name="checkmark-circle" size={20} color="#00FF88" />
+            <Ionicons name="checkmark-circle" size={20} color={colors.accent} />
           </View>
         ) : (
           <View style={{ width: 24 }} />
@@ -185,7 +188,7 @@ const ReadingPlanDayScreen = () => {
         {/* Already completed notice */}
         {isAlreadyCompleted && (
           <View style={styles.completedNotice}>
-            <Ionicons name="checkmark-circle" size={18} color="#00FF88" />
+            <Ionicons name="checkmark-circle" size={18} color={colors.accent} />
             <Text style={styles.completedNoticeText}>
               Este día ya está completado. Puedes releerlo cuando quieras.
             </Text>
@@ -204,7 +207,7 @@ const ReadingPlanDayScreen = () => {
           return (
             <View key={index} style={styles.readingCard}>
               <View style={styles.readingIconContainer}>
-                <Ionicons name="book" size={24} color="#00F3FF" />
+                <Ionicons name="book" size={24} color={colors.accent} />
               </View>
               <View style={styles.readingInfo}>
                 <Text style={styles.readingBook}>{bookSpanish}</Text>
@@ -220,7 +223,7 @@ const ReadingPlanDayScreen = () => {
         {/* Instructions */}
         {!isAlreadyCompleted && (
           <View style={styles.instructionsBox}>
-            <Ionicons name="information-circle" size={20} color="#00F3FF" />
+            <Ionicons name="information-circle" size={20} color={colors.accent} />
             <Text style={styles.instructionsText}>
               Presiona "Comenzar Lectura" para abrir la Biblia. Cuando termines, regresa aquí
               y marca el día como completado.
@@ -244,7 +247,7 @@ const ReadingPlanDayScreen = () => {
             </View>
             {allRead && (
               <View style={styles.completionBadge}>
-                <Ionicons name="checkmark-circle" size={16} color="#00FF88" />
+                <Ionicons name="checkmark-circle" size={16} color={colors.accent} />
                 <Text style={styles.completionText}>¡Todos los capítulos leídos!</Text>
               </View>
             )}
@@ -253,11 +256,11 @@ const ReadingPlanDayScreen = () => {
 
         {/* Start Reading Button */}
         <TouchableOpacity style={styles.startButton} onPress={handleStartReading}>
-          <Ionicons name="book-outline" size={20} color="#0A1628" />
+          <Ionicons name="book-outline" size={20} color={colors.background} />
           <Text style={styles.startButtonText}>
             {hasStartedReading ? 'Continuar Lectura' : 'Comenzar Lectura'}
           </Text>
-          <Ionicons name="arrow-forward" size={20} color="#0A1628" />
+          <Ionicons name="arrow-forward" size={20} color={colors.background} />
         </TouchableOpacity>
 
         {/* Mark Completed Button */}
@@ -271,13 +274,13 @@ const ReadingPlanDayScreen = () => {
             disabled={completing || !hasStartedReading}
           >
             {completing ? (
-              <ActivityIndicator size="small" color="#FFFFFF" />
+              <ActivityIndicator size="small" color={colors.text} />
             ) : (
               <>
                 <Ionicons
                   name="checkmark-circle"
                   size={20}
-                  color={hasStartedReading && allRead ? '#FFFFFF' : '#666666'}
+                  color={hasStartedReading && allRead ? colors.text : colors.textMuted}
                 />
                 <Text
                   style={[
@@ -302,11 +305,11 @@ const ReadingPlanDayScreen = () => {
   );
 };
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#0A1628' },
+const createStyles = (colors: ThemeColors) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: colors.background },
   loadingContainer: {
     flex: 1,
-    backgroundColor: '#0A1628',
+    backgroundColor: colors.background,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -317,13 +320,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: '#1A2638',
+    borderBottomColor: colors.surface,
   },
   backButton: { padding: 4 },
   headerTitle: {
     fontSize: 18,
     fontWeight: '600',
-    color: '#FFFFFF',
+    color: colors.text,
   },
   completedBadgeHeader: { padding: 4 },
   content: { flex: 1 },
@@ -331,22 +334,22 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 22,
     fontWeight: 'bold',
-    color: '#FFFFFF',
+    color: colors.text,
     marginBottom: 16,
   },
   completedNotice: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(0,255,136,0.08)',
+    backgroundColor: colors.accentSoft,
     borderRadius: 8,
     padding: 12,
     marginBottom: 16,
     borderWidth: 1,
-    borderColor: 'rgba(0,255,136,0.2)',
+    borderColor: colors.accentSoft,
   },
   completedNoticeText: {
     fontSize: 13,
-    color: '#00FF88',
+    color: colors.accent,
     marginLeft: 8,
     flex: 1,
     lineHeight: 18,
@@ -354,18 +357,18 @@ const styles = StyleSheet.create({
   readingCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#1A2638',
+    backgroundColor: colors.surface,
     borderRadius: 12,
     padding: 16,
     marginBottom: 12,
     borderWidth: 1,
-    borderColor: '#2A3648',
+    borderColor: colors.border,
   },
   readingIconContainer: {
     width: 48,
     height: 48,
     borderRadius: 24,
-    backgroundColor: '#0A1628',
+    backgroundColor: colors.background,
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 16,
@@ -374,22 +377,22 @@ const styles = StyleSheet.create({
   readingBook: {
     fontSize: 17,
     fontWeight: '600',
-    color: '#FFFFFF',
+    color: colors.text,
     marginBottom: 3,
   },
   readingChapters: {
     fontSize: 14,
-    color: '#B0B0B0',
+    color: colors.textMuted,
     marginBottom: 2,
   },
   readingMeta: {
     fontSize: 12,
-    color: '#00F3FF',
+    color: colors.accent,
   },
   instructionsBox: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    backgroundColor: '#0F1F35',
+    backgroundColor: colors.surfaceAlt,
     borderRadius: 8,
     padding: 12,
     marginTop: 8,
@@ -397,18 +400,18 @@ const styles = StyleSheet.create({
   },
   instructionsText: {
     fontSize: 13,
-    color: '#B0B0B0',
+    color: colors.textMuted,
     marginLeft: 8,
     flex: 1,
     lineHeight: 19,
   },
   progressContainer: {
-    backgroundColor: '#1A2638',
+    backgroundColor: colors.surface,
     borderRadius: 12,
     padding: 16,
     marginBottom: 20,
     borderWidth: 1,
-    borderColor: '#2A3648',
+    borderColor: colors.border,
   },
   progressHeader: {
     flexDirection: 'row',
@@ -419,22 +422,22 @@ const styles = StyleSheet.create({
   progressTitle: {
     fontSize: 13,
     fontWeight: '600',
-    color: '#FFFFFF',
+    color: colors.text,
   },
   progressCount: {
     fontSize: 13,
     fontWeight: 'bold',
-    color: '#00F3FF',
+    color: colors.accent,
   },
   progressBarBackground: {
     height: 8,
-    backgroundColor: '#0A1628',
+    backgroundColor: colors.background,
     borderRadius: 4,
     overflow: 'hidden',
   },
   progressBarFill: {
     height: '100%',
-    backgroundColor: '#00F3FF',
+    backgroundColor: colors.accent,
     borderRadius: 4,
   },
   completionBadge: {
@@ -444,20 +447,20 @@ const styles = StyleSheet.create({
     marginTop: 12,
     paddingVertical: 8,
     paddingHorizontal: 12,
-    backgroundColor: 'rgba(0,255,136,0.1)',
+    backgroundColor: colors.accentSoft,
     borderRadius: 8,
   },
   completionText: {
     fontSize: 13,
     fontWeight: '600',
-    color: '#00FF88',
+    color: colors.accent,
     marginLeft: 6,
   },
   startButton: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#00F3FF',
+    backgroundColor: colors.accent,
     borderRadius: 12,
     paddingVertical: 16,
     paddingHorizontal: 24,
@@ -467,31 +470,31 @@ const styles = StyleSheet.create({
   startButtonText: {
     fontSize: 16,
     fontWeight: '600',
-    color: '#0A1628',
+    color: colors.background,
   },
   completeButton: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#1A2638',
+    backgroundColor: colors.surface,
     borderRadius: 12,
     paddingVertical: 16,
     paddingHorizontal: 24,
     borderWidth: 2,
-    borderColor: '#00F3FF',
+    borderColor: colors.accent,
     gap: 8,
   },
   completeButtonDisabled: {
-    borderColor: '#333333',
+    borderColor: colors.textMuted,
     opacity: 0.5,
   },
   completeButtonText: {
     fontSize: 15,
     fontWeight: '600',
-    color: '#FFFFFF',
+    color: colors.text,
   },
   completeButtonTextDisabled: {
-    color: '#666666',
+    color: colors.textMuted,
   },
   errorContainer: {
     flex: 1,
@@ -501,7 +504,7 @@ const styles = StyleSheet.create({
   },
   errorText: {
     fontSize: 16,
-    color: '#B0B0B0',
+    color: colors.textMuted,
     textAlign: 'center',
   },
 });

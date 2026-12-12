@@ -1,10 +1,10 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { View, StyleSheet, ScrollView, TouchableOpacity, Linking, Alert } from 'react-native';
 import { Text } from 'react-native-paper';
-import { LinearGradient } from 'expo-linear-gradient';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import MainLayout from '../components/MainLayout';
 import { FONTS } from '../config';
+import { useTheme, ThemeColors } from '../theme/ThemeContext';
 
 const SUPPORT_EMAIL = 'gelasio@chyrris.com';
 const FEEDBACK_EMAIL = 'gelasio@chyrris.com';
@@ -13,6 +13,9 @@ const WEBSITE = 'https://bible.chyrris.com';
 const APP_VERSION = '2.1.0';
 
 export default function ContactSupportScreen() {
+  const { colors } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
+
   const handleEmail = (email: string, subject: string) => {
     const encodedSubject = encodeURIComponent(subject);
     const body = encodeURIComponent(`\n\n---\nVersión de la App: ${APP_VERSION}\nDispositivo: `);
@@ -27,13 +30,44 @@ export default function ContactSupportScreen() {
     });
   };
 
+  const cards = [
+    {
+      icon: 'wrench-outline',
+      title: 'Soporte Técnico',
+      description: 'Problemas con la app, errores, fallos o comportamiento inesperado',
+      email: SUPPORT_EMAIL,
+      subject: 'Soporte Técnico - Tzotzil Bible',
+    },
+    {
+      icon: 'lightbulb-outline',
+      title: 'Sugerencias y Mejoras',
+      description: 'Ideas para nuevas funciones, mejoras de diseño o usabilidad',
+      email: FEEDBACK_EMAIL,
+      subject: 'Sugerencia - Tzotzil Bible',
+    },
+    {
+      icon: 'flag-outline',
+      title: 'Reportar Contenido de IA',
+      description: 'Respuestas incorrectas, inapropiadas o preocupantes de Nevin',
+      email: FEEDBACK_EMAIL,
+      subject: 'Reporte de Contenido IA - Tzotzil Bible',
+    },
+    {
+      icon: 'shield-lock-outline',
+      title: 'Privacidad y Datos',
+      description: 'Consultas sobre manejo de datos, eliminación o derechos de privacidad',
+      email: PRIVACY_EMAIL,
+      subject: 'Consulta de Privacidad - Tzotzil Bible',
+    },
+  ];
+
   return (
     <MainLayout title="Contacto y Soporte" showBackButton>
       <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
-        
+
         <View style={styles.headerSection}>
           <View style={styles.iconContainer}>
-            <MaterialCommunityIcons name="headset" size={40} color="#00f3ff" />
+            <MaterialCommunityIcons name="headset" size={40} color={colors.accent} />
           </View>
           <Text style={styles.headerTitle}>Estamos aquí para ayudarte</Text>
           <Text style={styles.headerSubtitle}>
@@ -41,140 +75,48 @@ export default function ContactSupportScreen() {
           </Text>
         </View>
 
-        <TouchableOpacity 
-          style={styles.contactCard}
-          onPress={() => handleEmail(SUPPORT_EMAIL, 'Soporte Técnico - Tzotzil Bible')}
-          activeOpacity={0.8}
-        >
-          <LinearGradient
-            colors={['rgba(0, 243, 255, 0.15)', 'rgba(0, 200, 255, 0.08)']}
-            style={styles.cardGradient}
+        {cards.map((card) => (
+          <TouchableOpacity
+            key={card.title}
+            style={styles.contactCard}
+            onPress={() => handleEmail(card.email, card.subject)}
+            activeOpacity={0.8}
           >
-            <View style={styles.cardHeader}>
-              <View style={styles.iconBox}>
-                <MaterialCommunityIcons name="wrench-outline" size={28} color="#00f3ff" />
+            <View style={styles.cardBody}>
+              <View style={styles.cardHeader}>
+                <View style={styles.iconBox}>
+                  <MaterialCommunityIcons name={card.icon as any} size={28} color={colors.accent} />
+                </View>
+                <View style={styles.cardInfo}>
+                  <Text style={styles.cardTitle}>{card.title}</Text>
+                  <Text style={styles.cardDescription}>{card.description}</Text>
+                </View>
+                <MaterialCommunityIcons name="chevron-right" size={24} color={colors.accent} />
               </View>
-              <View style={styles.cardInfo}>
-                <Text style={styles.cardTitle}>Soporte Técnico</Text>
-                <Text style={styles.cardDescription}>
-                  Problemas con la app, errores, fallos o comportamiento inesperado
-                </Text>
+              <View style={styles.emailRow}>
+                <MaterialCommunityIcons name="email-outline" size={16} color={colors.textMuted} />
+                <Text style={styles.emailText}>{card.email}</Text>
               </View>
-              <MaterialCommunityIcons name="chevron-right" size={24} color="#00f3ff" />
             </View>
-            <View style={styles.emailRow}>
-              <MaterialCommunityIcons name="email-outline" size={16} color="#6b7c93" />
-              <Text style={styles.emailText}>{SUPPORT_EMAIL}</Text>
-            </View>
-          </LinearGradient>
-        </TouchableOpacity>
-
-        <TouchableOpacity 
-          style={styles.contactCard}
-          onPress={() => handleEmail(FEEDBACK_EMAIL, 'Sugerencia - Tzotzil Bible')}
-          activeOpacity={0.8}
-        >
-          <LinearGradient
-            colors={['rgba(0, 255, 136, 0.15)', 'rgba(0, 220, 120, 0.08)']}
-            style={styles.cardGradient}
-          >
-            <View style={styles.cardHeader}>
-              <View style={[styles.iconBox, { backgroundColor: 'rgba(0, 255, 136, 0.2)' }]}>
-                <MaterialCommunityIcons name="lightbulb-outline" size={28} color="#00ff88" />
-              </View>
-              <View style={styles.cardInfo}>
-                <Text style={styles.cardTitle}>Sugerencias y Mejoras</Text>
-                <Text style={styles.cardDescription}>
-                  Ideas para nuevas funciones, mejoras de diseño o usabilidad
-                </Text>
-              </View>
-              <MaterialCommunityIcons name="chevron-right" size={24} color="#00ff88" />
-            </View>
-            <View style={styles.emailRow}>
-              <MaterialCommunityIcons name="email-outline" size={16} color="#6b7c93" />
-              <Text style={styles.emailText}>{FEEDBACK_EMAIL}</Text>
-            </View>
-          </LinearGradient>
-        </TouchableOpacity>
-
-        <TouchableOpacity 
-          style={styles.contactCard}
-          onPress={() => handleEmail(FEEDBACK_EMAIL, 'Reporte de Contenido IA - Tzotzil Bible')}
-          activeOpacity={0.8}
-        >
-          <LinearGradient
-            colors={['rgba(255, 180, 0, 0.15)', 'rgba(255, 160, 0, 0.08)']}
-            style={styles.cardGradient}
-          >
-            <View style={styles.cardHeader}>
-              <View style={[styles.iconBox, { backgroundColor: 'rgba(255, 180, 0, 0.2)' }]}>
-                <MaterialCommunityIcons name="flag-outline" size={28} color="#ffb400" />
-              </View>
-              <View style={styles.cardInfo}>
-                <Text style={styles.cardTitle}>Reportar Contenido de IA</Text>
-                <Text style={styles.cardDescription}>
-                  Respuestas incorrectas, inapropiadas o preocupantes de Nevin
-                </Text>
-              </View>
-              <MaterialCommunityIcons name="chevron-right" size={24} color="#ffb400" />
-            </View>
-            <View style={styles.emailRow}>
-              <MaterialCommunityIcons name="email-outline" size={16} color="#6b7c93" />
-              <Text style={styles.emailText}>{FEEDBACK_EMAIL}</Text>
-            </View>
-          </LinearGradient>
-        </TouchableOpacity>
-
-        <TouchableOpacity 
-          style={styles.contactCard}
-          onPress={() => handleEmail(PRIVACY_EMAIL, 'Consulta de Privacidad - Tzotzil Bible')}
-          activeOpacity={0.8}
-        >
-          <LinearGradient
-            colors={['rgba(138, 43, 226, 0.15)', 'rgba(120, 40, 200, 0.08)']}
-            style={styles.cardGradient}
-          >
-            <View style={styles.cardHeader}>
-              <View style={[styles.iconBox, { backgroundColor: 'rgba(138, 43, 226, 0.2)' }]}>
-                <MaterialCommunityIcons name="shield-lock-outline" size={28} color="#a855f7" />
-              </View>
-              <View style={styles.cardInfo}>
-                <Text style={styles.cardTitle}>Privacidad y Datos</Text>
-                <Text style={styles.cardDescription}>
-                  Consultas sobre manejo de datos, eliminación o derechos de privacidad
-                </Text>
-              </View>
-              <MaterialCommunityIcons name="chevron-right" size={24} color="#a855f7" />
-            </View>
-            <View style={styles.emailRow}>
-              <MaterialCommunityIcons name="email-outline" size={16} color="#6b7c93" />
-              <Text style={styles.emailText}>{PRIVACY_EMAIL}</Text>
-            </View>
-          </LinearGradient>
-        </TouchableOpacity>
+          </TouchableOpacity>
+        ))}
 
         <View style={styles.infoSection}>
-          <LinearGradient
-            colors={['rgba(20, 30, 45, 0.8)', 'rgba(15, 25, 40, 0.9)']}
-            style={styles.infoGradient}
-          >
+          <View style={styles.cardBody}>
             <View style={styles.sectionHeader}>
-              <MaterialCommunityIcons name="clock-outline" size={22} color="#00f3ff" />
+              <MaterialCommunityIcons name="clock-outline" size={22} color={colors.accent} />
               <Text style={styles.sectionTitle}>Tiempo de Respuesta</Text>
             </View>
             <Text style={styles.infoText}>
               Nos esforzamos por responder todas las consultas en un plazo de 48-72 horas hábiles. Para asuntos urgentes de seguridad o privacidad, priorizamos la respuesta.
             </Text>
-          </LinearGradient>
+          </View>
         </View>
 
         <View style={styles.infoSection}>
-          <LinearGradient
-            colors={['rgba(20, 30, 45, 0.8)', 'rgba(15, 25, 40, 0.9)']}
-            style={styles.infoGradient}
-          >
+          <View style={styles.cardBody}>
             <View style={styles.sectionHeader}>
-              <MaterialCommunityIcons name="frequently-asked-questions" size={22} color="#00ff88" />
+              <MaterialCommunityIcons name="frequently-asked-questions" size={22} color={colors.accent} />
               <Text style={styles.sectionTitle}>Antes de Contactar</Text>
             </View>
             <Text style={styles.infoText}>
@@ -184,22 +126,19 @@ export default function ContactSupportScreen() {
               • Versión de la app y sistema operativo{'\n'}
               • Capturas de pantalla si es posible
             </Text>
-          </LinearGradient>
+          </View>
         </View>
 
-        <TouchableOpacity 
+        <TouchableOpacity
           style={styles.websiteCard}
           onPress={handleWebsite}
           activeOpacity={0.8}
         >
-          <LinearGradient
-            colors={['rgba(0, 243, 255, 0.1)', 'rgba(0, 255, 136, 0.1)']}
-            style={styles.websiteGradient}
-          >
-            <MaterialCommunityIcons name="web" size={24} color="#00f3ff" />
+          <View style={styles.websiteBody}>
+            <MaterialCommunityIcons name="web" size={24} color={colors.accent} />
             <Text style={styles.websiteText}>Visita nuestra web</Text>
             <Text style={styles.websiteUrl}>{WEBSITE}</Text>
-          </LinearGradient>
+          </View>
         </TouchableOpacity>
 
         <View style={styles.footerSection}>
@@ -213,7 +152,7 @@ export default function ContactSupportScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) => StyleSheet.create({
   container: {
     flex: 1,
     padding: 16,
@@ -227,22 +166,23 @@ const styles = StyleSheet.create({
     width: 80,
     height: 80,
     borderRadius: 40,
-    backgroundColor: 'rgba(0, 243, 255, 0.1)',
+    backgroundColor: colors.accentSoft,
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: 16,
     borderWidth: 2,
-    borderColor: 'rgba(0, 243, 255, 0.3)',
+    borderColor: colors.border,
   },
   headerTitle: {
     fontSize: 20,
     fontWeight: '700',
-    color: '#e6f3ff',
+    color: colors.text,
     marginBottom: 8,
+    fontFamily: FONTS.bold,
   },
   headerSubtitle: {
     fontSize: 14,
-    color: '#6b7c93',
+    color: colors.textMuted,
     textAlign: 'center',
   },
   contactCard: {
@@ -250,9 +190,10 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     marginBottom: 14,
     borderWidth: 1,
-    borderColor: 'rgba(0, 243, 255, 0.25)',
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
   },
-  cardGradient: {
+  cardBody: {
     padding: 18,
   },
   cardHeader: {
@@ -263,7 +204,7 @@ const styles = StyleSheet.create({
     width: 50,
     height: 50,
     borderRadius: 14,
-    backgroundColor: 'rgba(0, 243, 255, 0.2)',
+    backgroundColor: colors.accentSoft,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -275,12 +216,12 @@ const styles = StyleSheet.create({
   cardTitle: {
     fontSize: 16,
     fontWeight: '700',
-    color: '#e6f3ff',
+    color: colors.text,
     marginBottom: 4,
   },
   cardDescription: {
     fontSize: 13,
-    color: '#8a9bb3',
+    color: colors.textMuted,
     lineHeight: 18,
   },
   emailRow: {
@@ -289,11 +230,11 @@ const styles = StyleSheet.create({
     marginTop: 12,
     paddingTop: 12,
     borderTopWidth: 1,
-    borderTopColor: 'rgba(107, 124, 147, 0.2)',
+    borderTopColor: colors.border,
   },
   emailText: {
     fontSize: 13,
-    color: '#6b7c93',
+    color: colors.textMuted,
     marginLeft: 8,
   },
   infoSection: {
@@ -301,10 +242,8 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     marginBottom: 14,
     borderWidth: 1,
-    borderColor: 'rgba(0, 243, 255, 0.2)',
-  },
-  infoGradient: {
-    padding: 18,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
   },
   sectionHeader: {
     flexDirection: 'row',
@@ -314,13 +253,13 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 15,
     fontWeight: '600',
-    color: '#e6f3ff',
+    color: colors.text,
     marginLeft: 10,
   },
   infoText: {
     fontSize: 14,
     lineHeight: 22,
-    color: '#b8c5d4',
+    color: colors.textMuted,
   },
   websiteCard: {
     borderRadius: 16,
@@ -328,21 +267,22 @@ const styles = StyleSheet.create({
     marginTop: 6,
     marginBottom: 14,
     borderWidth: 1,
-    borderColor: 'rgba(0, 243, 255, 0.3)',
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
   },
-  websiteGradient: {
+  websiteBody: {
     padding: 20,
     alignItems: 'center',
   },
   websiteText: {
     fontSize: 15,
     fontWeight: '600',
-    color: '#e6f3ff',
+    color: colors.text,
     marginTop: 10,
   },
   websiteUrl: {
     fontSize: 13,
-    color: '#00f3ff',
+    color: colors.accent,
     marginTop: 4,
   },
   footerSection: {
@@ -354,18 +294,18 @@ const styles = StyleSheet.create({
   footerDivider: {
     width: 40,
     height: 2,
-    backgroundColor: '#00f3ff',
+    backgroundColor: colors.accent,
     marginBottom: 16,
     borderRadius: 1,
   },
   footerText: {
     fontSize: 14,
-    color: '#00f3ff',
+    color: colors.accent,
     fontWeight: '600',
   },
   footerSubtext: {
     fontSize: 12,
-    color: '#6b7c93',
+    color: colors.textMuted,
     marginTop: 6,
     fontStyle: 'italic',
   },

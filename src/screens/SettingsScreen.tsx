@@ -1,11 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   View, StyleSheet, ScrollView, Alert, TouchableOpacity,
   Linking, Share, Image, Switch, Platform,
 } from 'react-native';
 import { Text } from 'react-native-paper';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { LinearGradient } from 'expo-linear-gradient';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -13,22 +12,26 @@ import { NevinAIService } from '../services/NevinAIService';
 import NotificationService from '../services/NotificationService';
 import MainLayout from '../components/MainLayout';
 import { FONTS, APP_VERSION } from '../config';
-import { useTheme, ThemeName, FontSizeName } from '../theme/ThemeContext';
+import { useTheme, ThemeName, FontSizeName, ThemeColors } from '../theme/ThemeContext';
 import type { RootStackParamList } from '../types/navigation';
 const FEEDBACK_EMAIL = 'feedback@tzotzilbible.app';
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
 
-const COLORS = {
-  reading:       '#00F3FF',
-  nevin:         '#FFD166',
-  notifications: '#00FF88',
-  community:     '#A78BFA',
-  danger:        '#FF6B6B',
-};
+// Los colores de sección salen del tema activo: el acento validado de la
+// paleta (los neones anteriores no pasan contraste sobre el fondo claro).
 
 export default function SettingsScreen() {
   const navigation = useNavigation<NavigationProp>();
   const theme = useTheme();
+  const { colors } = theme;
+  const styles = useMemo(() => createStyles(colors), [colors]);
+  const COLORS = {
+    reading: colors.accent,
+    nevin: colors.accent,
+    notifications: colors.accent,
+    community: colors.accent,
+    danger: colors.danger,
+  };
   const [fontSize, setFontSize] = useState('medium');
   const [nevinStyle, setNevinStyle] = useState<'devocional' | 'academico' | 'conversacional'>('devocional');
   const [dailyVerseEnabled, setDailyVerseEnabled] = useState(false);
@@ -114,7 +117,7 @@ export default function SettingsScreen() {
     onPress?: () => void; right?: React.ReactNode; titleColor?: string;
   }) => (
     <TouchableOpacity style={styles.settingCard} onPress={onPress} activeOpacity={onPress ? 0.7 : 1} disabled={!onPress && !right}>
-      <LinearGradient colors={['rgba(20,30,45,0.8)', 'rgba(15,25,40,0.9)']} style={styles.settingGradient}>
+      <View style={styles.settingGradient}>
         <View style={styles.settingRow}>
           <View style={[styles.iconBadge, { backgroundColor: `${iconColor}18` }]}>
             <MaterialCommunityIcons name={icon as any} size={20} color={iconColor} />
@@ -123,15 +126,15 @@ export default function SettingsScreen() {
             <Text style={[styles.settingTitle, titleColor ? { color: titleColor } : {}]}>{title}</Text>
             {desc ? <Text style={styles.settingDesc}>{desc}</Text> : null}
           </View>
-          {right ?? (onPress ? <MaterialCommunityIcons name="chevron-right" size={22} color="#4A5568" /> : null)}
+          {right ?? (onPress ? <MaterialCommunityIcons name="chevron-right" size={22} color={colors.textMuted} /> : null)}
         </View>
-      </LinearGradient>
+      </View>
     </TouchableOpacity>
   );
 
   const FontSizeSelector = () => (
     <View style={styles.settingCard}>
-      <LinearGradient colors={['rgba(20,30,45,0.8)', 'rgba(15,25,40,0.9)']} style={styles.settingGradient}>
+      <View style={styles.settingGradient}>
         <View style={styles.settingRow}>
           <View style={[styles.iconBadge, { backgroundColor: `${COLORS.reading}18` }]}>
             <MaterialCommunityIcons name="format-size" size={20} color={COLORS.reading} />
@@ -148,7 +151,7 @@ export default function SettingsScreen() {
             ))}
           </View>
         </View>
-      </LinearGradient>
+      </View>
     </View>
   );
 
@@ -160,7 +163,7 @@ export default function SettingsScreen() {
     ];
     return (
       <View style={styles.settingCard}>
-        <LinearGradient colors={['rgba(20,30,45,0.8)', 'rgba(15,25,40,0.9)']} style={styles.settingGradient}>
+        <View style={styles.settingGradient}>
           <View style={styles.settingRow}>
             <View style={[styles.iconBadge, { backgroundColor: `${COLORS.nevin}18` }]}>
               <MaterialCommunityIcons name="creation" size={20} color={COLORS.nevin} />
@@ -177,7 +180,7 @@ export default function SettingsScreen() {
               </TouchableOpacity>
             ))}
           </View>
-        </LinearGradient>
+        </View>
       </View>
     );
   };
@@ -190,7 +193,7 @@ export default function SettingsScreen() {
           <Text style={[styles.sectionTitle, { color: COLORS.reading, textShadowColor: COLORS.reading }]}>APARIENCIA Y LECTURA</Text>
           {/* Tema (Fase 2): claro / oscuro / sepia — papel cálido y tinta */}
           <View style={styles.settingCard}>
-            <LinearGradient colors={['rgba(20,30,45,0.8)', 'rgba(15,25,40,0.9)']} style={styles.settingGradient}>
+            <View style={styles.settingGradient}>
               <View style={styles.settingRow}>
                 <View style={[styles.iconBadge, { backgroundColor: `${COLORS.reading}18` }]}>
                   <MaterialCommunityIcons name="palette-outline" size={20} color={COLORS.reading} />
@@ -215,11 +218,11 @@ export default function SettingsScreen() {
                   </TouchableOpacity>
                 ))}
               </View>
-            </LinearGradient>
+            </View>
           </View>
           {/* Tamaño de letra global S–XL (Fase 2) */}
           <View style={styles.settingCard}>
-            <LinearGradient colors={['rgba(20,30,45,0.8)', 'rgba(15,25,40,0.9)']} style={styles.settingGradient}>
+            <View style={styles.settingGradient}>
               <View style={styles.settingRow}>
                 <View style={[styles.iconBadge, { backgroundColor: `${COLORS.reading}18` }]}>
                   <MaterialCommunityIcons name="format-size" size={20} color={COLORS.reading} />
@@ -240,7 +243,7 @@ export default function SettingsScreen() {
                   ))}
                 </View>
               </View>
-            </LinearGradient>
+            </View>
           </View>
           <FontSizeSelector />
         </View>
@@ -254,9 +257,9 @@ export default function SettingsScreen() {
         <View style={styles.section}>
           <Text style={[styles.sectionTitle, { color: COLORS.notifications, textShadowColor: COLORS.notifications }]}>NOTIFICACIONES</Text>
           <SettingRow icon="weather-sunset-up" iconColor={COLORS.notifications} title="Versículo del Día" desc="Recibe inspiración cada mañana a las 7:00 AM"
-            right={<Switch value={dailyVerseEnabled} onValueChange={handleDailyVerseToggle} trackColor={{ false: 'rgba(107,124,147,0.3)', true: `${COLORS.notifications}55` }} thumbColor={dailyVerseEnabled ? COLORS.notifications : '#6B7C93'} />} />
+            right={<Switch value={dailyVerseEnabled} onValueChange={handleDailyVerseToggle} trackColor={{ false: colors.surfaceAlt, true: colors.accentSoft }} thumbColor={dailyVerseEnabled ? COLORS.notifications : colors.textMuted} />} />
           <SettingRow icon="book-clock-outline" iconColor={COLORS.notifications} title="Recordatorio del Plan" desc="Aviso diario para continuar tu plan de lectura"
-            right={<Switch value={readingReminderEnabled} onValueChange={handleReadingReminderToggle} trackColor={{ false: 'rgba(107,124,147,0.3)', true: `${COLORS.notifications}55` }} thumbColor={readingReminderEnabled ? COLORS.notifications : '#6B7C93'} />} />
+            right={<Switch value={readingReminderEnabled} onValueChange={handleReadingReminderToggle} trackColor={{ false: colors.surfaceAlt, true: colors.accentSoft }} thumbColor={readingReminderEnabled ? COLORS.notifications : colors.textMuted} />} />
         </View>
 
         <View style={styles.section}>
@@ -282,7 +285,7 @@ export default function SettingsScreen() {
           <Text style={styles.appName}>Tzotzil Bible</Text>
           <Text style={styles.versionText}>Versión {APP_VERSION}</Text>
           <View style={styles.missionVerse}>
-            <MaterialCommunityIcons name="feather" size={12} color="rgba(255,209,102,0.45)" style={{ marginBottom: 8 }} />
+            <MaterialCommunityIcons name="feather" size={12} color={colors.accent} style={{ marginBottom: 8 }} />
             <Text style={styles.missionVerseText}>
               “Vienen días”, afirma el Señor y Dios,{'\n'}
               “en que enviaré hambre al país;{'\n'}
@@ -300,36 +303,36 @@ export default function SettingsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) => StyleSheet.create({
   container: { flex: 1, padding: 16 },
   section: { marginBottom: 28 },
   sectionTitle: { fontSize: 11, fontWeight: '700', letterSpacing: 1.5, marginBottom: 12, textShadowOffset: { width: 0, height: 0 }, textShadowRadius: 4 },
-  settingCard: { borderRadius: 14, overflow: 'hidden', marginBottom: 10, borderWidth: 1, borderColor: 'rgba(0,243,255,0.12)' },
+  settingCard: { borderRadius: 14, overflow: 'hidden', marginBottom: 10, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
   settingGradient: { padding: 14 },
   settingRow: { flexDirection: 'row', alignItems: 'center' },
   iconBadge: { width: 38, height: 38, borderRadius: 10, justifyContent: 'center', alignItems: 'center', marginRight: 14, flexShrink: 0 },
   settingInfo: { flex: 1 },
-  settingTitle: { fontSize: 15, fontWeight: '600', color: '#E8EDF5' },
-  settingDesc: { fontSize: 12, color: '#6B7C93', marginTop: 2, lineHeight: 16 },
+  settingTitle: { fontSize: 15, fontWeight: '600', color: 'colors.text' },
+  settingDesc: { fontSize: 12, color: 'colors.textMuted', marginTop: 2, lineHeight: 16 },
   fontSizeControl: { flexDirection: 'row', gap: 6, marginLeft: 8 },
-  fontButton: { width: 34, height: 34, borderRadius: 8, backgroundColor: 'rgba(0,243,255,0.06)', justifyContent: 'center', alignItems: 'center', borderWidth: 1, borderColor: 'rgba(0,243,255,0.15)' },
-  fontButtonActive: { backgroundColor: 'rgba(0,255,136,0.15)', borderColor: '#00FF88' },
-  fontButtonText: { color: '#6B7C93', fontWeight: '700' },
-  fontButtonTextActive: { color: '#00FF88' },
+  fontButton: { width: 34, height: 34, borderRadius: 8, backgroundColor: 'colors.accentSoft', justifyContent: 'center', alignItems: 'center', borderWidth: 1, borderColor: 'colors.border' },
+  fontButtonActive: { backgroundColor: 'colors.accentSoft', borderColor: 'colors.accent' },
+  fontButtonText: { color: 'colors.textMuted', fontWeight: '700' },
+  fontButtonTextActive: { color: 'colors.accent' },
   styleChips: { flexDirection: 'row', gap: 8, marginTop: 10, paddingLeft: 52 },
-  styleChip: { paddingHorizontal: 14, paddingVertical: 7, borderRadius: 20, borderWidth: 1, borderColor: 'rgba(107,124,147,0.3)', backgroundColor: 'rgba(107,124,147,0.06)' },
-  styleChipText: { fontSize: 12, color: '#6B7C93', fontWeight: '500' },
+  styleChip: { paddingHorizontal: 14, paddingVertical: 7, borderRadius: 20, borderWidth: 1, borderColor: 'colors.border', backgroundColor: 'colors.surfaceAlt' },
+  styleChipText: { fontSize: 12, color: 'colors.textMuted', fontWeight: '500' },
   legalSection: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', flexWrap: 'wrap', gap: 6, marginBottom: 28, paddingHorizontal: 8 },
-  legalLink: { fontSize: 11, color: '#4A5568', textDecorationLine: 'underline' },
-  legalDot: { fontSize: 11, color: '#4A5568' },
+  legalLink: { fontSize: 11, color: 'colors.textMuted', textDecorationLine: 'underline' },
+  legalDot: { fontSize: 11, color: 'colors.textMuted' },
   infoContainer: { alignItems: 'center', marginBottom: 48, paddingHorizontal: 24 },
-  logoContainer: { width: 76, height: 76, borderRadius: 38, backgroundColor: 'rgba(0,243,255,0.08)', justifyContent: 'center', alignItems: 'center', marginBottom: 14, borderWidth: 1, borderColor: 'rgba(0,243,255,0.2)' },
+  logoContainer: { width: 76, height: 76, borderRadius: 38, backgroundColor: 'colors.accentSoft', justifyContent: 'center', alignItems: 'center', marginBottom: 14, borderWidth: 1, borderColor: 'colors.border' },
   appLogo: { width: 56, height: 56 },
-  appName: { fontSize: 22, fontFamily: FONTS.bold, color: '#00FF88', marginBottom: 4, letterSpacing: 1, textShadowColor: '#00FF88', textShadowOffset: { width: 0, height: 0 }, textShadowRadius: 8 },
-  versionText: { fontSize: 13, color: '#00F3FF', marginBottom: 20 },
-  missionVerse: { alignItems: 'flex-start', borderLeftWidth: 2, borderLeftColor: 'rgba(255,209,102,0.3)', paddingLeft: 14, marginBottom: 20, alignSelf: 'stretch' },
-  missionVerseText: { fontSize: 12, fontStyle: 'italic', color: 'rgba(240,224,176,0.75)', lineHeight: 19, textAlign: 'left' },
-  missionVerseRef: { fontSize: 11, color: 'rgba(255,209,102,0.5)', marginTop: 6, alignSelf: 'flex-end', letterSpacing: 0.5 },
-  infoNote: { fontSize: 12, color: '#4A5568', textAlign: 'center', lineHeight: 18, marginBottom: 14 },
-  copyright: { fontSize: 11, color: '#3A4558', fontFamily: FONTS.regular },
+  appName: { fontSize: 22, fontFamily: FONTS.bold, color: 'colors.accent', marginBottom: 4, letterSpacing: 1, textShadowColor: 'colors.accent', textShadowOffset: { width: 0, height: 0 }, textShadowRadius: 8 },
+  versionText: { fontSize: 13, color: 'colors.accent', marginBottom: 20 },
+  missionVerse: { alignItems: 'flex-start', borderLeftWidth: 2, borderLeftColor: 'colors.accent', paddingLeft: 14, marginBottom: 20, alignSelf: 'stretch' },
+  missionVerseText: { fontSize: 12, fontStyle: 'italic', color: 'colors.text', lineHeight: 19, textAlign: 'left' },
+  missionVerseRef: { fontSize: 11, color: 'colors.accent', marginTop: 6, alignSelf: 'flex-end', letterSpacing: 0.5 },
+  infoNote: { fontSize: 12, color: 'colors.textMuted', textAlign: 'center', lineHeight: 18, marginBottom: 14 },
+  copyright: { fontSize: 11, color: 'colors.textMuted', fontFamily: FONTS.regular },
 });

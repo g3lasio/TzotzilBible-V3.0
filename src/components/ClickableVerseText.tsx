@@ -4,6 +4,7 @@ import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../types/navigation';
 import { segmentText, BibleReference } from '../utils/bibleReferenceParser';
+import { useTheme } from '../theme/ThemeContext';
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
 
@@ -13,12 +14,14 @@ interface ClickableVerseTextProps {
   linkColor?: string;
 }
 
-export default function ClickableVerseText({ 
-  text, 
+export default function ClickableVerseText({
+  text,
   style,
-  linkColor = '#00f3ff'
+  linkColor
 }: ClickableVerseTextProps) {
   const navigation = useNavigation<NavigationProp>();
+  const { colors } = useTheme();
+  const effectiveLinkColor = linkColor ?? colors.accent;
   
   const handleReferencePress = (ref: BibleReference) => {
     navigation.navigate('MainTabs', {
@@ -44,7 +47,7 @@ export default function ClickableVerseText({
           return (
             <Text
               key={index}
-              style={[styles.link, { color: linkColor }]}
+              style={[styles.link, { color: effectiveLinkColor }]}
               onPress={() => handleReferencePress(ref)}
               accessibilityRole="link"
             >

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import {
   View,
   Modal,
@@ -14,6 +14,7 @@ import { Text } from 'react-native-paper';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { BibleService } from '../services/BibleService';
+import { useTheme, ThemeColors } from '../theme/ThemeContext';
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 const ITEM_HEIGHT = 44;
@@ -83,6 +84,8 @@ function WheelColumn({
   renderLabel: (item: any) => string;
   columnWidth: number;
 }) {
+  const { colors } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const flatListRef = useRef<FlatList>(null);
   const [internalIndex, setInternalIndex] = useState(selectedIndex);
 
@@ -189,6 +192,8 @@ export default function BibleWheelPicker({
   onSelect, 
   onClose 
 }: BibleWheelPickerProps) {
+  const { colors } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const [selectedTestament, setSelectedTestament] = useState<'old' | 'new'>(
     OLD_TESTAMENT.includes(currentBook) ? 'old' : 'new'
   );
@@ -262,7 +267,7 @@ export default function BibleWheelPicker({
         <View style={[styles.container, { width: pickerWidth + 20 }]}>
           {/* Header */}
           <LinearGradient
-            colors={['#141c28', '#1a2332']}
+            colors={[colors.surfaceAlt, colors.surface]}
             style={styles.header}
           >
             <TouchableOpacity onPress={onClose} style={styles.headerBtn}>
@@ -338,7 +343,7 @@ export default function BibleWheelPicker({
 
           {/* Quick Info */}
           <View style={styles.quickInfo}>
-            <MaterialCommunityIcons name="book-open-variant" size={14} color="#00f3ff" />
+            <MaterialCommunityIcons name="book-open-variant" size={14} color={colors.accent} />
             <Text style={styles.quickInfoText}>
               {selectedBook} · {chapters.length} capítulo{chapters.length !== 1 ? 's' : ''}
             </Text>
@@ -349,14 +354,14 @@ export default function BibleWheelPicker({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) => StyleSheet.create({
   overlay: {
     flex: 1,
     backgroundColor: 'rgba(0, 0, 0, 0.6)',
     justifyContent: 'flex-end',
   },
   container: {
-    backgroundColor: '#1a2332',
+    backgroundColor: colors.surface,
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
     overflow: 'hidden',
@@ -365,7 +370,7 @@ const styles = StyleSheet.create({
     width: '100%',
     borderWidth: 1,
     borderBottomWidth: 0,
-    borderColor: 'rgba(0, 243, 255, 0.2)',
+    borderColor: colors.accentSoft,
   },
   header: {
     flexDirection: 'row',
@@ -374,18 +379,18 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 14,
     borderBottomWidth: 1,
-    borderBottomColor: '#2a3442',
+    borderBottomColor: colors.border,
   },
   headerBtn: {
     paddingHorizontal: 8,
     paddingVertical: 4,
   },
   headerBtnText: {
-    color: '#6b7c93',
+    color: colors.textMuted,
     fontSize: 15,
   },
   headerBtnConfirm: {
-    color: '#00f3ff',
+    color: colors.accent,
     fontWeight: 'bold',
     fontSize: 16,
   },
@@ -393,23 +398,23 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   headerTitle: {
-    color: '#e6f3ff',
+    color: colors.text,
     fontSize: 16,
     fontWeight: 'bold',
   },
   headerPreview: {
-    color: '#00f3ff',
+    color: colors.accent,
     fontSize: 12,
     marginTop: 2,
   },
   testamentToggle: {
     flexDirection: 'row',
     margin: 12,
-    backgroundColor: '#141c28',
+    backgroundColor: colors.surfaceAlt,
     borderRadius: 10,
     padding: 3,
     borderWidth: 1,
-    borderColor: '#2a3442',
+    borderColor: colors.border,
   },
   testamentBtn: {
     flex: 1,
@@ -418,15 +423,15 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   testamentBtnActive: {
-    backgroundColor: 'rgba(0, 243, 255, 0.15)',
+    backgroundColor: colors.accentSoft,
   },
   testamentBtnText: {
-    color: '#6b7c93',
+    color: colors.textMuted,
     fontSize: 12,
     fontWeight: '600',
   },
   testamentBtnTextActive: {
-    color: '#00f3ff',
+    color: colors.accent,
   },
   columnLabels: {
     flexDirection: 'row',
@@ -435,7 +440,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   columnLabel: {
-    color: '#556677',
+    color: colors.textMuted,
     fontSize: 11,
     fontWeight: 'bold',
     textTransform: 'uppercase',
@@ -453,7 +458,7 @@ const styles = StyleSheet.create({
   pickerDivider: {
     width: 1,
     height: PICKER_HEIGHT - 20,
-    backgroundColor: '#2a3442',
+    backgroundColor: colors.border,
   },
   wheelColumn: {
     overflow: 'hidden',
@@ -465,10 +470,10 @@ const styles = StyleSheet.create({
     left: 4,
     right: 4,
     height: ITEM_HEIGHT,
-    backgroundColor: 'rgba(0, 243, 255, 0.08)',
+    backgroundColor: colors.accentSoft,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: 'rgba(0, 243, 255, 0.25)',
+    borderColor: colors.accentSoft,
     zIndex: 1,
     pointerEvents: 'none',
   },
@@ -478,12 +483,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
   },
   wheelItemText: {
-    color: '#6b7c93',
+    color: colors.textMuted,
     fontSize: 15,
     textAlign: 'center',
   },
   wheelItemTextSelected: {
-    color: '#e6f3ff',
+    color: colors.text,
     fontWeight: 'bold',
     fontSize: 16,
   },
@@ -494,11 +499,11 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     paddingHorizontal: 16,
     borderTopWidth: 1,
-    borderTopColor: '#2a3442',
+    borderTopColor: colors.border,
     gap: 6,
   },
   quickInfoText: {
-    color: '#556677',
+    color: colors.textMuted,
     fontSize: 12,
   },
 });

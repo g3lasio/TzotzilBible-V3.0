@@ -1,8 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { View, Modal, TouchableOpacity, StyleSheet, Platform, ActivityIndicator, Alert, ScrollView } from 'react-native';
 import { Text } from 'react-native-paper';
 import { SECONDARY_VERSIONS, BibleVersion } from '../constants/bibleVersions';
 import { versionManager, VersionDownloadProgress } from '../services/VersionManager';
+import { useTheme, ThemeColors } from '../theme/ThemeContext';
 
 interface VersionPickerModalProps {
   visible: boolean;
@@ -12,6 +13,8 @@ interface VersionPickerModalProps {
 }
 
 export default function VersionPickerModal({ visible, selectedVersion, onSelect, onClose }: VersionPickerModalProps) {
+  const { colors } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const [downloadStates, setDownloadStates] = useState<Record<string, VersionDownloadProgress>>({});
   const [downloadedVersions, setDownloadedVersions] = useState<Set<string>>(new Set());
 
@@ -137,7 +140,7 @@ export default function VersionPickerModal({ visible, selectedVersion, onSelect,
       case 'downloading':
         return (
           <View style={styles.badgeRow}>
-            <ActivityIndicator size="small" color="#00f3ff" />
+            <ActivityIndicator size="small" color={colors.accent} />
             <Text style={styles.badgeDownloading}>
               {downloadState?.progress || 0}%
             </Text>
@@ -267,7 +270,7 @@ export default function VersionPickerModal({ visible, selectedVersion, onSelect,
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) => StyleSheet.create({
   overlay: {
     flex: 1,
     backgroundColor: 'rgba(0, 0, 0, 0.6)',
@@ -275,30 +278,30 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   container: {
-    backgroundColor: '#1a2332',
+    backgroundColor: colors.surface,
     borderRadius: 12,
     overflow: 'hidden',
     minWidth: 320,
     maxWidth: 380,
     maxHeight: '80%',
     borderWidth: 1,
-    borderColor: '#2a3442',
+    borderColor: colors.border,
   },
   header: {
     paddingVertical: 14,
     paddingHorizontal: 20,
     borderBottomWidth: 1,
-    borderBottomColor: '#2a3442',
-    backgroundColor: '#141c28',
+    borderBottomColor: colors.border,
+    backgroundColor: colors.surfaceAlt,
   },
   headerText: {
-    color: '#ffffff',
+    color: colors.text,
     fontSize: 16,
     fontWeight: 'bold',
     textAlign: 'center',
   },
   headerSubtext: {
-    color: '#556677',
+    color: colors.textMuted,
     fontSize: 11,
     textAlign: 'center',
     marginTop: 2,
@@ -312,32 +315,32 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: 8,
     paddingHorizontal: 16,
-    backgroundColor: '#141c28',
+    backgroundColor: colors.surfaceAlt,
     borderBottomWidth: 1,
-    borderBottomColor: '#2a3442',
+    borderBottomColor: colors.border,
   },
   sectionTitle: {
-    color: '#00f3ff',
+    color: colors.accent,
     fontSize: 12,
     fontWeight: 'bold',
     textTransform: 'uppercase',
     letterSpacing: 1,
   },
   sectionCount: {
-    color: '#556677',
+    color: colors.textMuted,
     fontSize: 10,
   },
   option: {
     paddingVertical: 10,
     paddingHorizontal: 16,
     borderBottomWidth: 1,
-    borderBottomColor: '#2a3442',
+    borderBottomColor: colors.border,
   },
   optionSelected: {
-    backgroundColor: '#00f3ff15',
+    backgroundColor: colors.accentSoft,
   },
   optionDownloading: {
-    backgroundColor: '#00f3ff08',
+    backgroundColor: colors.accentSoft,
     opacity: 0.8,
   },
   optionContent: {
@@ -360,14 +363,14 @@ const styles = StyleSheet.create({
     width: 65,
   },
   optionName: {
-    color: '#8899aa',
+    color: colors.textMuted,
     fontSize: 11,
   },
   optionNameSelected: {
-    color: '#aabbcc',
+    color: colors.text,
   },
   coverageText: {
-    color: '#556677',
+    color: colors.textMuted,
     fontSize: 9,
     marginTop: 1,
   },
@@ -376,7 +379,7 @@ const styles = StyleSheet.create({
     minWidth: 70,
   },
   optionText: {
-    color: '#ffffff',
+    color: colors.text,
     fontSize: 16,
     textAlign: 'center',
   },
@@ -384,27 +387,27 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
   },
   badgeBundled: {
-    color: '#4ade80',
+    color: colors.accent,
     fontSize: 11,
     fontWeight: '600',
   },
   badgeDownloaded: {
-    color: '#4ade80',
+    color: colors.accent,
     fontSize: 14,
     fontWeight: 'bold',
   },
   badgeDownload: {
-    color: '#00f3ff',
+    color: colors.accent,
     fontSize: 11,
     fontWeight: '600',
   },
   badgeDownloading: {
-    color: '#00f3ff',
+    color: colors.accent,
     fontSize: 11,
     marginLeft: 6,
   },
   badgeError: {
-    color: '#ef4444',
+    color: colors.danger,
     fontSize: 11,
     fontWeight: '600',
   },
@@ -414,19 +417,19 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   deleteBtn: {
-    color: '#666',
+    color: colors.textMuted,
     fontSize: 14,
     padding: 4,
   },
   footer: {
     paddingVertical: 10,
     paddingHorizontal: 16,
-    backgroundColor: '#141c28',
+    backgroundColor: colors.surfaceAlt,
     borderTopWidth: 1,
-    borderTopColor: '#2a3442',
+    borderTopColor: colors.border,
   },
   footerText: {
-    color: '#556677',
+    color: colors.textMuted,
     fontSize: 11,
     textAlign: 'center',
   },

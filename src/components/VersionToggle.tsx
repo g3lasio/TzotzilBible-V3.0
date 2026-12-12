@@ -1,6 +1,7 @@
 import React, { useRef, useEffect } from 'react';
 import { View, StyleSheet, Pressable, Animated, LayoutChangeEvent } from 'react-native';
 import { Text } from 'react-native-paper';
+import { useTheme } from '../theme/ThemeContext';
 
 export type TogglePosition = 'left' | 'center' | 'right';
 
@@ -24,9 +25,12 @@ export default function VersionToggle({
   leftLabel,
   centerLabel,
   rightLabel,
-  leftColor = '#00ff88',
-  rightColor = '#00f3ff',
+  leftColor,
+  rightColor,
 }: VersionToggleProps) {
+  const { colors } = useTheme();
+  const leftDotColor = leftColor ?? colors.accent;
+  const rightDotColor = rightColor ?? colors.accent;
   const containerWidth = useRef(0);
   const animatedValue = useRef(new Animated.Value(POSITIONS.indexOf(value))).current;
 
@@ -61,19 +65,20 @@ export default function VersionToggle({
 
   const getTextColor = (position: TogglePosition) => {
     if (value === position) {
-      if (position === 'left') return leftColor;
-      if (position === 'right') return rightColor;
-      return '#00f3ff';
+      if (position === 'left') return leftDotColor;
+      if (position === 'right') return rightDotColor;
+      return colors.accent;
     }
-    return '#6b7c93';
+    return colors.textMuted;
   };
 
   return (
     <View style={styles.container} onLayout={handleLayout}>
-      <View style={styles.track}>
+      <View style={[styles.track, { backgroundColor: colors.surfaceAlt, borderColor: colors.border }]}>
         <Animated.View
           style={[
             styles.thumb,
+            { backgroundColor: colors.accentSoft, borderColor: colors.accent },
             {
               width: thumbWidth > 0 ? thumbWidth : 66,
               transform: [{ translateX }],
@@ -87,7 +92,7 @@ export default function VersionToggle({
           accessibilityRole="button"
           accessibilityState={{ selected: value === 'left' }}
         >
-          <View style={[styles.dot, { backgroundColor: leftColor }]} />
+          <View style={[styles.dot, { backgroundColor: leftDotColor }]} />
           <Text style={[styles.label, { color: getTextColor('left') }]}>
             {leftLabel}
           </Text>
@@ -110,7 +115,7 @@ export default function VersionToggle({
           accessibilityRole="button"
           accessibilityState={{ selected: value === 'right' }}
         >
-          <View style={[styles.dot, { backgroundColor: rightColor }]} />
+          <View style={[styles.dot, { backgroundColor: rightDotColor }]} />
           <Text style={[styles.label, { color: getTextColor('right') }]}>
             {rightLabel}
           </Text>
@@ -126,20 +131,16 @@ const styles = StyleSheet.create({
   },
   track: {
     flexDirection: 'row',
-    backgroundColor: 'rgba(30, 40, 55, 0.95)',
     borderRadius: 20,
     padding: 2,
     borderWidth: 1,
-    borderColor: 'rgba(0, 243, 255, 0.25)',
   },
   thumb: {
     position: 'absolute',
     top: 2,
     bottom: 2,
-    backgroundColor: 'rgba(0, 243, 255, 0.2)',
     borderRadius: 18,
     borderWidth: 1,
-    borderColor: 'rgba(0, 243, 255, 0.5)',
   },
   segment: {
     flexDirection: 'row',

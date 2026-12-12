@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { View, StyleSheet, ScrollView, TouchableOpacity, Alert, RefreshControl } from 'react-native';
 import { Text, ActivityIndicator } from 'react-native-paper';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -8,6 +8,7 @@ import type { RootStackParamList } from '../types/navigation';
 import { MomentsService } from '../services/MomentsService';
 import { MomentPreview } from '../types/nevin';
 import MainLayout from '../components/MainLayout';
+import { useTheme, ThemeColors } from '../theme/ThemeContext';
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
 
@@ -33,6 +34,8 @@ const formatRelativeDate = (date: Date): string => {
 
 export default function MomentsScreen() {
   const navigation = useNavigation<NavigationProp>();
+  const { colors } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const [moments, setMoments] = useState<MomentPreview[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -91,7 +94,7 @@ export default function MomentsScreen() {
     return (
       <MainLayout title="Momentos">
         <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color="#00ff88" />
+          <ActivityIndicator size="large" color={colors.accent} />
         </View>
       </MainLayout>
     );
@@ -107,8 +110,8 @@ export default function MomentsScreen() {
           <RefreshControl
             refreshing={refreshing}
             onRefresh={onRefresh}
-            tintColor="#00ff88"
-            colors={['#00ff88']}
+            tintColor={colors.accent}
+            colors={[colors.accent]}
           />
         }
       >
@@ -121,14 +124,14 @@ export default function MomentsScreen() {
 
         <TouchableOpacity style={styles.newMomentButton} onPress={handleNewMoment}>
           <View style={styles.newMomentIcon}>
-            <MaterialCommunityIcons name="plus" size={24} color="#0a0e14" />
+            <MaterialCommunityIcons name="plus" size={24} color={colors.surface} />
           </View>
           <Text style={styles.newMomentText}>Iniciar nueva reflexión</Text>
         </TouchableOpacity>
 
         {moments.length === 0 ? (
           <View style={styles.emptyState}>
-            <MaterialCommunityIcons name="book-open-variant" size={48} color="#6b7c93" />
+            <MaterialCommunityIcons name="book-open-variant" size={48} color={colors.textMuted} />
             <Text style={styles.emptyTitle}>Sin momentos aún</Text>
             <Text style={styles.emptySubtitle}>
               Tus conversaciones con Nevin se guardarán aquí como reflexiones significativas
@@ -145,7 +148,7 @@ export default function MomentsScreen() {
               >
                 <View style={styles.momentHeader}>
                   <View style={styles.momentIconContainer}>
-                    <MaterialCommunityIcons name="creation" size={18} color="#00ff88" />
+                    <MaterialCommunityIcons name="creation" size={18} color={colors.accent} />
                   </View>
                   <Text style={styles.momentDate}>
                     {formatRelativeDate(moment.updatedAt)}
@@ -171,7 +174,7 @@ export default function MomentsScreen() {
                 )}
                 
                 <View style={styles.momentFooter}>
-                  <MaterialCommunityIcons name="message-outline" size={14} color="#6b7c93" />
+                  <MaterialCommunityIcons name="message-outline" size={14} color={colors.textMuted} />
                   <Text style={styles.messageCount}>
                     {moment.messageCount} {moment.messageCount === 1 ? 'mensaje' : 'mensajes'}
                   </Text>
@@ -185,7 +188,7 @@ export default function MomentsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) => StyleSheet.create({
   container: {
     flex: 1,
   },
@@ -204,20 +207,20 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 28,
     fontWeight: '300',
-    color: '#e6f3ff',
+    color: colors.text,
     marginBottom: 8,
   },
   headerSubtitle: {
     fontSize: 14,
-    color: '#6b7c93',
+    color: colors.textMuted,
     lineHeight: 20,
   },
   newMomentButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(0, 255, 136, 0.1)',
+    backgroundColor: colors.accentSoft,
     borderWidth: 1,
-    borderColor: 'rgba(0, 255, 136, 0.3)',
+    borderColor: colors.border,
     borderRadius: 16,
     padding: 16,
     marginBottom: 24,
@@ -226,7 +229,7 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: '#00ff88',
+    backgroundColor: colors.accent,
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 14,
@@ -234,7 +237,7 @@ const styles = StyleSheet.create({
   newMomentText: {
     fontSize: 16,
     fontWeight: '600',
-    color: '#00ff88',
+    color: colors.accent,
   },
   emptyState: {
     alignItems: 'center',
@@ -243,13 +246,13 @@ const styles = StyleSheet.create({
   emptyTitle: {
     fontSize: 18,
     fontWeight: '500',
-    color: '#a0b8d0',
+    color: colors.text,
     marginTop: 16,
     marginBottom: 8,
   },
   emptySubtitle: {
     fontSize: 14,
-    color: '#6b7c93',
+    color: colors.textMuted,
     textAlign: 'center',
     lineHeight: 20,
     paddingHorizontal: 20,
@@ -258,9 +261,9 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   momentCard: {
-    backgroundColor: 'rgba(20, 30, 45, 0.8)',
+    backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: 'rgba(0, 243, 255, 0.15)',
+    borderColor: colors.border,
     borderRadius: 16,
     padding: 16,
     marginBottom: 12,
@@ -275,23 +278,23 @@ const styles = StyleSheet.create({
     width: 32,
     height: 32,
     borderRadius: 16,
-    backgroundColor: 'rgba(0, 255, 136, 0.15)',
+    backgroundColor: colors.accentSoft,
     justifyContent: 'center',
     alignItems: 'center',
   },
   momentDate: {
     fontSize: 12,
-    color: '#6b7c93',
+    color: colors.textMuted,
   },
   momentTitle: {
     fontSize: 18,
     fontWeight: '600',
-    color: '#e6f3ff',
+    color: colors.text,
     marginBottom: 8,
   },
   momentSummary: {
     fontSize: 14,
-    color: '#a0b8d0',
+    color: colors.textMuted,
     lineHeight: 20,
     marginBottom: 12,
   },
@@ -302,14 +305,14 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   themeTag: {
-    backgroundColor: 'rgba(0, 243, 255, 0.1)',
+    backgroundColor: colors.accentSoft,
     borderRadius: 12,
     paddingHorizontal: 10,
     paddingVertical: 4,
   },
   themeText: {
     fontSize: 11,
-    color: '#00f3ff',
+    color: colors.accent,
     textTransform: 'lowercase',
   },
   momentFooter: {
@@ -319,6 +322,6 @@ const styles = StyleSheet.create({
   },
   messageCount: {
     fontSize: 12,
-    color: '#6b7c93',
+    color: colors.textMuted,
   },
 });

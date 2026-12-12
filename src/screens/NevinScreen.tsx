@@ -11,6 +11,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RootStackParamList, BibleStackParamList } from '../types/navigation';
 import type { Moment, ChatMessage } from '../types/nevin';
 import MainLayout from '../components/MainLayout';
+import { useTheme, ThemeColors } from '../theme/ThemeContext';
 import ClickableVerseText from '../components/ClickableVerseText';
 import { EgwCitationCard, parseMessageSegments } from '../components/EgwCitationCard';
 
@@ -68,6 +69,8 @@ const TypewriterNevinMessage = React.memo(
  * and does NOT touch any business/service logic.
  */
 const NevinMessageContent = React.memo(({ content }: { content: string }) => {
+  const { colors } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const segments = parseMessageSegments(content);
   return (
     <View>
@@ -86,7 +89,7 @@ const NevinMessageContent = React.memo(({ content }: { content: string }) => {
             key={i}
             text={seg.content}
             style={styles.messageText}
-            linkColor="#00f3ff"
+            linkColor={colors.accent}
           />
         );
       })}
@@ -132,6 +135,8 @@ const AI_THINKING_PHRASES = [
 ];
 
 const ThinkingAnimation = () => {
+  const { colors } = useTheme();
+  const thinkingStyles = useMemo(() => createThinkingStyles(colors), [colors]);
   const dot1 = useRef(new Animated.Value(0.3)).current;
   const dot2 = useRef(new Animated.Value(0.3)).current;
   const dot3 = useRef(new Animated.Value(0.3)).current;
@@ -182,35 +187,35 @@ const ThinkingAnimation = () => {
   return (
     <View style={thinkingStyles.container}>
       <Animated.View style={[thinkingStyles.iconContainer, { transform: [{ scale: pulseAnim }] }]}>
-        <MaterialCommunityIcons name="creation" size={20} color="#00ff88" />
+        <MaterialCommunityIcons name="creation" size={20} color={colors.accent} />
       </Animated.View>
       <View style={thinkingStyles.textContainer}>
         <Text style={thinkingStyles.phrase}>{phrase}</Text>
         <View style={thinkingStyles.dotsContainer}>
-          <Animated.View style={[thinkingStyles.dot, { opacity: dot1, backgroundColor: '#00ff88' }]} />
-          <Animated.View style={[thinkingStyles.dot, { opacity: dot2, backgroundColor: '#00f3ff' }]} />
-          <Animated.View style={[thinkingStyles.dot, { opacity: dot3, backgroundColor: '#00ff88' }]} />
+          <Animated.View style={[thinkingStyles.dot, { opacity: dot1, backgroundColor: colors.accent }]} />
+          <Animated.View style={[thinkingStyles.dot, { opacity: dot2, backgroundColor: colors.accent }]} />
+          <Animated.View style={[thinkingStyles.dot, { opacity: dot3, backgroundColor: colors.accent }]} />
         </View>
       </View>
     </View>
   );
 };
 
-const thinkingStyles = StyleSheet.create({
+const createThinkingStyles = (colors: ThemeColors) => StyleSheet.create({
   container: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(0, 255, 136, 0.08)',
+    backgroundColor: colors.accentSoft,
     borderRadius: 16,
     padding: 14,
     borderWidth: 1,
-    borderColor: 'rgba(0, 255, 136, 0.2)',
+    borderColor: colors.accentSoft,
   },
   iconContainer: {
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: 'rgba(0, 255, 136, 0.15)',
+    backgroundColor: colors.accentSoft,
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 12,
@@ -219,7 +224,7 @@ const thinkingStyles = StyleSheet.create({
     flex: 1,
   },
   phrase: {
-    color: '#00ff88',
+    color: colors.accent,
     fontSize: 13,
     fontWeight: '500',
     marginBottom: 6,
@@ -245,6 +250,8 @@ interface Message {
 export default function NevinScreen() {
   const navigation = useNavigation<NavigationProp>();
   const route = useRoute<NevinRouteProp>();
+  const { colors } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const [messages, setMessages] = useState<Message[]>([]);
   const [inputMessage, setInputMessage] = useState('');
   const [loading, setLoading] = useState(false);
@@ -509,9 +516,9 @@ export default function NevinScreen() {
 
   return (
     <MainLayout title="Nevin">
-      {/* Nebula Dark background — overrides MainLayout's default gradient for this screen only */}
+      {/* Fondo con el degradado del tema activo para esta pantalla */}
       <LinearGradient
-        colors={['#060B14', '#0A1020', '#060B14']}
+        colors={[colors.background, colors.surfaceAlt, colors.background]}
         locations={[0, 0.5, 1]}
         style={styles.nebulaBackground}
       >
@@ -522,7 +529,7 @@ export default function NevinScreen() {
       >
         <View style={styles.chatHeader}>
           <TouchableOpacity style={styles.momentsButton} onPress={handleOpenMoments}>
-            <MaterialCommunityIcons name="layers-outline" size={18} color="#00f3ff" />
+            <MaterialCommunityIcons name="layers-outline" size={18} color={colors.accent} />
             <Text style={styles.momentsButtonText}>Momentos</Text>
           </TouchableOpacity>
           {messages.length > 0 && (
@@ -574,7 +581,7 @@ export default function NevinScreen() {
             >
               {!message.isUser && (
                 <View style={styles.avatarContainer}>
-                  <MaterialCommunityIcons name="creation" size={16} color="#00ff88" />
+                  <MaterialCommunityIcons name="creation" size={16} color={colors.accent} />
                 </View>
               )}
               <View
@@ -606,7 +613,7 @@ export default function NevinScreen() {
                           Alert.alert('✓ Copiado', 'Mensaje copiado al portapapeles');
                         }}
                       >
-                        <MaterialCommunityIcons name="content-copy" size={14} color="#6b7c93" />
+                        <MaterialCommunityIcons name="content-copy" size={14} color={colors.textMuted} />
                       </TouchableOpacity>
                       <TouchableOpacity
                         style={styles.messageActionButton}
@@ -636,7 +643,7 @@ export default function NevinScreen() {
                           }
                         }}
                       >
-                        <MaterialCommunityIcons name="share-variant" size={14} color="#6b7c93" />
+                        <MaterialCommunityIcons name="share-variant" size={14} color={colors.textMuted} />
                       </TouchableOpacity>
                     </View>
                   )}
@@ -665,12 +672,12 @@ export default function NevinScreen() {
               accessibilityRole="button"
             >
               {loading ? (
-                <ActivityIndicator size="small" color="#00ff88" />
+                <ActivityIndicator size="small" color={colors.accent} />
               ) : (
                 <MaterialCommunityIcons 
                   name="plus" 
                   size={20} 
-                  color="#00ff88" 
+                  color={colors.accent} 
                 />
               )}
             </TouchableOpacity>
@@ -681,10 +688,10 @@ export default function NevinScreen() {
               mode="outlined"
               style={styles.input}
               disabled={loading}
-              placeholderTextColor="#6b7c93"
-              textColor="#e6f3ff"
-              outlineColor="rgba(0, 243, 255, 0.3)"
-              activeOutlineColor="#00f3ff"
+              placeholderTextColor={colors.textMuted}
+              textColor={colors.text}
+              outlineColor={colors.accentSoft}
+              activeOutlineColor={colors.accent}
               dense
             />
             <TouchableOpacity 
@@ -695,7 +702,7 @@ export default function NevinScreen() {
               <MaterialCommunityIcons 
                 name="send" 
                 size={18} 
-                color={inputMessage.trim() && !loading ? '#0a0e14' : '#6b7c93'} 
+                color={inputMessage.trim() && !loading ? colors.background : colors.textMuted} 
               />
             </TouchableOpacity>
           </View>
@@ -707,25 +714,16 @@ export default function NevinScreen() {
 }
 
 // ─────────────────────────────────────────────────────────
-// NEBULA DARK — Design Tokens
-// ─────────────────────────────────────────────────────────
-// Background:   #060B14  (deep space navy)
-// Surface:      rgba(12, 21, 37, 0.85)  (frosted glass)
-// Cyan accent:  #00F3FF  (neon glow)
-// Green accent: #00FF88  (status / avatar)
-// Border:       rgba(0, 243, 255, 0.12)
-// Text primary: #E8EDF5
-// Text muted:   #6B7C93
-// User bubble:  #00F3FF  (solid cyan)
-// AI bubble:    rgba(12, 21, 37, 0.85) + cyan border
+// Tokens de diseño: todos salen del tema activo (ThemeContext).
+// Fondo colors.background · superficie colors.surface ·
+// acento colors.accent · texto colors.text / colors.textMuted.
 // ─────────────────────────────────────────────────────────
 
-const styles = StyleSheet.create({
-  // Nebula Dark full-screen background overlay
-  // Covers the MainLayout gradient with a deeper space-navy tone
+const createStyles = (colors: ThemeColors) => StyleSheet.create({
+  // Fondo de pantalla completa con los colores del tema activo
   nebulaBackground: {
     flex: 1,
-    backgroundColor: '#060B14',
+    backgroundColor: colors.background,
   },
 
   keyboardAvoid: {
@@ -740,18 +738,18 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(0, 243, 255, 0.12)',
-    backgroundColor: '#060B14',
+    borderBottomColor: colors.accentSoft,
+    backgroundColor: colors.background,
   },
 
   // ── Moments pill ────────────────────────────────────────
   momentsButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(0, 243, 255, 0.08)',
+    backgroundColor: colors.accentSoft,
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: 'rgba(0, 243, 255, 0.2)',
+    borderColor: colors.accentSoft,
     paddingHorizontal: 12,
     paddingVertical: 6,
     gap: 6,
@@ -759,7 +757,7 @@ const styles = StyleSheet.create({
   momentsButtonText: {
     fontSize: 12,
     fontWeight: '600',
-    color: '#00F3FF',
+    color: colors.accent,
     letterSpacing: 0.3,
   },
   momentTitleContainer: {
@@ -768,7 +766,7 @@ const styles = StyleSheet.create({
   },
   momentTitleText: {
     fontSize: 13,
-    color: '#7A8FA6',
+    color: colors.textMuted,
     textAlign: 'center',
     fontStyle: 'italic',
   },
@@ -785,13 +783,13 @@ const styles = StyleSheet.create({
   welcomeGreeting: {
     fontSize: 36,
     fontWeight: '200',
-    color: '#E8EDF5',
+    color: colors.text,
     marginBottom: 10,
     letterSpacing: -0.5,
   },
   welcomeSubtext: {
     fontSize: 14,
-    color: '#6B7C93',
+    color: colors.textMuted,
     textAlign: 'center',
     lineHeight: 20,
   },
@@ -800,7 +798,7 @@ const styles = StyleSheet.create({
   },
   intrigueLabel: {
     fontSize: 10,
-    color: '#6B7C93',
+    color: colors.textMuted,
     textTransform: 'uppercase',
     letterSpacing: 1.5,
     marginBottom: 14,
@@ -811,15 +809,15 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   intrigueChip: {
-    backgroundColor: 'rgba(0, 243, 255, 0.05)',
+    backgroundColor: colors.accentSoft,
     borderWidth: 1,
-    borderColor: 'rgba(0, 243, 255, 0.14)',
+    borderColor: colors.accentSoft,
     borderRadius: 18,
     paddingHorizontal: 14,
     paddingVertical: 9,
   },
   intrigueChipText: {
-    color: '#A0B8D0',
+    color: colors.textMuted,
     fontSize: 12,
     lineHeight: 17,
   },
@@ -854,22 +852,22 @@ const styles = StyleSheet.create({
     width: 30,
     height: 30,
     borderRadius: 15,
-    backgroundColor: 'rgba(0, 243, 255, 0.08)',
+    backgroundColor: colors.accentSoft,
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 8,
     borderWidth: 1,
-    borderColor: 'rgba(0, 243, 255, 0.2)',
+    borderColor: colors.accentSoft,
     // Subtle glow on iOS/web
     ...Platform.select({
       ios: {
-        shadowColor: '#00F3FF',
+        shadowColor: colors.accent,
         shadowOffset: { width: 0, height: 0 },
         shadowOpacity: 0.3,
         shadowRadius: 6,
       },
       web: {
-        boxShadow: '0 0 8px rgba(0,243,255,0.2)',
+        boxShadow: '0 0 8px colors.accentSoft',
       } as any,
     }),
   },
@@ -884,27 +882,27 @@ const styles = StyleSheet.create({
 
   // User bubble — solid cyan (Nebula Dark signature)
   userMessage: {
-    backgroundColor: '#00F3FF',
+    backgroundColor: colors.accent,
     borderBottomRightRadius: 4,
     maxWidth: '78%',
     ...Platform.select({
       ios: {
-        shadowColor: '#00F3FF',
+        shadowColor: colors.accent,
         shadowOffset: { width: 0, height: 2 },
         shadowOpacity: 0.35,
         shadowRadius: 10,
       },
       web: {
-        boxShadow: '0 4px 20px rgba(0,243,255,0.25)',
+        boxShadow: '0 4px 20px colors.accentSoft',
       } as any,
     }),
   },
 
   // Nevin bubble — frosted glass with cyan border
   nevinMessage: {
-    backgroundColor: 'rgba(12, 21, 37, 0.85)',
+    backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: 'rgba(0, 243, 255, 0.15)',
+    borderColor: colors.accentSoft,
     borderBottomLeftRadius: 4,
     ...Platform.select({
       ios: {
@@ -924,22 +922,22 @@ const styles = StyleSheet.create({
   messageText: {
     fontSize: 15,
     lineHeight: 23,
-    color: '#DCE8F5',
+    color: colors.text,
   },
   userMessageText: {
-    color: '#060B14',
+    color: colors.background,
     fontWeight: '500',
   },
 
   // ── Timestamp & footer ──────────────────────────────────
   timestamp: {
     fontSize: 10,
-    color: '#6B7C93',
+    color: colors.textMuted,
     marginTop: 7,
     textAlign: 'right',
   },
   userTimestamp: {
-    color: 'rgba(6, 11, 20, 0.55)',
+    color: colors.surface,
   },
   messageFooter: {
     flexDirection: 'row',
@@ -948,7 +946,7 @@ const styles = StyleSheet.create({
     marginTop: 7,
     paddingTop: 7,
     borderTopWidth: 1,
-    borderTopColor: 'rgba(0, 243, 255, 0.08)',
+    borderTopColor: colors.accentSoft,
   },
   messageActions: {
     flexDirection: 'row',
@@ -957,16 +955,16 @@ const styles = StyleSheet.create({
   messageActionButton: {
     padding: 5,
     borderRadius: 6,
-    backgroundColor: 'rgba(107, 124, 147, 0.08)',
+    backgroundColor: colors.surfaceAlt,
   },
 
   // ── Input area ──────────────────────────────────────────
   inputContainer: {
-    backgroundColor: '#060B14',
+    backgroundColor: colors.background,
     paddingHorizontal: 10,
     paddingVertical: 10,
     borderTopWidth: 1,
-    borderTopColor: 'rgba(0, 243, 255, 0.12)',
+    borderTopColor: colors.accentSoft,
     ...Platform.select({
       web: {
         backdropFilter: 'blur(20px)',
@@ -982,11 +980,11 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: 'rgba(0, 243, 255, 0.08)',
+    backgroundColor: colors.accentSoft,
     justifyContent: 'center',
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: 'rgba(0, 243, 255, 0.2)',
+    borderColor: colors.accentSoft,
   },
   newChatButtonDisabled: {
     opacity: 0.4,
@@ -994,33 +992,33 @@ const styles = StyleSheet.create({
   input: {
     flex: 1,
     maxHeight: 80,
-    backgroundColor: 'rgba(12, 21, 37, 0.7)',
+    backgroundColor: colors.surface,
     fontSize: 14,
     borderRadius: 22,
     borderWidth: 1,
-    borderColor: 'rgba(0, 243, 255, 0.12)',
+    borderColor: colors.accentSoft,
   },
   sendButton: {
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: '#00F3FF',
+    backgroundColor: colors.accent,
     justifyContent: 'center',
     alignItems: 'center',
     ...Platform.select({
       ios: {
-        shadowColor: '#00F3FF',
+        shadowColor: colors.accent,
         shadowOffset: { width: 0, height: 0 },
         shadowOpacity: 0.5,
         shadowRadius: 8,
       },
       web: {
-        boxShadow: '0 0 12px rgba(0,243,255,0.45)',
+        boxShadow: '0 0 12px colors.accentSoft',
       } as any,
     }),
   },
   sendButtonDisabled: {
-    backgroundColor: 'rgba(0, 243, 255, 0.25)',
+    backgroundColor: colors.accentSoft,
     ...Platform.select({
       ios: { shadowOpacity: 0 },
       web: { boxShadow: 'none' } as any,

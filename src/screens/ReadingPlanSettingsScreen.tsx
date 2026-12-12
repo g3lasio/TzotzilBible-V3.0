@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   View,
   Text,
@@ -13,9 +13,12 @@ import { useNavigation } from '@react-navigation/native';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import ReadingPlanService from '../services/ReadingPlanService';
 import { UserReadingPlan, ReadingPlanStats } from '../types/readingPlan';
+import { useTheme, ThemeColors } from '../theme/ThemeContext';
 
 const ReadingPlanSettingsScreen = () => {
   const navigation = useNavigation();
+  const { colors } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const [userPlan, setUserPlan] = useState<UserReadingPlan | null>(null);
   const [stats, setStats] = useState<ReadingPlanStats | null>(null);
   const [reminderEnabled, setReminderEnabled] = useState(false);
@@ -105,7 +108,7 @@ const ReadingPlanSettingsScreen = () => {
       {/* Header with Back Button */}
       <View style={styles.header}>
         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
-          <Ionicons name="arrow-back" size={24} color="#FFFFFF" />
+          <Ionicons name="arrow-back" size={24} color={colors.text} />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Configuración</Text>
         <View style={{ width: 24 }} />
@@ -140,7 +143,7 @@ const ReadingPlanSettingsScreen = () => {
 
           {userPlan?.isLocked && (
             <View style={styles.lockedBanner}>
-              <Ionicons name="lock-closed" size={16} color="#FFB800" />
+              <Ionicons name="lock-closed" size={16} color={colors.accent} />
               <Text style={styles.lockedText}>
                 Plan bloqueado. No puedes cambiar de plan durante el año.
               </Text>
@@ -162,8 +165,8 @@ const ReadingPlanSettingsScreen = () => {
             <Switch
               value={reminderEnabled}
               onValueChange={handleReminderToggle}
-              trackColor={{ false: '#1A2638', true: '#00F3FF' }}
-              thumbColor={reminderEnabled ? '#FFFFFF' : '#B0B0B0'}
+              trackColor={{ false: colors.surfaceAlt, true: colors.accent }}
+              thumbColor={reminderEnabled ? colors.surface : colors.textMuted}
             />
           </View>
 
@@ -172,14 +175,14 @@ const ReadingPlanSettingsScreen = () => {
               style={styles.timeSelector}
               onPress={() => setShowTimePicker(true)}
             >
-              <Ionicons name="time-outline" size={24} color="#00F3FF" />
+              <Ionicons name="time-outline" size={24} color={colors.accent} />
               <Text style={styles.timeText}>
                 {reminderTime.toLocaleTimeString('es-ES', {
                   hour: '2-digit',
                   minute: '2-digit',
                 })}
               </Text>
-              <Ionicons name="chevron-forward" size={20} color="#B0B0B0" />
+              <Ionicons name="chevron-forward" size={20} color={colors.textMuted} />
             </TouchableOpacity>
           )}
 
@@ -198,7 +201,7 @@ const ReadingPlanSettingsScreen = () => {
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Zona de Peligro</Text>
           <TouchableOpacity style={styles.dangerButton} onPress={handleResetPlan}>
-            <Ionicons name="refresh" size={20} color="#FF4444" />
+            <Ionicons name="refresh" size={20} color={colors.danger} />
             <Text style={styles.dangerButtonText}>Reiniciar Plan</Text>
           </TouchableOpacity>
         </View>
@@ -207,10 +210,10 @@ const ReadingPlanSettingsScreen = () => {
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#0A1628',
+    backgroundColor: colors.background,
   },
   header: {
     flexDirection: 'row',
@@ -219,7 +222,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: '#1A2638',
+    borderBottomColor: colors.surface,
   },
   backButton: {
     padding: 4,
@@ -227,7 +230,7 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 18,
     fontWeight: '600',
-    color: '#FFFFFF',
+    color: colors.text,
   },
   content: {
     flex: 1,
@@ -239,43 +242,43 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 16,
     fontWeight: '600',
-    color: '#FFFFFF',
+    color: colors.text,
     marginBottom: 12,
   },
   infoCard: {
-    backgroundColor: '#1A2638',
+    backgroundColor: colors.surface,
     borderRadius: 12,
     padding: 16,
     borderWidth: 1,
-    borderColor: '#2A3648',
+    borderColor: colors.border,
   },
   infoRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     paddingVertical: 8,
     borderBottomWidth: 1,
-    borderBottomColor: '#2A3648',
+    borderBottomColor: colors.border,
   },
   infoLabel: {
     fontSize: 14,
-    color: '#B0B0B0',
+    color: colors.textMuted,
   },
   infoValue: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#FFFFFF',
+    color: colors.text,
   },
   lockedBanner: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#2A2410',
+    backgroundColor: colors.accentSoft,
     borderRadius: 8,
     padding: 12,
     marginTop: 12,
   },
   lockedText: {
     fontSize: 12,
-    color: '#FFB800',
+    color: colors.accent,
     marginLeft: 8,
     flex: 1,
   },
@@ -283,11 +286,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: '#1A2638',
+    backgroundColor: colors.surface,
     borderRadius: 12,
     padding: 16,
     borderWidth: 1,
-    borderColor: '#2A3648',
+    borderColor: colors.border,
   },
   settingInfo: {
     flex: 1,
@@ -296,44 +299,44 @@ const styles = StyleSheet.create({
   settingLabel: {
     fontSize: 16,
     fontWeight: '600',
-    color: '#FFFFFF',
+    color: colors.text,
     marginBottom: 4,
   },
   settingDescription: {
     fontSize: 12,
-    color: '#B0B0B0',
+    color: colors.textMuted,
   },
   timeSelector: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#1A2638',
+    backgroundColor: colors.surface,
     borderRadius: 12,
     padding: 16,
     marginTop: 12,
     borderWidth: 1,
-    borderColor: '#2A3648',
+    borderColor: colors.border,
   },
   timeText: {
     flex: 1,
     fontSize: 16,
     fontWeight: '600',
-    color: '#FFFFFF',
+    color: colors.text,
     marginLeft: 12,
   },
   dangerButton: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#2A1616',
+    backgroundColor: colors.surface,
     borderRadius: 12,
     padding: 16,
     borderWidth: 1,
-    borderColor: '#FF4444',
+    borderColor: colors.danger,
   },
   dangerButtonText: {
     fontSize: 16,
     fontWeight: '600',
-    color: '#FF4444',
+    color: colors.danger,
     marginLeft: 8,
   },
 });

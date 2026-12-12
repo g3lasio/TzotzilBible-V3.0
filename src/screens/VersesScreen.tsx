@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useRef } from 'react';
+import React, { useEffect, useState, useRef, useMemo } from 'react';
 import { View, StyleSheet, ScrollView, RefreshControl, Share, TouchableOpacity, Dimensions, Modal, Pressable } from 'react-native';
 import { Text, ActivityIndicator } from 'react-native-paper';
 import { useRoute, useNavigation, CommonActions } from '@react-navigation/native';
@@ -17,7 +17,7 @@ import VersionToggle, { TogglePosition } from '../components/VersionToggle';
 import VersionPickerModal from '../components/VersionPickerModal';
 import BibleWheelPicker from '../components/BibleWheelPicker';
 import { TZOTZIL_VERSION, SECONDARY_VERSIONS, BibleVersion, getVersionById } from '../constants/bibleVersions';
-import { useTheme, READING_FONT_FAMILY } from '../theme/ThemeContext';
+import { useTheme, READING_FONT_FAMILY, ThemeColors } from '../theme/ThemeContext';
 import { userDataService } from '../services/UserDataService';
 import { audioService, ChapterAudioState } from '../services/AudioService';
 import { versionManager } from '../services/VersionManager';
@@ -76,6 +76,7 @@ export default function VersesScreen() {
   const navigation = useNavigation<NavigationProp>();
   const theme = useTheme();
   const { colors } = theme;
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const { book, chapter, initialVerse, fromReadingPlan, planDay, totalChapters } = route.params;
   
   const [verses, setVerses] = useState<BibleVerse[]>([]);
@@ -605,7 +606,7 @@ export default function VersesScreen() {
     return (
       <MainLayout title={`${book} ${chapter}`} showBackButton>
         <View style={styles.centered}>
-          <ActivityIndicator size="large" color="#00f3ff" />
+          <ActivityIndicator size="large" color={colors.accent} />
           <Text style={styles.loadingText}>Cargando versículos...</Text>
         </View>
       </MainLayout>
@@ -616,7 +617,7 @@ export default function VersesScreen() {
     return (
       <MainLayout title={`${book} ${chapter}`} showBackButton>
         <View style={styles.centered}>
-          <MaterialCommunityIcons name="alert-circle" size={60} color="#ff6b6b" />
+          <MaterialCommunityIcons name="alert-circle" size={60} color={colors.danger} />
           <Text style={styles.errorText}>{error}</Text>
         </View>
       </MainLayout>
@@ -650,9 +651,9 @@ export default function VersesScreen() {
             style={styles.goToButton}
             onPress={() => setWheelPickerVisible(true)}
           >
-            <MaterialCommunityIcons name="book-open-page-variant" size={13} color="#00ff88" />
+            <MaterialCommunityIcons name="book-open-page-variant" size={13} color={colors.accent} />
             <Text style={styles.goToButtonText}>Ir a libro / capítulo</Text>
-            <MaterialCommunityIcons name="chevron-right" size={13} color="#00ff88" />
+            <MaterialCommunityIcons name="chevron-right" size={13} color={colors.accent} />
           </TouchableOpacity>
 
           {/* Escuchar el capítulo (Fase 2): botón grande, reproductor simple */}
@@ -689,7 +690,7 @@ export default function VersesScreen() {
           style={styles.scrollView}
           contentContainerStyle={styles.scrollContent}
           refreshControl={
-            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#00f3ff" />
+            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.accent} />
           }
           showsVerticalScrollIndicator={false}
         >
@@ -712,7 +713,7 @@ export default function VersesScreen() {
               <MaterialCommunityIcons 
                 name="chevron-left" 
                 size={24} 
-                color={chapter <= 1 ? '#6b7c93' : '#00f3ff'} 
+                color={chapter <= 1 ? colors.textMuted : colors.accent} 
               />
               <Text style={[styles.bottomNavText, chapter <= 1 && styles.bottomNavTextDisabled]}>
                 Anterior
@@ -723,7 +724,7 @@ export default function VersesScreen() {
               style={styles.bottomNavCardCenter}
               onPress={() => setWheelPickerVisible(true)}
             >
-              <MaterialCommunityIcons name="book-open-page-variant" size={20} color="#00ff88" />
+              <MaterialCommunityIcons name="book-open-page-variant" size={20} color={colors.accent} />
               <Text style={styles.bottomNavTextCenter}>Ir a...</Text>
             </TouchableOpacity>
             
@@ -732,7 +733,7 @@ export default function VersesScreen() {
               onPress={() => navigateChapter('next')}
             >
               <Text style={styles.bottomNavText}>Siguiente</Text>
-              <MaterialCommunityIcons name="chevron-right" size={24} color="#00f3ff" />
+              <MaterialCommunityIcons name="chevron-right" size={24} color={colors.accent} />
             </TouchableOpacity>
           </View>
         </ScrollView>
@@ -744,7 +745,7 @@ export default function VersesScreen() {
               <MaterialCommunityIcons
                 name={canComplete ? 'check-circle' : 'book-open-page-variant'}
                 size={16}
-                color={canComplete ? '#00ff88' : '#ffa500'}
+                color={canComplete ? colors.accent : colors.accent}
               />
               <Text style={styles.readingPlanProgressText}>
                 {chaptersRead}/{totalChapters} cap.
@@ -762,7 +763,7 @@ export default function VersesScreen() {
               }}
               disabled={!canComplete}
             >
-              <MaterialCommunityIcons name='check-bold' size={16} color='#ffffff' />
+              <MaterialCommunityIcons name='check-bold' size={16} color={colors.surface} />
               <Text style={styles.readingPlanButtonText}>
                 {canComplete ? 'Marcar Completado' : `Faltan ${(totalChapters ?? 0) - chaptersRead} cap.`}
               </Text>
@@ -788,7 +789,7 @@ export default function VersesScreen() {
           >
             <View style={styles.menuContainer}>
               <LinearGradient
-                colors={['rgba(25, 35, 50, 0.98)', 'rgba(15, 25, 40, 0.98)']}
+                colors={[colors.surface, colors.surface]}
                 style={styles.menuGradient}
               >
                 {selectedVerse && (
@@ -802,7 +803,7 @@ export default function VersesScreen() {
                   style={styles.menuItem}
                   onPress={() => selectedVerse && listenVerse(selectedVerse)}
                 >
-                  <MaterialCommunityIcons name="volume-high" size={20} color="#00f3ff" />
+                  <MaterialCommunityIcons name="volume-high" size={20} color={colors.accent} />
                   <Text style={styles.menuItemText}>Escuchar</Text>
                 </TouchableOpacity>
 
@@ -813,7 +814,7 @@ export default function VersesScreen() {
                   <MaterialCommunityIcons
                     name={selectedVerse && isFavorite(selectedVerse) ? "bookmark" : "bookmark-outline"}
                     size={20}
-                    color="#ff6b6b"
+                    color={colors.danger}
                   />
                   <Text style={styles.menuItemText}>
                     {selectedVerse && isFavorite(selectedVerse) ? 'Quitar marcador' : 'Marcar'}
@@ -824,7 +825,7 @@ export default function VersesScreen() {
                   style={styles.menuItem}
                   onPress={() => selectedVerse && handleShare(selectedVerse, currentSecondaryVersion)}
                 >
-                  <MaterialCommunityIcons name="share-variant" size={20} color="#00f3ff" />
+                  <MaterialCommunityIcons name="share-variant" size={20} color={colors.accent} />
                   <Text style={styles.menuItemText}>Compartir</Text>
                 </TouchableOpacity>
 
@@ -832,7 +833,7 @@ export default function VersesScreen() {
                   style={styles.menuItem}
                   onPress={() => selectedVerse && copyVerse(selectedVerse)}
                 >
-                  <MaterialCommunityIcons name="content-copy" size={20} color="#00f3ff" />
+                  <MaterialCommunityIcons name="content-copy" size={20} color={colors.accent} />
                   <Text style={styles.menuItemText}>Copiar</Text>
                 </TouchableOpacity>
 
@@ -858,7 +859,7 @@ export default function VersesScreen() {
                         onPress={() => applyHighlight(selectedVerse, null)}
                         accessibilityLabel="Quitar resaltado"
                       >
-                        <MaterialCommunityIcons name="close" size={16} color="#e6f3ff" />
+                        <MaterialCommunityIcons name="close" size={16} color={colors.text} />
                       </TouchableOpacity>
                     )}
                   </View>
@@ -872,7 +873,7 @@ export default function VersesScreen() {
                     handleDisplayModeChange('both');
                   }}
                 >
-                  <MaterialCommunityIcons name="compare-horizontal" size={20} color="#00f3ff" />
+                  <MaterialCommunityIcons name="compare-horizontal" size={20} color={colors.accent} />
                   <Text style={styles.menuItemText}>Comparar (tzotzil ↔ español)</Text>
                 </TouchableOpacity>
 
@@ -880,12 +881,12 @@ export default function VersesScreen() {
                   style={styles.menuItem}
                   onPress={() => selectedVerse && askNevinAboutVerse(selectedVerse)}
                 >
-                  <MaterialCommunityIcons name="creation" size={20} color="#00ff88" />
+                  <MaterialCommunityIcons name="creation" size={20} color={colors.accent} />
                   <Text style={styles.menuItemText}>Preguntar a Nevin</Text>
                 </TouchableOpacity>
 
                 <View style={styles.menuItem}>
-                  <MaterialCommunityIcons name="format-size" size={20} color="#00f3ff" />
+                  <MaterialCommunityIcons name="format-size" size={20} color={colors.accent} />
                   <Text style={styles.menuItemText}>Tamaño de fuente</Text>
                   <View style={styles.fontSizeControl}>
                     <TouchableOpacity
@@ -928,8 +929,8 @@ export default function VersesScreen() {
                     setSelectedVerse(null);
                   }}
                 >
-                  <MaterialCommunityIcons name="close" size={20} color="#6b7c93" />
-                  <Text style={[styles.menuItemText, { color: '#6b7c93' }]}>Cerrar</Text>
+                  <MaterialCommunityIcons name="close" size={20} color={colors.textMuted} />
+                  <Text style={[styles.menuItemText, { color: colors.textMuted }]}>Cerrar</Text>
                 </TouchableOpacity>
               </LinearGradient>
             </View>
@@ -957,7 +958,7 @@ export default function VersesScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) => StyleSheet.create({
   container: {
     flex: 1,
   },
@@ -968,7 +969,7 @@ const styles = StyleSheet.create({
   },
   loadingText: {
     marginTop: 16,
-    color: '#6b7c93',
+    color: colors.textMuted,
     fontSize: 16,
   },
   controls: {
@@ -976,8 +977,8 @@ const styles = StyleSheet.create({
     paddingTop: 10,
     paddingBottom: 6,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(0, 243, 255, 0.12)',
-    backgroundColor: 'rgba(10, 14, 20, 0.7)',
+    borderBottomColor: colors.accentSoft,
+    backgroundColor: colors.background,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -989,13 +990,13 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
     paddingHorizontal: 10,
     borderRadius: 20,
-    backgroundColor: 'rgba(0, 255, 136, 0.07)',
+    backgroundColor: colors.accentSoft,
     borderWidth: 1,
-    borderColor: 'rgba(0, 255, 136, 0.2)',
+    borderColor: colors.accentSoft,
   },
   goToButtonText: {
     fontSize: 11,
-    color: '#00ff88',
+    color: colors.accent,
     fontWeight: '500',
   },
   controlsRow: {
@@ -1011,11 +1012,11 @@ const styles = StyleSheet.create({
     width: 32,
     height: 32,
     borderRadius: 16,
-    backgroundColor: 'rgba(0, 243, 255, 0.08)',
+    backgroundColor: colors.accentSoft,
     justifyContent: 'center',
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: 'rgba(0, 243, 255, 0.18)',
+    borderColor: colors.accentSoft,
   },
   navButtonDisabled: {
     opacity: 0.35,
@@ -1023,12 +1024,12 @@ const styles = StyleSheet.create({
   primaryVersionBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(0, 255, 136, 0.1)',
+    backgroundColor: colors.accentSoft,
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: 'rgba(0, 255, 136, 0.25)',
+    borderColor: colors.accentSoft,
   },
   versionIndicator: {
     width: 6,
@@ -1037,7 +1038,7 @@ const styles = StyleSheet.create({
     marginRight: 6,
   },
   primaryVersionText: {
-    color: '#00ff88',
+    color: colors.accent,
     fontSize: 11,
     fontWeight: '700',
     letterSpacing: 0.5,
@@ -1052,39 +1053,39 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 12,
-    backgroundColor: 'rgba(107, 124, 147, 0.15)',
+    backgroundColor: colors.surfaceAlt,
     borderWidth: 1,
-    borderColor: 'rgba(107, 124, 147, 0.25)',
+    borderColor: colors.surfaceAlt,
     gap: 4,
   },
   toggleOptionCenter: {
     marginHorizontal: 6,
   },
   toggleOptionActive: {
-    backgroundColor: 'rgba(0, 243, 255, 0.15)',
-    borderColor: 'rgba(0, 243, 255, 0.4)',
+    backgroundColor: colors.accentSoft,
+    borderColor: colors.accentSoft,
   },
   toggleOptionText: {
-    color: '#6b7c93',
+    color: colors.textMuted,
     fontSize: 11,
     fontWeight: '600',
     letterSpacing: 0.3,
   },
   toggleOptionTextActive: {
-    color: '#00f3ff',
+    color: colors.accent,
   },
   versionDropdown: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(0, 243, 255, 0.08)',
+    backgroundColor: colors.accentSoft,
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: 'rgba(0, 243, 255, 0.2)',
+    borderColor: colors.accentSoft,
   },
   versionDropdownText: {
-    color: '#00f3ff',
+    color: colors.accent,
     fontSize: 11,
     fontWeight: '600',
     marginRight: 4,
@@ -1095,9 +1096,9 @@ const styles = StyleSheet.create({
   versionSelectButton: {
     padding: 8,
     borderRadius: 12,
-    backgroundColor: 'rgba(107, 124, 147, 0.15)',
+    backgroundColor: colors.surfaceAlt,
     borderWidth: 1,
-    borderColor: 'rgba(107, 124, 147, 0.25)',
+    borderColor: colors.surfaceAlt,
     marginLeft: 8,
   },
   scrollView: {
@@ -1111,7 +1112,7 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     overflow: 'hidden',
     borderWidth: 1,
-    borderColor: 'rgba(0, 243, 255, 0.2)',
+    borderColor: colors.accentSoft,
   },
   omittedBlock: {
     alignItems: 'flex-start',
@@ -1170,7 +1171,7 @@ const styles = StyleSheet.create({
     alignSelf: 'stretch',
   },
   highlightedVerse: {
-    borderColor: 'rgba(0, 255, 136, 0.5)',
+    borderColor: colors.accentSoft,
   },
   verseGradient: {
     padding: 16,
@@ -1180,7 +1181,7 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     overflow: 'hidden',
     borderWidth: 1,
-    borderColor: 'rgba(0, 243, 255, 0.18)',
+    borderColor: colors.accentSoft,
   },
   parallelVerseGradient: {
     paddingHorizontal: 14,
@@ -1200,10 +1201,10 @@ const styles = StyleSheet.create({
     width: 30,
     height: 30,
     borderRadius: 15,
-    backgroundColor: '#00f3ff',
+    backgroundColor: colors.accent,
     justifyContent: 'center',
     alignItems: 'center',
-    shadowColor: '#00f3ff',
+    shadowColor: colors.accent,
     shadowOffset: { width: 0, height: 0 },
     shadowOpacity: 0.6,
     shadowRadius: 8,
@@ -1212,7 +1213,7 @@ const styles = StyleSheet.create({
   parallelVerseNumber: {
     fontSize: 14,
     fontWeight: 'bold',
-    color: '#0a0e14',
+    color: colors.background,
   },
   parallelMenuButton: {
     width: 30,
@@ -1248,7 +1249,7 @@ const styles = StyleSheet.create({
     width: 8,
     top: 0,
     bottom: 0,
-    backgroundColor: 'rgba(0, 243, 255, 0.15)',
+    backgroundColor: colors.accentSoft,
     borderRadius: 4,
   },
   parallelVerseText: {
@@ -1276,14 +1277,14 @@ const styles = StyleSheet.create({
     width: 32,
     height: 32,
     borderRadius: 16,
-    backgroundColor: '#00f3ff',
+    backgroundColor: colors.accent,
     justifyContent: 'center',
     alignItems: 'center',
   },
   verseNumber: {
     fontSize: 14,
     fontWeight: 'bold',
-    color: '#0a0e14',
+    color: colors.background,
   },
   verseHeaderLeft: {
     flexDirection: 'row',
@@ -1308,7 +1309,7 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     overflow: 'hidden',
     borderWidth: 1,
-    borderColor: 'rgba(0, 243, 255, 0.3)',
+    borderColor: colors.accentSoft,
   },
   menuGradient: {
     padding: 16,
@@ -1316,7 +1317,7 @@ const styles = StyleSheet.create({
   menuTitle: {
     fontSize: 16,
     fontWeight: 'bold',
-    color: '#00f3ff',
+    color: colors.accent,
     marginBottom: 16,
     textAlign: 'center',
   },
@@ -1326,7 +1327,7 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     paddingHorizontal: 8,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(0, 243, 255, 0.15)',
+    borderBottomColor: colors.accentSoft,
   },
   menuItemLast: {
     borderBottomWidth: 0,
@@ -1334,7 +1335,7 @@ const styles = StyleSheet.create({
   },
   menuItemText: {
     fontSize: 15,
-    color: '#e6f3ff',
+    color: colors.text,
     marginLeft: 12,
   },
   textBlock: {
@@ -1355,11 +1356,11 @@ const styles = StyleSheet.create({
   verseText: {
     fontSize: 16,
     lineHeight: 26,
-    color: '#e6f3ff',
+    color: colors.text,
   },
   divider: {
     height: 1,
-    backgroundColor: 'rgba(0, 243, 255, 0.2)',
+    backgroundColor: colors.accentSoft,
     marginVertical: 12,
   },
   bottomNav: {
@@ -1375,20 +1376,20 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     padding: 16,
     borderRadius: 12,
-    backgroundColor: 'rgba(20, 30, 45, 0.8)',
+    backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: 'rgba(0, 243, 255, 0.3)',
+    borderColor: colors.accentSoft,
   },
   bottomNavCardDisabled: {
     opacity: 0.5,
   },
   bottomNavText: {
     fontSize: 13,
-    color: '#00f3ff',
+    color: colors.accent,
     fontWeight: '500',
   },
   bottomNavTextDisabled: {
-    color: '#6b7c93',
+    color: colors.textMuted,
   },
   bottomNavCardCenter: {
     flexDirection: 'column',
@@ -1397,18 +1398,18 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     paddingHorizontal: 16,
     borderRadius: 12,
-    backgroundColor: 'rgba(0, 255, 136, 0.08)',
+    backgroundColor: colors.accentSoft,
     borderWidth: 1,
-    borderColor: 'rgba(0, 255, 136, 0.3)',
+    borderColor: colors.accentSoft,
   },
   bottomNavTextCenter: {
     fontSize: 10,
-    color: '#00ff88',
+    color: colors.accent,
     fontWeight: '600',
     marginTop: 2,
   },
   errorText: {
-    color: '#ff6b6b',
+    color: colors.danger,
     textAlign: 'center',
     marginTop: 16,
     fontSize: 16,
@@ -1419,7 +1420,7 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     overflow: 'hidden',
     borderWidth: 1,
-    borderColor: 'rgba(0, 243, 255, 0.3)',
+    borderColor: colors.accentSoft,
   },
   dropdownGradient: {
     padding: 16,
@@ -1427,7 +1428,7 @@ const styles = StyleSheet.create({
   dropdownTitle: {
     fontSize: 16,
     fontWeight: 'bold',
-    color: '#00f3ff',
+    color: colors.accent,
     marginBottom: 16,
     textAlign: 'center',
   },
@@ -1438,11 +1439,11 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     paddingHorizontal: 12,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(0, 243, 255, 0.15)',
+    borderBottomColor: colors.accentSoft,
     borderRadius: 8,
   },
   dropdownItemSelected: {
-    backgroundColor: 'rgba(0, 255, 136, 0.1)',
+    backgroundColor: colors.accentSoft,
   },
   dropdownItemDisabled: {
     opacity: 0.6,
@@ -1459,16 +1460,16 @@ const styles = StyleSheet.create({
   },
   dropdownItemText: {
     fontSize: 14,
-    color: '#e6f3ff',
+    color: colors.text,
     fontWeight: '600',
   },
   dropdownItemSubtext: {
     fontSize: 11,
-    color: '#6b7c93',
+    color: colors.textMuted,
     marginTop: 2,
   },
   dropdownItemTextDisabled: {
-    color: '#6b7c93',
+    color: colors.textMuted,
   },
   comingSoonBadge: {
     backgroundColor: 'rgba(155, 89, 182, 0.2)',
@@ -1499,40 +1500,40 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(255, 255, 255, 0.35)',
   },
   highlightDotActive: {
-    borderColor: '#ffffff',
+    borderColor: colors.surface,
     borderWidth: 2,
   },
   fontButton: {
     width: 32,
     height: 32,
     borderRadius: 6,
-    backgroundColor: 'rgba(0, 243, 255, 0.1)',
+    backgroundColor: colors.accentSoft,
     justifyContent: 'center',
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: 'rgba(0, 243, 255, 0.2)',
+    borderColor: colors.accentSoft,
   },
   fontButtonActive: {
-    backgroundColor: 'rgba(0, 255, 136, 0.2)',
-    borderColor: '#00ff88',
+    backgroundColor: colors.accentSoft,
+    borderColor: colors.accent,
   },
   fontButtonText: {
     fontSize: 10,
-    color: '#6b7c93',
+    color: colors.textMuted,
     fontWeight: 'bold',
   },
   fontButtonTextMedium: {
     fontSize: 14,
-    color: '#6b7c93',
+    color: colors.textMuted,
     fontWeight: 'bold',
   },
   fontButtonTextLarge: {
     fontSize: 18,
-    color: '#6b7c93',
+    color: colors.textMuted,
     fontWeight: 'bold',
   },
   fontButtonTextActive: {
-    color: '#00ff88',
+    color: colors.accent,
   },
   fallbackIndicator: {
     flexDirection: 'row',
@@ -1545,7 +1546,7 @@ const styles = StyleSheet.create({
   },
   fallbackText: {
     fontSize: 11,
-    color: '#ffa500',
+    color: colors.accent,
     fontStyle: 'italic',
   },
   fallbackIndicatorSmall: {
@@ -1556,7 +1557,7 @@ const styles = StyleSheet.create({
   },
   fallbackTextSmall: {
     fontSize: 9,
-    color: '#ffa500',
+    color: colors.accent,
     fontStyle: 'italic',
   },
   floatingButtonContainer: {
@@ -1569,39 +1570,39 @@ const styles = StyleSheet.create({
   progressBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(10, 14, 20, 0.95)',
+    backgroundColor: colors.background,
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: 'rgba(0, 243, 255, 0.3)',
+    borderColor: colors.accentSoft,
     gap: 6,
   },
   progressText: {
-    color: '#ffffff',
+    color: colors.text,
     fontSize: 12,
     fontWeight: '600',
   },
   floatingButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#00ff88',
+    backgroundColor: colors.accent,
     paddingHorizontal: 20,
     paddingVertical: 12,
     borderRadius: 25,
     gap: 8,
-    shadowColor: '#00ff88',
+    shadowColor: colors.accent,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.4,
     shadowRadius: 8,
     elevation: 8,
   },
   floatingButtonDisabled: {
-    backgroundColor: '#6b7c93',
+    backgroundColor: colors.textMuted,
     opacity: 0.5,
   },
   floatingButtonText: {
-    color: '#ffffff',
+    color: colors.surface,
     fontSize: 14,
     fontWeight: 'bold',
   },
@@ -1610,9 +1611,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row' as const,
     alignItems: 'center' as const,
     justifyContent: 'space-between' as const,
-    backgroundColor: 'rgba(10, 14, 20, 0.97)',
+    backgroundColor: colors.background,
     borderTopWidth: 1,
-    borderTopColor: 'rgba(0, 243, 255, 0.2)',
+    borderTopColor: colors.accentSoft,
     paddingHorizontal: 16,
     paddingVertical: 10,
     gap: 10,
@@ -1624,25 +1625,25 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   readingPlanProgressText: {
-    color: '#ffffff',
+    color: colors.text,
     fontSize: 13,
     fontWeight: '600' as const,
   },
   readingPlanButton: {
     flexDirection: 'row' as const,
     alignItems: 'center' as const,
-    backgroundColor: '#00ff88',
+    backgroundColor: colors.accent,
     paddingHorizontal: 14,
     paddingVertical: 8,
     borderRadius: 20,
     gap: 6,
   },
   readingPlanButtonDisabled: {
-    backgroundColor: '#3a4a5a',
+    backgroundColor: colors.surfaceAlt,
     opacity: 0.8,
   },
   readingPlanButtonText: {
-    color: '#ffffff',
+    color: colors.surface,
     fontSize: 13,
     fontWeight: 'bold' as const,
   },
