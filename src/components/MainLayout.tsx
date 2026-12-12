@@ -17,6 +17,8 @@ interface MainLayoutProps {
   showBackButton?: boolean;
   title?: string;
   onBackPress?: () => void;
+  /** Acción opcional a la derecha del título (antes del botón de menú). */
+  headerRight?: React.ReactNode;
 }
 
 type MenuItem = {
@@ -39,7 +41,7 @@ const menuItems: MenuItem[] = [
   { name: 'Settings', icon: 'cog', label: 'Ajustes', action: 'tab', route: 'SettingsTab' },
 ];
 
-export default function MainLayout({ children, showBackButton = false, title, onBackPress }: MainLayoutProps) {
+export default function MainLayout({ children, showBackButton = false, title, onBackPress, headerRight }: MainLayoutProps) {
   const navigation = useNavigation<NavigationProp>();
   const route = useRoute();
   const [menuVisible, setMenuVisible] = useState(false);
@@ -98,6 +100,7 @@ export default function MainLayout({ children, showBackButton = false, title, on
             )}
             <Text style={[styles.headerTitle, { color: colors.text }]}>{title || 'Tzotzil Bible'}</Text>
           </View>
+          {headerRight ? <View style={styles.headerRight}>{headerRight}</View> : null}
           <IconButton
             icon="menu"
             iconColor={colors.accent}
@@ -204,6 +207,10 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     marginLeft: 4,
     flexShrink: 1,
+  },
+  headerRight: {
+    marginLeft: 8,
+    marginRight: 2,
   },
   content: {
     flex: 1,

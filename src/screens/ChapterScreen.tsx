@@ -8,6 +8,9 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RouteProp } from '@react-navigation/native';
 import type { BibleStackParamList } from '../types/navigation';
 import MainLayout from '../components/MainLayout';
+import VersionPill from '../components/VersionPill';
+import VersionPickerModal from '../components/VersionPickerModal';
+import { useActiveSecondaryVersion } from '../hooks/useActiveSecondaryVersion';
 import { useTheme, ThemeColors } from '../theme/ThemeContext';
 
 type ChapterRouteProp = RouteProp<BibleStackParamList, 'Chapter'>;
@@ -27,6 +30,9 @@ export default function ChapterScreen() {
   const CARD_SIZE = (width - PADDING - (GAP * (COLUMNS - 1))) / COLUMNS;
 
   const [chapters, setChapters] = useState<number[]>([]);
+  // Selector de versión visible en el encabezado (misma llave compartida).
+  const { versionId: activeVersionId, version: activeVersion, selectVersion } = useActiveSecondaryVersion();
+  const [versionPickerVisible, setVersionPickerVisible] = useState(false);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -82,7 +88,13 @@ export default function ChapterScreen() {
   }
 
   return (
-    <MainLayout title={book} showBackButton>
+    <MainLayout
+      title={book}
+      showBackButton
+      headerRight={
+        <VersionPill label={activeVersion.shortName} onPress={() => setVersionPickerVisible(true)} />
+      }
+    >
       <View style={styles.container}>
         <View style={styles.headerSection}>
           <MaterialCommunityIcons name="book-open-variant" size={28} color={colors.accent} />
@@ -118,6 +130,13 @@ export default function ChapterScreen() {
             ))}
           </View>
         </ScrollView>
+
+        <VersionPickerModal
+          visible={versionPickerVisible}
+          selectedVersion={activeVersionId}
+          onSelect={selectVersion}
+          onClose={() => setVersionPickerVisible(false)}
+        />
       </View>
     </MainLayout>
   );

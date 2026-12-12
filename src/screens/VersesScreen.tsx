@@ -15,6 +15,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import MainLayout from '../components/MainLayout';
 import VersionToggle, { TogglePosition } from '../components/VersionToggle';
 import VersionPickerModal from '../components/VersionPickerModal';
+import VersionPill from '../components/VersionPill';
 import BibleWheelPicker from '../components/BibleWheelPicker';
 import { TZOTZIL_VERSION, SECONDARY_VERSIONS, BibleVersion, getVersionById } from '../constants/bibleVersions';
 import { useTheme, READING_FONT_FAMILY, ThemeColors } from '../theme/ThemeContext';
@@ -87,6 +88,7 @@ export default function VersesScreen() {
   const [selectedSecondaryVersion, setSelectedSecondaryVersion] = useState('rv1960');
   const [dropdownVisible, setDropdownVisible] = useState(false);
   const scrollViewRef = useRef<ScrollView>(null);
+  const scrollOffsetRef = useRef(0);
   const [menuVisible, setMenuVisible] = useState(false);
   const [selectedVerse, setSelectedVerse] = useState<BibleVerse | null>(null);
   const [favorites, setFavorites] = useState<Set<string>>(new Set());
@@ -103,9 +105,9 @@ export default function VersesScreen() {
     return () => { audioService.stop(); };
   }, [book, chapter]);
 
-  const loadVerses = async () => {
+  const loadVerses = async (silent = false) => {
     try {
-      setLoading(true);
+      if (!silent) setLoading(true);
       const verseData = await BibleService.getVerses(book, chapter);
       setVerses(verseData);
       setError(null);
@@ -354,13 +356,26 @@ export default function VersesScreen() {
   const handleVersionSelect = async (versionId: string) => {
     const version = getVersionById(versionId);
     if (version && version.isAvailable) {
+      const savedOffset = scrollOffsetRef.current;
       setSelectedSecondaryVersion(versionId);
-      savePreferences(versionId, displayMode);
+      // Si el lector estaba en modo solo-tzotzil, la versión elegida no se
+      // vería en pantalla: se pasa a «Ambos» para que el cambio sea visible
+      // al instante, manteniendo libro y capítulo.
+      const effectiveMode = displayMode === 'tzotzil' ? 'both' : displayMode;
+      if (effectiveMode !== displayMode) {
+        setDisplayMode(effectiveMode);
+      }
+      savePreferences(versionId, effectiveMode);
       // If this is a downloadable version, reload verses so the
       // enrichment runs with the freshly downloaded data in cache.
       // This fixes the fallback-to-RV1960 bug on web after download.
+      // Recarga SILENCIOSA (sin spinner de pantalla completa) para no
+      // desmontar el ScrollView y conservar la posición de lectura.
       if (version.isDownloadable) {
-        await loadVerses();
+        await loadVerses(true);
+        setTimeout(() => {
+          scrollViewRef.current?.scrollTo({ y: savedOffset, animated: false });
+        }, 80);
       }
     }
     setDropdownVisible(false);
@@ -634,7 +649,17 @@ export default function VersesScreen() {
   };
 
   return (
-    <MainLayout title={`${book} ${chapter}`} showBackButton onBackPress={handleBackPress}>
+    <MainLayout
+      title={`${book} ${chapter}`}
+      showBackButton
+      onBackPress={handleBackPress}
+      headerRight={
+        <VersionPill
+          label={displayMode === 'tzotzil' ? TZOTZIL_VERSION.name : currentSecondaryVersion.shortName}
+          onPress={() => setDropdownVisible(true)}
+        />
+      }
+    >
       <View style={styles.container}>
         <View style={styles.controls}>
           <VersionToggle
@@ -685,8 +710,10 @@ export default function VersesScreen() {
           </View>
         </View>
 
-        <ScrollView 
+        <ScrollView
           ref={scrollViewRef}
+          onScroll={(e) => { scrollOffsetRef.current = e.nativeEvent.contentOffset.y; }}
+          scrollEventThrottle={16}
           style={styles.scrollView}
           contentContainerStyle={styles.scrollContent}
           refreshControl={

@@ -10,6 +10,9 @@ import { deuteroService, type DeuteroBook } from '../services/DeuteroService';
 import { getVersionById } from '../constants/bibleVersions';
 import type { BibleStackParamList } from '../types/navigation';
 import MainLayout from '../components/MainLayout';
+import VersionPill from '../components/VersionPill';
+import VersionPickerModal from '../components/VersionPickerModal';
+import { useActiveSecondaryVersion } from '../hooks/useActiveSecondaryVersion';
 import { useTheme, ThemeColors } from '../theme/ThemeContext';
 
 interface BookDisplay {
@@ -38,6 +41,9 @@ export default function BibleScreen() {
   const [deuteroBooks, setDeuteroBooks] = useState<DeuteroBook[]>([]);
   const [deuteroDownloaded, setDeuteroDownloaded] = useState(false);
   const [deuteroBusy, setDeuteroBusy] = useState(false);
+  // Selector de versión visible en el encabezado (misma llave compartida).
+  const { versionId: activeVersionId, version: activeVersion, selectVersion } = useActiveSecondaryVersion();
+  const [versionPickerVisible, setVersionPickerVisible] = useState(false);
   const [deuteroProgress, setDeuteroProgress] = useState(0);
   const [deuteroError, setDeuteroError] = useState('');
 
@@ -206,7 +212,12 @@ export default function BibleScreen() {
   };
 
   return (
-    <MainLayout title="Leer">
+    <MainLayout
+      title="Leer"
+      headerRight={
+        <VersionPill label={activeVersion.shortName} onPress={() => setVersionPickerVisible(true)} />
+      }
+    >
       <View style={styles.container}>
         <View style={styles.headerSection}>
           <Text style={styles.pageTitle}>Selecciona un Libro</Text>
@@ -291,6 +302,17 @@ export default function BibleScreen() {
               <Text style={styles.emptyText}>No se encontraron libros</Text>
             </View>
           }
+        />
+
+        <VersionPickerModal
+          visible={versionPickerVisible}
+          selectedVersion={activeVersionId}
+          onSelect={async (id) => {
+            await selectVersion(id);
+            // La sección deuterocanónica depende de la versión activa.
+            loadDeutero();
+          }}
+          onClose={() => setVersionPickerVisible(false)}
         />
       </View>
     </MainLayout>
