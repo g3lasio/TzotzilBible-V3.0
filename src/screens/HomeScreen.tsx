@@ -5,6 +5,8 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { BibleService } from '../services/BibleService';
+import DevocionalService, { DevocionalCard } from '../services/DevocionalService';
+import { MayordomoCardCompact } from '../components/MayordomoCard';
 import { databaseService } from '../services/DatabaseService';
 import { userDataService, LastPosition } from '../services/UserDataService';
 import { audioService, ChapterAudioState } from '../services/AudioService';
@@ -37,9 +39,20 @@ export default function HomeScreen() {
   const [chaptersRead, setChaptersRead] = useState(0);
   const [bookmarksCount, setBookmarksCount] = useState(0);
   const [plan, setPlan] = useState<PlanSummary | null>(null);
+  const [mayordomo, setMayordomo] = useState<DevocionalCard | null>(null);
   const [audioState, setAudioState] = useState<ChapterAudioState>(audioService.getState());
 
   useEffect(() => audioService.subscribe(setAudioState), []);
+
+  // MAYORDOMO: la tarjeta del día (backend o caché del mes). Si no hay
+  // tarjeta disponible, el Inicio cae al versículo del día de siempre.
+  useEffect(() => {
+    let alive = true;
+    DevocionalService.fetchHoy()
+      .then((card) => { if (alive) setMayordomo(card); })
+      .catch(() => {});
+    return () => { alive = false; };
+  }, []);
 
   const loadDailyPromise = useCallback(async () => {
     try {
@@ -211,30 +224,51 @@ export default function HomeScreen() {
           )}
         </TouchableOpacity>
 
-        {/* 3 · VERSÍCULO DEL DÍA — compacto */}
-        <View style={[styles.card, styles.compactCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-          <View style={styles.compactHeader}>
-            <MaterialCommunityIcons name="star-four-points" size={18} color={colors.accent} />
-            <Text style={[styles.compactTitle, { color: colors.accent }]}>Versículo del día</Text>
+        {/* 3 · MAYORDOMO — la tarjeta del día ocupa el lugar del versículo
+            diario (lo desplaza). Sin tarjeta (sin red ni caché), se muestra
+            el versículo del día de siempre para que el Inicio nunca se rompa. */}
+        {mayordomo ? (
+          <View style={styles.mayordomoWrap}>
             <TouchableOpacity
-              onPress={handleShare}
-              style={styles.shareIconButton}
-              accessibilityLabel="Compartir versículo del día"
+              activeOpacity={0.9}
+              onPress={() => navigation.navigate('Mayordomo', { fecha: mayordomo.fecha })}
+              accessibilityLabel="Abrir el devocional de hoy"
             >
-              <MaterialCommunityIcons name="share-variant" size={20} color={colors.accent} />
+              <MayordomoCardCompact card={mayordomo} />
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={styles.mayordomoButton}
+              activeOpacity={0.85}
+              onPress={() => navigation.navigate('Mayordomo', { fecha: mayordomo.fecha })}
+            >
+              <Text style={styles.mayordomoButtonText}>Abrir el devocional de hoy</Text>
             </TouchableOpacity>
           </View>
-          {loading ? (
-            <ActivityIndicator size="small" color={colors.accent} style={styles.loader} />
-          ) : (
-            <TouchableOpacity onPress={openDailyVerse} activeOpacity={0.7}>
-              <Text style={[styles.promiseText, { color: colors.text, fontFamily: READING_FONT_FAMILY, fontSize, lineHeight }]}>
-                {dailyPromise}
-              </Text>
-              <Text style={[styles.referenceText, { color: colors.accent }]}>{promiseReference}</Text>
-            </TouchableOpacity>
-          )}
-        </View>
+        ) : (
+          <View style={[styles.card, styles.compactCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+            <View style={styles.compactHeader}>
+              <MaterialCommunityIcons name="star-four-points" size={18} color={colors.accent} />
+              <Text style={[styles.compactTitle, { color: colors.accent }]}>Versículo del día</Text>
+              <TouchableOpacity
+                onPress={handleShare}
+                style={styles.shareIconButton}
+                accessibilityLabel="Compartir versículo del día"
+              >
+                <MaterialCommunityIcons name="share-variant" size={20} color={colors.accent} />
+              </TouchableOpacity>
+            </View>
+            {loading ? (
+              <ActivityIndicator size="small" color={colors.accent} style={styles.loader} />
+            ) : (
+              <TouchableOpacity onPress={openDailyVerse} activeOpacity={0.7}>
+                <Text style={[styles.promiseText, { color: colors.text, fontFamily: READING_FONT_FAMILY, fontSize, lineHeight }]}>
+                  {dailyPromise}
+                </Text>
+                <Text style={[styles.referenceText, { color: colors.accent }]}>{promiseReference}</Text>
+              </TouchableOpacity>
+            )}
+          </View>
+        )}
 
         {/* 4 · ESCUCHAR HOY */}
         <TouchableOpacity
@@ -323,7 +357,21 @@ export default function HomeScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  contentContainer: { padding: 16, paddingBottom: 24 },
+  // En tablet el contenido vive en una columna centrada con ancho máximo:
+  // nada se estira de borde a borde.
+  contentContainer: {
+    padding: 16, paddingBottom: 24,
+    width: '100%', maxWidth: 680, alignSelf: 'center',
+  },
+  mayordomoWrap: { marginBottom: 16 },
+  mayordomoButton: {
+    marginTop: 12,
+    backgroundColor: '#d4af37',
+    borderRadius: 12,
+    paddingVertical: 13,
+    alignItems: 'center',
+  },
+  mayordomoButtonText: { color: '#151310', fontWeight: '700', fontSize: 15 },
   heroCard: {
     flexDirection: 'row',
     alignItems: 'center',
