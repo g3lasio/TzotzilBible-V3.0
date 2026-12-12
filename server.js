@@ -315,11 +315,23 @@ Cada respuesta debe hacer sentir al usuario que Dios lo ama profundamente. Si tu
 // HELPER FUNCTIONS
 // ============================================================
 
-// Parse JSON body from request
+// Parse JSON body from request (con límite de tamaño: sin él, un cuerpo
+// gigante se acumulaba entero en memoria — los POST de esta API son
+// mensajes cortos; 1 MB sobra y protege el proceso)
+const MAX_BODY_BYTES = 1024 * 1024;
 function parseBody(req) {
   return new Promise((resolve, reject) => {
     let body = '';
-    req.on('data', chunk => { body += chunk.toString(); });
+    let size = 0;
+    req.on('data', chunk => {
+      size += chunk.length;
+      if (size > MAX_BODY_BYTES) {
+        reject(new Error('Request body too large'));
+        req.destroy();
+        return;
+      }
+      body += chunk.toString();
+    });
     req.on('end', () => {
       try {
         resolve(body ? JSON.parse(body) : {});
@@ -1132,6 +1144,13 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(404, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ success: false, error: 'all_verses_slim.json not found on server' }));
       return;
+    }
+
+    // Cualquier ruta /api/ no reconocida es un 404 JSON — NUNCA el HTML
+    // del fallback SPA (esa fue la lección del slim: un cliente que pide
+    // datos y recibe index.html con 200 rompe en silencio).
+    if (pathname.startsWith('/api/')) {
+      return sendJSON(res, 404, { success: false, error: `Ruta no encontrada: ${method} ${pathname}` });
     }
 
     // Legal pages
