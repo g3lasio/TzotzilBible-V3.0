@@ -8,6 +8,7 @@
 const http = require('http');
 const path = require('path');
 const fs = require('fs');
+const os = require('os');
 const url = require('url');
 
 const PORT = process.env.PORT || 5000;
@@ -417,6 +418,242 @@ function buildSlimJsonFromMasters() {
   } catch (error) {
     console.error('[Slim] Error building slim JSON from masters:', error);
     return null;
+  }
+}
+
+// ============================================================
+// VERSION PACKS — /packs/<versión>.db y /packs/<versión>-deutero.db
+// Contrato del cliente (src/services/VersionManager.ts y
+// DeuteroService.ts): la app descarga `${EXPO_PUBLIC_BIBLE_PACK_URL}/
+// <versión>.db` (y `<versión>-deutero.db`) esperando HTTP 200 con
+// Content-Length correcto y una base SQLite con el esquema EXACTO de
+// scripts/data/build_data.py:
+//   paquete normal:  meta(version_id, column, data_version) +
+//                    pack_verses(book_id, chapter, verse, text)
+//   paquete deutero: meta(version_id, kind='deutero', data_version) +
+//                    deutero_books(id, name, chapters_count) +
+//                    deutero_verses(book_id, chapter, verse, text)
+// Los .db NO viven en el repo (assets/server-packs/ es gitignored):
+// se GENERAN desde data/masters/ — la fuente de verdad versionada —
+// con la misma lógica de build_data.py, se cachean en el tmp del
+// contenedor y se regeneran tras un arranque frío. Generación con
+// node:sqlite (Node >= 22, ver nixpacks.toml); sin él, la ruta
+// responde 503 honesto y el resto del servidor no se afecta.
+// ============================================================
+const PACK_DATA_VERSION = '3';
+// id -> columna en la tabla ancha `verses` (espejo de versions_map.py)
+const PACK_COLUMNS = {
+  tzotzil: 'text_tzotzil',
+  rv1960: 'text_spanish_rv1960',
+  nvi: 'text_spanish_nvi',
+  dhh: 'text_spanish_dhh',
+  tla: 'text_spanish_tla',
+  lbla: 'text_spanish_lbla',
+  nbla: 'text_spanish_nbla',
+  ntv: 'text_spanish_ntv',
+  rva2015: 'text_spanish_rva2015',
+  rvc: 'text_spanish_rvc',
+  tlai: 'text_spanish_tlai',
+  vbl: 'text_spanish_vbl',
+  bes: 'text_spanish_bes',
+  pddpt: 'text_spanish_pddpt',
+  nkjv: 'text_english_nkjv',
+};
+// Incluidas en la app (bible.db): no se sirven como paquete.
+const PACK_BUNDLED = new Set(['tzotzil', 'rv1960']);
+const PACKS_CACHE_DIR = path.join(os.tmpdir(), 'tzotzil-packs');
+const packBuildsInFlight = new Map(); // nombre de archivo -> Promise<ruta>
+
+let nodeSqlite = null;
+let nodeSqliteTried = false;
+function getNodeSqlite() {
+  if (!nodeSqliteTried) {
+    nodeSqliteTried = true;
+    try {
+      nodeSqlite = require('node:sqlite');
+    } catch (error) {
+      console.error('[Packs] node:sqlite no disponible (se requiere Node >= 22):', error.message);
+      nodeSqlite = null;
+    }
+  }
+  return nodeSqlite;
+}
+
+function loadMasterRows(versionId) {
+  const mastersDir = path.join(BASE_DIR, 'data', 'masters');
+  const books = JSON.parse(fs.readFileSync(path.join(mastersDir, 'books.json'), 'utf-8'));
+  const nameToId = {};
+  for (const b of books) nameToId[b.name] = b.id;
+  const rows = JSON.parse(
+    fs.readFileSync(path.join(mastersDir, `${versionId}.json`), 'utf-8'));
+  // Espejo de load_master() en versions_map.py: nkjv.json no trae
+  // book_id; se deriva del nombre del libro.
+  return rows.map((r) => ({
+    book_id: r.book_id || nameToId[r.book_name],
+    chapter: r.chapter,
+    verse: r.verse,
+    text: r.text || '',
+  }));
+}
+
+function buildPackFile(versionId, isDeutero) {
+  const fileName = isDeutero ? `${versionId}-deutero.db` : `${versionId}.db`;
+  const finalPath = path.join(PACKS_CACHE_DIR, fileName);
+  if (fs.existsSync(finalPath)) return Promise.resolve(finalPath);
+  if (packBuildsInFlight.has(fileName)) return packBuildsInFlight.get(fileName);
+  const build = (async () => {
+    const sqlite = getNodeSqlite();
+    if (!sqlite) return null;
+    fs.mkdirSync(PACKS_CACHE_DIR, { recursive: true });
+    const tmpPath = `${finalPath}.tmp-${process.pid}`;
+    if (fs.existsSync(tmpPath)) fs.unlinkSync(tmpPath);
+    const db = new sqlite.DatabaseSync(tmpPath);
+    try {
+      const mastersDir = path.join(BASE_DIR, 'data', 'masters');
+      if (isDeutero) {
+        const rows = JSON.parse(fs.readFileSync(
+          path.join(mastersDir, 'deutero', `${versionId}.json`), 'utf-8'));
+        const books = JSON.parse(fs.readFileSync(
+          path.join(mastersDir, 'deutero_books.json'), 'utf-8'));
+        db.exec(`
+          CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT);
+          CREATE TABLE deutero_books (
+              id INTEGER PRIMARY KEY, name TEXT, chapters_count INTEGER
+          );
+          CREATE TABLE deutero_verses (
+              book_id INTEGER, chapter INTEGER, verse INTEGER, text TEXT,
+              PRIMARY KEY (book_id, chapter, verse)
+          );
+        `);
+        // chapters_count se deriva de los datos de ESTA versión (igual
+        // que build_data.py): solo entran libros con texto real.
+        const maxChapter = new Map();
+        const kept = [];
+        for (const r of rows) {
+          const text = r.text || '';
+          if (!text.trim()) continue;
+          kept.push(r);
+          maxChapter.set(r.book_id, Math.max(maxChapter.get(r.book_id) || 0, r.chapter));
+        }
+        const insBook = db.prepare('INSERT INTO deutero_books VALUES (?,?,?)');
+        for (const b of books) {
+          if (maxChapter.has(b.id)) insBook.run(b.id, b.name, maxChapter.get(b.id));
+        }
+        const insVerse = db.prepare('INSERT INTO deutero_verses VALUES (?,?,?,?)');
+        db.exec('BEGIN');
+        for (const r of kept) insVerse.run(r.book_id, r.chapter, r.verse, r.text);
+        db.exec('COMMIT');
+        const insMeta = db.prepare('INSERT INTO meta VALUES (?,?)');
+        insMeta.run('version_id', versionId);
+        insMeta.run('kind', 'deutero');
+        insMeta.run('data_version', PACK_DATA_VERSION);
+      } else {
+        const rows = loadMasterRows(versionId);
+        db.exec(`
+          CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT);
+          CREATE TABLE pack_verses (
+              book_id INTEGER, chapter INTEGER, verse INTEGER, text TEXT,
+              PRIMARY KEY (book_id, chapter, verse)
+          );
+        `);
+        const insVerse = db.prepare('INSERT INTO pack_verses VALUES (?,?,?,?)');
+        db.exec('BEGIN');
+        let n = 0;
+        for (const r of rows) {
+          if (!r.text.trim()) continue;
+          insVerse.run(r.book_id, r.chapter, r.verse, r.text);
+          n++;
+        }
+        db.exec('COMMIT');
+        const insMeta = db.prepare('INSERT INTO meta VALUES (?,?)');
+        insMeta.run('version_id', versionId);
+        insMeta.run('column', PACK_COLUMNS[versionId]);
+        insMeta.run('data_version', PACK_DATA_VERSION);
+        console.log(`[Packs] ${fileName}: ${n} versículos desde data/masters`);
+      }
+      db.exec('VACUUM');
+    } finally {
+      db.close();
+    }
+    fs.renameSync(tmpPath, finalPath);
+    console.log(`[Packs] ${fileName} listo (${fs.statSync(finalPath).size} bytes)`);
+    return finalPath;
+  })();
+  packBuildsInFlight.set(fileName, build);
+  build.catch(() => {}).finally(() => packBuildsInFlight.delete(fileName));
+  return build;
+}
+
+// Sirve un paquete con Content-Length exacto y soporte de Range
+// (createDownloadResumable de expo-file-system reanuda con Range).
+function servePackFile(req, res, filePath, fileName) {
+  const size = fs.statSync(filePath).size;
+  const headers = {
+    'Content-Type': 'application/octet-stream',
+    'Content-Disposition': `attachment; filename="${fileName}"`,
+    'Cache-Control': 'public, max-age=86400',
+    'Access-Control-Allow-Origin': '*',
+    'Accept-Ranges': 'bytes',
+  };
+  if (req.method === 'HEAD') {
+    res.writeHead(200, { ...headers, 'Content-Length': size });
+    res.end();
+    return;
+  }
+  const range = req.headers.range;
+  if (range) {
+    const m = /^bytes=(\d*)-(\d*)$/.exec(range.trim());
+    if (m) {
+      let start;
+      let end;
+      if (m[1] === '' && m[2] !== '') {
+        start = Math.max(0, size - parseInt(m[2], 10));
+        end = size - 1;
+      } else {
+        start = m[1] === '' ? 0 : parseInt(m[1], 10);
+        end = m[2] === '' ? size - 1 : Math.min(parseInt(m[2], 10), size - 1);
+      }
+      if (start > end || start >= size) {
+        res.writeHead(416, { 'Content-Range': `bytes */${size}` });
+        res.end();
+        return;
+      }
+      res.writeHead(206, {
+        ...headers,
+        'Content-Length': end - start + 1,
+        'Content-Range': `bytes ${start}-${end}/${size}`,
+      });
+      fs.createReadStream(filePath, { start, end }).pipe(res);
+      return;
+    }
+  }
+  res.writeHead(200, { ...headers, 'Content-Length': size });
+  fs.createReadStream(filePath).pipe(res);
+}
+
+async function handlePackDownload(req, res, versionId, isDeutero) {
+  const fileName = isDeutero ? `${versionId}-deutero.db` : `${versionId}.db`;
+  if (!PACK_COLUMNS[versionId] || PACK_BUNDLED.has(versionId)) {
+    return sendJSON(res, 404, { success: false, error: `Paquete '${fileName}' no existe` });
+  }
+  if (isDeutero) {
+    const deuteroPath = path.join(BASE_DIR, 'data', 'masters', 'deutero', `${versionId}.json`);
+    if (!fs.existsSync(deuteroPath)) {
+      return sendJSON(res, 404, { success: false, error: `Paquete '${fileName}' no existe` });
+    }
+  }
+  if (!getNodeSqlite()) {
+    return sendJSON(res, 503, { success: false, error: 'Generador de paquetes no disponible en este servidor' });
+  }
+  try {
+    const filePath = await buildPackFile(versionId, isDeutero);
+    if (!filePath) {
+      return sendJSON(res, 503, { success: false, error: 'Generador de paquetes no disponible en este servidor' });
+    }
+    return servePackFile(req, res, filePath, fileName);
+  } catch (error) {
+    console.error(`[Packs] Error generando ${fileName}:`, error);
+    return sendJSON(res, 500, { success: false, error: `Error generando el paquete '${fileName}'` });
   }
 }
 
@@ -1116,6 +1353,18 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(404, { 'Content-Type': 'text/plain' });
       res.end('Not Found');
       return;
+    }
+
+    // Paquetes descargables de versiones (VersionManager/DeuteroService):
+    // GET /packs/<versión>.db y /packs/<versión>-deutero.db, generados
+    // desde data/masters/. Debe ir ANTES del fallback SPA. Nombre
+    // estricto (sin rutas relativas): nada de traversal.
+    const packMatch = pathname.match(/^\/packs\/([a-z0-9]+)(-deutero)?\.db$/);
+    if (packMatch && (method === 'GET' || method === 'HEAD')) {
+      return handlePackDownload(req, res, packMatch[1], Boolean(packMatch[2]));
+    }
+    if (pathname.startsWith('/packs/')) {
+      return sendJSON(res, 404, { success: false, error: `Paquete no encontrado: ${pathname}` });
     }
 
     // Paquete de datos de la vista web (WebBibleService): tzotzil + RV1960.
