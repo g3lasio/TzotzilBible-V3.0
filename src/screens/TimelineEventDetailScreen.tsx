@@ -9,6 +9,8 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import TimelineService from '../services/TimelineService';
+import { useTheme, ThemeColors } from '../theme/ThemeContext';
+import { openBibleReference, formatTimelineShareText } from '../utils/openBibleReference';
 import { TimelineEvent } from '../types/timeline';
 
 interface TimelineEventDetailScreenProps {
@@ -24,6 +26,8 @@ const TimelineEventDetailScreen: React.FC<TimelineEventDetailScreenProps> = ({
   navigation,
   route,
 }) => {
+  const { colors } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const { eventId } = route.params;
 
   const event = useMemo(() => TimelineService.getEventById(eventId), [eventId]);
@@ -36,7 +40,7 @@ const TimelineEventDetailScreen: React.FC<TimelineEventDetailScreenProps> = ({
     return (
       <View style={styles.container}>
         <View style={styles.errorContainer}>
-          <Ionicons name="alert-circle-outline" size={64} color="#2A3648" />
+          <Ionicons name="alert-circle-outline" size={64} color={colors.border} />
           <Text style={styles.errorText}>Evento no encontrado</Text>
           <TouchableOpacity
             style={styles.backButton}
@@ -51,9 +55,8 @@ const TimelineEventDetailScreen: React.FC<TimelineEventDetailScreenProps> = ({
 
   const handleShare = async () => {
     try {
-      const message = `${event.event}\n\n${event.description}\n\nFecha: ${event.dateDisplay}\nReferencia: ${event.reference}`;
       await RNShare.share({
-        message,
+        message: formatTimelineShareText(event),
         title: event.event,
       });
     } catch (error) {
@@ -62,9 +65,7 @@ const TimelineEventDetailScreen: React.FC<TimelineEventDetailScreenProps> = ({
   };
 
   const handleVersePress = (verseRef: string) => {
-    // Navigate to Bible screen with verse reference
-    // TODO: Parse verse reference and navigate
-    console.log('Navigate to verse:', verseRef);
+    openBibleReference(navigation, verseRef);
   };
 
   const getCertaintyLabel = (level: string): string => {
@@ -93,13 +94,13 @@ const TimelineEventDetailScreen: React.FC<TimelineEventDetailScreenProps> = ({
           style={styles.headerButton}
           onPress={() => navigation.goBack()}
         >
-          <Ionicons name="arrow-back" size={24} color="#E0E6ED" />
+          <Ionicons name="arrow-back" size={24} color={colors.text} />
         </TouchableOpacity>
         <Text style={styles.headerTitle} numberOfLines={1}>
           Evento Bíblico
         </Text>
         <TouchableOpacity style={styles.headerButton} onPress={handleShare}>
-          <Ionicons name="share-outline" size={24} color="#E0E6ED" />
+          <Ionicons name="share-outline" size={24} color={colors.text} />
         </TouchableOpacity>
       </View>
 
@@ -115,11 +116,11 @@ const TimelineEventDetailScreen: React.FC<TimelineEventDetailScreenProps> = ({
         {/* Era and Testament */}
         <View style={styles.metaRow}>
           <View style={styles.metaItem}>
-            <Ionicons name="time-outline" size={16} color="#A0A8B0" />
+            <Ionicons name="time-outline" size={16} color={colors.textMuted} />
             <Text style={styles.metaText}>{event.era}</Text>
           </View>
           <View style={styles.metaItem}>
-            <Ionicons name="book-outline" size={16} color="#A0A8B0" />
+            <Ionicons name="book-outline" size={16} color={colors.textMuted} />
             <Text style={styles.metaText}>
               {event.testament === 'OT' ? 'Antiguo Testamento' : 'Nuevo Testamento'}
             </Text>
@@ -143,7 +144,7 @@ const TimelineEventDetailScreen: React.FC<TimelineEventDetailScreenProps> = ({
               <View style={styles.personsList}>
                 {event.keyPersons.map((person, idx) => (
                   <View key={idx} style={styles.personChip}>
-                    <Ionicons name="person" size={12} color="#00F3FF" />
+                    <Ionicons name="person" size={12} color={colors.accent} />
                     <Text style={styles.personChipText}>{person}</Text>
                   </View>
                 ))}
@@ -156,7 +157,7 @@ const TimelineEventDetailScreen: React.FC<TimelineEventDetailScreenProps> = ({
             <View style={styles.infoRow}>
               <Text style={styles.infoLabel}>Ubicación:</Text>
               <View style={styles.locationChip}>
-                <Ionicons name="location" size={14} color="#00F3FF" />
+                <Ionicons name="location" size={14} color={colors.accent} />
                 <Text style={styles.locationText}>{event.location}</Text>
               </View>
             </View>
@@ -196,9 +197,9 @@ const TimelineEventDetailScreen: React.FC<TimelineEventDetailScreenProps> = ({
                 style={styles.verseItem}
                 onPress={() => handleVersePress(verse)}
               >
-                <Ionicons name="book" size={16} color="#00F3FF" />
+                <Ionicons name="book" size={16} color={colors.accent} />
                 <Text style={styles.verseText}>{verse}</Text>
-                <Ionicons name="chevron-forward" size={16} color="#2A3648" />
+                <Ionicons name="chevron-forward" size={16} color={colors.border} />
               </TouchableOpacity>
             ))}
           </View>
@@ -227,7 +228,7 @@ const TimelineEventDetailScreen: React.FC<TimelineEventDetailScreenProps> = ({
                   </Text>
                   <Text style={styles.relatedEventEra}>{relatedEvent.era}</Text>
                 </View>
-                <Ionicons name="chevron-forward" size={20} color="#2A3648" />
+                <Ionicons name="chevron-forward" size={20} color={colors.border} />
               </TouchableOpacity>
             ))}
           </View>
@@ -239,10 +240,10 @@ const TimelineEventDetailScreen: React.FC<TimelineEventDetailScreenProps> = ({
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#0A1628',
+    backgroundColor: colors.background,
   },
   header: {
     flexDirection: 'row',
@@ -251,9 +252,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 60,
     paddingBottom: 16,
-    backgroundColor: '#1A2638',
+    backgroundColor: colors.surface,
     borderBottomWidth: 2,
-    borderBottomColor: '#2A3648',
+    borderBottomColor: colors.border,
   },
   headerButton: {
     width: 40,
@@ -265,7 +266,7 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 18,
     fontWeight: 'bold',
-    color: '#E0E6ED',
+    color: colors.text,
     textAlign: 'center',
     fontFamily: 'serif',
   },
@@ -274,7 +275,7 @@ const styles = StyleSheet.create({
   },
   dateBadge: {
     alignSelf: 'center',
-    backgroundColor: '#00F3FF',
+    backgroundColor: colors.accent,
     paddingHorizontal: 20,
     paddingVertical: 8,
     borderRadius: 20,
@@ -284,12 +285,12 @@ const styles = StyleSheet.create({
   dateBadgeText: {
     fontSize: 16,
     fontWeight: 'bold',
-    color: '#1A2638',
+    color: colors.surface,
   },
   eventTitle: {
     fontSize: 24,
     fontWeight: 'bold',
-    color: '#E0E6ED',
+    color: colors.text,
     textAlign: 'center',
     paddingHorizontal: 20,
     marginBottom: 16,
@@ -310,27 +311,27 @@ const styles = StyleSheet.create({
   },
   metaText: {
     fontSize: 13,
-    color: '#A0A8B0',
+    color: colors.textMuted,
   },
   section: {
-    backgroundColor: '#1A2638',
+    backgroundColor: colors.surface,
     marginHorizontal: 16,
     marginBottom: 16,
     padding: 16,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#2A3648',
+    borderColor: colors.border,
   },
   sectionTitle: {
     fontSize: 18,
     fontWeight: 'bold',
-    color: '#E0E6ED',
+    color: colors.text,
     marginBottom: 12,
     fontFamily: 'serif',
   },
   description: {
     fontSize: 15,
-    color: '#E0E6ED',
+    color: colors.text,
     lineHeight: 24,
   },
   infoRow: {
@@ -339,7 +340,7 @@ const styles = StyleSheet.create({
   infoLabel: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#A0A8B0',
+    color: colors.textMuted,
     marginBottom: 6,
   },
   personsList: {
@@ -350,7 +351,7 @@ const styles = StyleSheet.create({
   personChip: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#1A2638',
+    backgroundColor: colors.surfaceAlt,
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 16,
@@ -358,7 +359,7 @@ const styles = StyleSheet.create({
   },
   personChipText: {
     fontSize: 13,
-    color: '#00F3FF',
+    color: colors.accent,
   },
   locationChip: {
     flexDirection: 'row',
@@ -367,7 +368,7 @@ const styles = StyleSheet.create({
   },
   locationText: {
     fontSize: 14,
-    color: '#E0E6ED',
+    color: colors.text,
   },
   certaintyBadge: {
     paddingHorizontal: 12,
@@ -377,12 +378,12 @@ const styles = StyleSheet.create({
   },
   certaintyText: {
     fontSize: 13,
-    color: '#1A2638',
+    color: colors.surface,
     fontWeight: '600',
   },
   significance: {
     fontSize: 15,
-    color: '#E0E6ED',
+    color: colors.text,
     lineHeight: 24,
     fontStyle: 'italic',
   },
@@ -391,7 +392,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: 10,
     paddingHorizontal: 12,
-    backgroundColor: '#1A2638',
+    backgroundColor: colors.surfaceAlt,
     borderRadius: 8,
     marginBottom: 8,
     gap: 10,
@@ -399,7 +400,7 @@ const styles = StyleSheet.create({
   verseText: {
     flex: 1,
     fontSize: 14,
-    color: '#00F3FF',
+    color: colors.accent,
     fontWeight: '500',
   },
   relatedEventItem: {
@@ -407,20 +408,20 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: 12,
     paddingHorizontal: 12,
-    backgroundColor: '#1A2638',
+    backgroundColor: colors.surfaceAlt,
     borderRadius: 8,
     marginBottom: 8,
     gap: 12,
   },
   relatedEventDate: {
-    backgroundColor: '#1A2638',
+    backgroundColor: colors.surfaceAlt,
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: 8,
   },
   relatedEventDateText: {
     fontSize: 11,
-    color: '#00F3FF',
+    color: colors.accent,
     fontWeight: '600',
   },
   relatedEventContent: {
@@ -429,12 +430,12 @@ const styles = StyleSheet.create({
   relatedEventTitle: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#E0E6ED',
+    color: colors.text,
     marginBottom: 2,
   },
   relatedEventEra: {
     fontSize: 12,
-    color: '#A0A8B0',
+    color: colors.textMuted,
   },
   errorContainer: {
     flex: 1,
@@ -444,19 +445,19 @@ const styles = StyleSheet.create({
   },
   errorText: {
     fontSize: 18,
-    color: '#A0826D',
+    color: colors.textMuted,
     marginTop: 16,
     marginBottom: 24,
   },
   backButton: {
-    backgroundColor: '#00F3FF',
+    backgroundColor: colors.accent,
     paddingHorizontal: 24,
     paddingVertical: 12,
     borderRadius: 8,
   },
   backButtonText: {
     fontSize: 16,
-    color: '#1A2638',
+    color: colors.surface,
     fontWeight: '600',
   },
 });

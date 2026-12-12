@@ -6,19 +6,42 @@ import {
   ScrollView,
   TouchableOpacity,
   TextInput,
-  Dimensions,
+  Share,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import TimelineService from '../services/TimelineService';
-import { Era } from '../types/timeline';
-
-const { width } = Dimensions.get('window');
+import { Era, TimelineEvent } from '../types/timeline';
+import { useTheme, ThemeColors } from '../theme/ThemeContext';
+import { openBibleReference, formatTimelineShareText } from '../utils/openBibleReference';
 
 interface TimelineScreenProps {
   navigation: any;
 }
 
+/**
+ * Color por era: tonos medios legibles sobre fondo claro y oscuro.
+ * Se asigna por la posición de la era en la lista completa (estable
+ * aunque se filtre por testamento o búsqueda).
+ */
+const ERA_COLORS = [
+  '#9a6a1f', '#7d5ba6', '#4a7c59', '#4a6fa5', '#c0564a',
+  '#b8860b', '#16a085', '#8e44ad', '#c0392b', '#2e6f8e',
+];
+
+const CATEGORY_COLORS: { [key: string]: string } = {
+  covenant: '#b8860b',
+  miracle: '#2e6f8e',
+  conflict: '#c0392b',
+  birth: '#4a7c59',
+  prophecy: '#7d5ba6',
+  death: '#7a6a55',
+  revelation: '#c0564a',
+  default: '#8a7350',
+};
+
 const TimelineScreen: React.FC<TimelineScreenProps> = ({ navigation }) => {
+  const { colors } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedTestament, setSelectedTestament] = useState<'ALL' | 'OT' | 'NT'>('ALL');
   const [expandedEra, setExpandedEra] = useState<string | null>(null);
@@ -29,7 +52,7 @@ const TimelineScreen: React.FC<TimelineScreenProps> = ({ navigation }) => {
   // Filter eras by testament
   const filteredEras = useMemo(() => {
     let eras = allEras;
-    
+
     if (selectedTestament !== 'ALL') {
       eras = eras.filter(era => era.testament === selectedTestament);
     }
@@ -56,133 +79,119 @@ const TimelineScreen: React.FC<TimelineScreenProps> = ({ navigation }) => {
     navigation.navigate('TimelineEventDetail', { eventId });
   };
 
-  const navigateToBibleReference = (reference: string) => {
-    // Parse reference like "Génesis 1:1" or "Éxodo 12:1-14"
+  const shareEvent = async (event: TimelineEvent) => {
     try {
-      const parts = reference.split(/[:\-]/);
-      const bookAndChapter = parts[0].trim();
-      const lastSpace = bookAndChapter.lastIndexOf(' ');
-      const bookName = bookAndChapter.substring(0, lastSpace).trim();
-      const chapter = parseInt(bookAndChapter.substring(lastSpace + 1));
-      const verse = parts[1] ? parseInt(parts[1].trim()) : 1;
-
-      // Navigate to Bible screen with the parsed reference
-      navigation.navigate('BibleReader', {
-        bookName,
-        chapter,
-        verse,
+      await Share.share({
+        message: formatTimelineShareText(event),
+        title: event.event,
       });
     } catch (error) {
-      console.error('Error parsing Bible reference:', reference, error);
-      // Fallback: just navigate to Bible screen
-      navigation.navigate('BibleReader');
+      console.error('Error sharing event:', error);
     }
   };
 
-  const getCategoryColor = (category: string): string => {
-    const colorMap: { [key: string]: string } = {
-      covenant: '#FFD700',
-      miracle: '#00F3FF',
-      conflict: '#FF4444',
-      birth: '#00FF88',
-      prophecy: '#9B59B6',
-      death: '#95A5A6',
-      revelation: '#F39C12',
-      default: '#A0A8B0',
-    };
-    return colorMap[category] || colorMap.default;
-  };
+  const getCategoryColor = (category: string): string =>
+    CATEGORY_COLORS[category] || CATEGORY_COLORS.default;
 
   const renderEra = (era: Era) => {
     const isExpanded = expandedEra === era.name;
+    const eraColor = ERA_COLORS[Math.abs(allEras.indexOf(era)) % ERA_COLORS.length];
     const dateRange = era.startYear && era.endYear
       ? `${era.startYear} - ${era.endYear} ${era.testament === 'OT' ? 'a.C.' : 'd.C.'}`
       : 'Fecha desconocida';
 
     return (
-      <View key={era.name} style={styles.eraCard}>
-        <TouchableOpacity
-          style={styles.eraHeader}
-          onPress={() => toggleEra(era.name)}
-          activeOpacity={0.7}
-        >
-          <View style={styles.eraHeaderLeft}>
-            <Ionicons name="book-outline" size={24} color="#00F3FF" />
-            <View style={styles.eraHeaderText}>
-              <Text style={styles.eraName}>{era.name}</Text>
-              <Text style={styles.eraDate}>{dateRange}</Text>
-            </View>
-          </View>
-          <View style={styles.eraHeaderRight}>
-            <View style={styles.eventBadge}>
-              <Text style={styles.eventBadgeText}>{era.eventCount} eventos</Text>
-            </View>
-            <Ionicons
-              name={isExpanded ? 'chevron-up' : 'chevron-down'}
-              size={24}
-              color="#00F3FF"
-            />
-          </View>
-        </TouchableOpacity>
+      <View key={era.name} style={styles.eraRow}>
+        {/* Línea vertical con nodo de la era */}
+        <View style={styles.railContainer}>
+          <View style={[styles.railLine, { backgroundColor: colors.border }]} />
+          <View style={[styles.eraNode, { backgroundColor: eraColor, borderColor: colors.background }]} />
+        </View>
 
-        {isExpanded && (
-          <View style={styles.eventsContainer}>
-            {era.events.map((event, index) => (
-              <TouchableOpacity
-                key={event.id}
-                style={styles.eventItem}
-                onPress={() => navigateToEventDetail(event.id)}
-                activeOpacity={0.7}
-              >
-                <View style={styles.eventDateCircle}>
-                  <Text style={styles.eventDateYear}>
-                    {event.yearBC ? event.yearBC : event.yearAD}
-                  </Text>
-                  <Text style={styles.eventDateEra}>
-                    {event.yearBC ? 'a.C.' : 'd.C.'}
-                  </Text>
-                </View>
+        <View style={[styles.eraCard, { borderColor: colors.border }]}>
+          <TouchableOpacity
+            style={styles.eraHeader}
+            onPress={() => toggleEra(era.name)}
+            activeOpacity={0.7}
+          >
+            <View style={styles.eraHeaderLeft}>
+              <View style={styles.eraHeaderText}>
+                <Text style={styles.eraName}>{era.name}</Text>
+                <Text style={styles.eraDate}>{dateRange}</Text>
+              </View>
+            </View>
+            <View style={styles.eraHeaderRight}>
+              <View style={[styles.eventBadge, { backgroundColor: colors.accentSoft }]}>
+                <Text style={[styles.eventBadgeText, { color: colors.accent }]}>{era.eventCount} eventos</Text>
+              </View>
+              <Ionicons
+                name={isExpanded ? 'chevron-up' : 'chevron-down'}
+                size={24}
+                color={colors.accent}
+              />
+            </View>
+          </TouchableOpacity>
 
-                <View style={styles.eventContent}>
-                  <View style={styles.eventTitleRow}>
+          {isExpanded && (
+            <View style={styles.eventsContainer}>
+              {era.events.map((event) => (
+                <View key={event.id} style={styles.eventItem}>
+                  <View style={[styles.eventNode, { backgroundColor: getCategoryColor(event.category), borderColor: colors.surface }]} />
+                  <TouchableOpacity
+                    style={styles.eventBody}
+                    onPress={() => navigateToEventDetail(event.id)}
+                    activeOpacity={0.7}
+                  >
+                    <View style={styles.eventTopRow}>
+                      <View style={styles.eventDateCircle}>
+                        <Text style={styles.eventDateYear}>
+                          {event.yearBC ? event.yearBC : event.yearAD}
+                        </Text>
+                        <Text style={styles.eventDateEra}>
+                          {event.yearBC ? 'a.C.' : 'd.C.'}
+                        </Text>
+                      </View>
+                      <TouchableOpacity
+                        style={styles.shareButton}
+                        onPress={() => shareEvent(event)}
+                        accessibilityLabel={`Compartir ${event.event}`}
+                      >
+                        <Ionicons name="share-outline" size={20} color={colors.accent} />
+                      </TouchableOpacity>
+                    </View>
+
                     <Text style={styles.eventTitle} numberOfLines={2}>
                       {event.event}
                     </Text>
-                    <View
-                      style={[
-                        styles.categoryDot,
-                        { backgroundColor: getCategoryColor(event.category) },
-                      ]}
-                    />
-                  </View>
 
-                  <View style={styles.eventPersons}>
-                    {event.keyPersons.slice(0, 3).map((person, idx) => (
-                      <View key={idx} style={styles.personChip}>
-                        <Text style={styles.personChipText}>{person}</Text>
-                      </View>
-                    ))}
-                    {event.keyPersons.length > 3 && (
-                      <Text style={styles.morePersons}>
-                        +{event.keyPersons.length - 3}
-                      </Text>
-                    )}
-                  </View>
+                    <View style={styles.eventPersons}>
+                      {event.keyPersons.slice(0, 3).map((person, idx) => (
+                        <View key={idx} style={[styles.personChip, { backgroundColor: colors.accentSoft }]}>
+                          <Text style={[styles.personChipText, { color: colors.accent }]}>{person}</Text>
+                        </View>
+                      ))}
+                      {event.keyPersons.length > 3 && (
+                        <Text style={styles.morePersons}>
+                          +{event.keyPersons.length - 3}
+                        </Text>
+                      )}
+                    </View>
 
-                  <TouchableOpacity 
-                    style={styles.eventReference}
-                    onPress={() => navigateToBibleReference(event.reference)}
-                    activeOpacity={0.7}
-                  >
-                    <Ionicons name="book" size={14} color="#A0A8B0" />
-                    <Text style={[styles.eventReferenceText, styles.clickableReference]}>{event.reference}</Text>
-                    <Ionicons name="chevron-forward" size={14} color="#A0A8B0" style={{ marginLeft: 4 }} />
+                    <TouchableOpacity
+                      style={styles.eventReference}
+                      onPress={() => openBibleReference(navigation, event.reference)}
+                      activeOpacity={0.7}
+                    >
+                      <Ionicons name="book" size={14} color={colors.textMuted} />
+                      <Text style={[styles.eventReferenceText, styles.clickableReference]}>{event.reference}</Text>
+                      <Ionicons name="chevron-forward" size={14} color={colors.textMuted} style={{ marginLeft: 4 }} />
+                    </TouchableOpacity>
                   </TouchableOpacity>
                 </View>
-              </TouchableOpacity>
-            ))}
-          </View>
-        )}
+              ))}
+            </View>
+          )}
+        </View>
       </View>
     );
   };
@@ -191,12 +200,12 @@ const TimelineScreen: React.FC<TimelineScreenProps> = ({ navigation }) => {
     <View style={styles.container}>
       {/* Header with Back Button */}
       <View style={styles.header}>
-        <TouchableOpacity 
+        <TouchableOpacity
           style={styles.backButton}
           onPress={() => navigation.goBack()}
           activeOpacity={0.7}
         >
-          <Ionicons name="arrow-back" size={24} color="#E0E6ED" />
+          <Ionicons name="arrow-back" size={24} color={colors.text} />
         </TouchableOpacity>
         <View style={styles.headerContent}>
           <Text style={styles.headerTitle}>Cronología Bíblica</Text>
@@ -208,76 +217,51 @@ const TimelineScreen: React.FC<TimelineScreenProps> = ({ navigation }) => {
 
       {/* Search Bar */}
       <View style={styles.searchContainer}>
-        <Ionicons name="search" size={20} color="#A0A8B0" style={styles.searchIcon} />
+        <Ionicons name="search" size={20} color={colors.textMuted} style={styles.searchIcon} />
         <TextInput
           style={styles.searchInput}
           placeholder="Buscar eventos, personas..."
-          placeholderTextColor="#A0826D"
+          placeholderTextColor={colors.textMuted}
           value={searchQuery}
           onChangeText={setSearchQuery}
         />
         {searchQuery.length > 0 && (
           <TouchableOpacity onPress={() => setSearchQuery('')}>
-            <Ionicons name="close-circle" size={20} color="#A0A8B0" />
+            <Ionicons name="close-circle" size={20} color={colors.textMuted} />
           </TouchableOpacity>
         )}
       </View>
 
       {/* Testament Filter */}
       <View style={styles.filterContainer}>
-        <TouchableOpacity
-          style={[
-            styles.filterButton,
-            selectedTestament === 'ALL' && styles.filterButtonActive,
-          ]}
-          onPress={() => setSelectedTestament('ALL')}
-        >
-          <Text
+        {([
+          { key: 'ALL', label: 'Todos' },
+          { key: 'OT', label: 'Antiguo Testamento' },
+          { key: 'NT', label: 'Nuevo Testamento' },
+        ] as const).map((f) => (
+          <TouchableOpacity
+            key={f.key}
             style={[
-              styles.filterButtonText,
-              selectedTestament === 'ALL' && styles.filterButtonTextActive,
+              styles.filterButton,
+              selectedTestament === f.key && styles.filterButtonActive,
             ]}
+            onPress={() => setSelectedTestament(f.key)}
           >
-            Todos
-          </Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={[
-            styles.filterButton,
-            selectedTestament === 'OT' && styles.filterButtonActive,
-          ]}
-          onPress={() => setSelectedTestament('OT')}
-        >
-          <Text
-            style={[
-              styles.filterButtonText,
-              selectedTestament === 'OT' && styles.filterButtonTextActive,
-            ]}
-          >
-            Antiguo Testamento
-          </Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={[
-            styles.filterButton,
-            selectedTestament === 'NT' && styles.filterButtonActive,
-          ]}
-          onPress={() => setSelectedTestament('NT')}
-        >
-          <Text
-            style={[
-              styles.filterButtonText,
-              selectedTestament === 'NT' && styles.filterButtonTextActive,
-            ]}
-          >
-            Nuevo Testamento
-          </Text>
-        </TouchableOpacity>
+            <Text
+              style={[
+                styles.filterButtonText,
+                selectedTestament === f.key && styles.filterButtonTextActive,
+              ]}
+            >
+              {f.label}
+            </Text>
+          </TouchableOpacity>
+        ))}
       </View>
 
       {/* Eras List */}
-      <ScrollView 
-        style={styles.scrollView} 
+      <ScrollView
+        style={styles.scrollView}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
@@ -285,7 +269,7 @@ const TimelineScreen: React.FC<TimelineScreenProps> = ({ navigation }) => {
           filteredEras.map(era => renderEra(era))
         ) : (
           <View style={styles.emptyState}>
-            <Ionicons name="search-outline" size={64} color="#2A3648" />
+            <Ionicons name="search-outline" size={64} color={colors.border} />
             <Text style={styles.emptyStateText}>No se encontraron eventos</Text>
           </View>
         )}
@@ -295,10 +279,10 @@ const TimelineScreen: React.FC<TimelineScreenProps> = ({ navigation }) => {
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#0A1628',
+    backgroundColor: colors.background,
   },
   header: {
     flexDirection: 'row',
@@ -306,9 +290,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 50,
     paddingBottom: 12,
-    backgroundColor: '#1A2638',
-    borderBottomWidth: 2,
-    borderBottomColor: '#2A3648',
+    backgroundColor: colors.surface,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
   },
   backButton: {
     padding: 8,
@@ -321,20 +305,20 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 22,
     fontWeight: 'bold',
-    color: '#E0E6ED',
+    color: colors.text,
     fontFamily: 'serif',
     textAlign: 'center',
   },
   headerSubtitle: {
     fontSize: 12,
-    color: '#A0A8B0',
+    color: colors.textMuted,
     textAlign: 'center',
     marginTop: 2,
   },
   searchContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#1A2638',
+    backgroundColor: colors.surface,
     marginHorizontal: 16,
     marginTop: 12,
     marginBottom: 8,
@@ -342,12 +326,7 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#2A3648',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 3,
+    borderColor: colors.border,
   },
   searchIcon: {
     marginRight: 8,
@@ -355,7 +334,7 @@ const styles = StyleSheet.create({
   searchInput: {
     flex: 1,
     fontSize: 16,
-    color: '#E0E6ED',
+    color: colors.text,
   },
   filterContainer: {
     flexDirection: 'row',
@@ -369,40 +348,57 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: '#2A3648',
-    backgroundColor: '#1A2638',
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
   },
   filterButtonActive: {
-    backgroundColor: '#00F3FF',
-    borderColor: '#00F3FF',
+    backgroundColor: colors.accent,
+    borderColor: colors.accent,
   },
   filterButtonText: {
     fontSize: 12,
-    color: '#A0A8B0',
+    color: colors.textMuted,
     textAlign: 'center',
     fontWeight: '600',
   },
   filterButtonTextActive: {
-    color: '#1A2638',
+    color: colors.background,
   },
   scrollView: {
     flex: 1,
   },
   scrollContent: {
-    paddingBottom: 100, // Add padding to prevent bottom tabs from hiding content
+    paddingBottom: 100,
+    paddingTop: 4,
   },
-  eraCard: {
-    backgroundColor: '#1A2638',
+  eraRow: {
+    flexDirection: 'row',
     marginHorizontal: 16,
     marginBottom: 16,
+  },
+  railContainer: {
+    width: 24,
+    alignItems: 'center',
+  },
+  railLine: {
+    position: 'absolute',
+    top: 0,
+    bottom: -16,
+    width: 2,
+  },
+  eraNode: {
+    width: 16,
+    height: 16,
+    borderRadius: 8,
+    borderWidth: 3,
+    marginTop: 22,
+    zIndex: 1,
+  },
+  eraCard: {
+    flex: 1,
+    backgroundColor: colors.surface,
     borderRadius: 12,
-    borderWidth: 2,
-    borderColor: '#2A3648',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 3,
+    borderWidth: 1,
     overflow: 'hidden',
   },
   eraHeader: {
@@ -410,7 +406,6 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     padding: 16,
-    backgroundColor: '#1A2638',
   },
   eraHeaderLeft: {
     flexDirection: 'row',
@@ -418,18 +413,17 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   eraHeaderText: {
-    marginLeft: 12,
     flex: 1,
   },
   eraName: {
     fontSize: 16,
     fontWeight: 'bold',
-    color: '#E0E6ED',
+    color: colors.text,
     fontFamily: 'serif',
   },
   eraDate: {
     fontSize: 13,
-    color: '#A0A8B0',
+    color: colors.textMuted,
     marginTop: 2,
   },
   eraHeaderRight: {
@@ -438,78 +432,73 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   eventBadge: {
-    backgroundColor: '#1A2638',
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 12,
   },
   eventBadgeText: {
     fontSize: 12,
-    color: '#00F3FF',
     fontWeight: '600',
   },
   eventsContainer: {
-    padding: 16,
-    paddingTop: 8,
-    backgroundColor: '#1A2638',
+    paddingHorizontal: 16,
+    paddingBottom: 8,
   },
   eventItem: {
     flexDirection: 'row',
+    marginBottom: 12,
+  },
+  eventNode: {
+    width: 11,
+    height: 11,
+    borderRadius: 6,
+    borderWidth: 2,
+    marginTop: 18,
+    marginRight: 10,
+  },
+  eventBody: {
+    flex: 1,
     paddingVertical: 12,
     paddingHorizontal: 12,
-    marginBottom: 12,
     borderRadius: 12,
-    borderWidth: 2,
-    borderColor: '#00F3FF',
-    backgroundColor: 'rgba(0, 243, 255, 0.05)',
-    shadowColor: '#00F3FF',
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
-    elevation: 5,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surfaceAlt,
   },
-
+  eventTopRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    marginBottom: 8,
+  },
   eventDateCircle: {
-    width: 60,
+    minWidth: 60,
     height: 60,
     borderRadius: 30,
-    borderWidth: 2,
-    borderColor: '#2A3648',
-    backgroundColor: '#1A2638',
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
     justifyContent: 'center',
     alignItems: 'center',
-    marginRight: 12,
+    paddingHorizontal: 8,
   },
   eventDateYear: {
     fontSize: 16,
     fontWeight: 'bold',
-    color: '#E0E6ED',
+    color: colors.text,
   },
   eventDateEra: {
     fontSize: 11,
-    color: '#A0A8B0',
+    color: colors.textMuted,
   },
-  eventContent: {
-    flex: 1,
-  },
-  eventTitleRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    justifyContent: 'space-between',
-    marginBottom: 8,
+  shareButton: {
+    padding: 6,
   },
   eventTitle: {
     fontSize: 15,
     fontWeight: '600',
-    color: '#E0E6ED',
-    flex: 1,
-    marginRight: 8,
-  },
-  categoryDot: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
-    marginTop: 4,
+    color: colors.text,
+    marginBottom: 8,
   },
   eventPersons: {
     flexDirection: 'row',
@@ -518,18 +507,16 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   personChip: {
-    backgroundColor: '#1A2638',
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 10,
   },
   personChipText: {
     fontSize: 11,
-    color: '#00F3FF',
   },
   morePersons: {
     fontSize: 11,
-    color: '#A0A8B0',
+    color: colors.textMuted,
     alignSelf: 'center',
   },
   eventReference: {
@@ -539,12 +526,12 @@ const styles = StyleSheet.create({
   },
   eventReferenceText: {
     fontSize: 12,
-    color: '#A0A8B0',
+    color: colors.textMuted,
     fontStyle: 'italic',
   },
   clickableReference: {
     textDecorationLine: 'underline',
-    color: '#00F3FF',
+    color: colors.accent,
   },
   emptyState: {
     alignItems: 'center',
@@ -553,7 +540,7 @@ const styles = StyleSheet.create({
   },
   emptyStateText: {
     fontSize: 16,
-    color: '#A0826D',
+    color: colors.textMuted,
     marginTop: 16,
   },
 });
