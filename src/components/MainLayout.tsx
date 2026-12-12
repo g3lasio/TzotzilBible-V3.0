@@ -24,6 +24,8 @@ interface MainLayoutProps {
 type MenuItem = {
   name: string;
   icon: string;
+  /** Icono como imagen (p. ej. la llave dorada de MAYORDOMO) en vez de glifo. */
+  image?: any;
   label: string;
   labelTzotzil?: string;
   action: 'tab' | 'root' | 'nevin';
@@ -33,6 +35,8 @@ type MenuItem = {
 const menuItems: MenuItem[] = [
   { name: 'Home', icon: 'home', label: 'Inicio', action: 'tab', route: 'HomeTab' },
   { name: 'Bible', icon: 'book-open-page-variant', label: 'Leer la Biblia', action: 'tab', route: 'BibleTab' },
+  // MAYORDOMO va tercero, tras «Leer la Biblia», con su llave dorada.
+  { name: 'Mayordomo', icon: 'key', image: require('../../assets/mayordomo-key-menu.png'), label: 'MAYORDOMO', action: 'root', route: 'Mayordomo' },
   { name: 'Search', icon: 'magnify', label: 'Buscar', action: 'tab', route: 'SearchTab' },
   { name: 'Bookmarks', icon: 'bookmark-multiple', label: 'Marcadores e historial', action: 'root', route: 'Bookmarks' },
   { name: 'Nevin', icon: 'creation', label: 'Preguntar a Nevin', action: 'nevin' },
@@ -56,7 +60,7 @@ export default function MainLayout({ children, showBackButton = false, title, on
     } else if (item.action === 'tab') {
       navigation.navigate('MainTabs', { screen: item.route } as any);
     } else {
-      navigation.navigate(item.route as 'Bookmarks' | 'ReadingPlan' | 'Timeline');
+      navigation.navigate(item.route as 'Bookmarks' | 'ReadingPlan' | 'Timeline' | 'Mayordomo');
     }
   };
 
@@ -66,6 +70,7 @@ export default function MainLayout({ children, showBackButton = false, title, on
       'BibleTab': ['BibleList', 'Bible', 'Chapter', 'Verses', 'VerseCommentary', 'BibleTab'],
       'SearchTab': ['Search', 'SearchTab'],
       'Bookmarks': ['Bookmarks'],
+      'Mayordomo': ['Mayordomo'],
       'ReadingPlan': ['ReadingPlan', 'ReadingPlanDay', 'ReadingPlanSettings'],
       'Timeline': ['Timeline', 'TimelineEventDetail'],
       'SettingsTab': ['Settings', 'SettingsTab'],
@@ -143,11 +148,19 @@ export default function MainLayout({ children, showBackButton = false, title, on
                   ]}
                   onPress={() => handleNavigate(item)}
                 >
-                  <MaterialCommunityIcons
-                    name={item.icon as any}
-                    size={24}
-                    color={active ? colors.accent : colors.textMuted}
-                  />
+                  {item.image ? (
+                    <Image
+                      source={item.image}
+                      style={styles.menuItemImage}
+                      resizeMode="cover"
+                    />
+                  ) : (
+                    <MaterialCommunityIcons
+                      name={item.icon as any}
+                      size={24}
+                      color={active ? colors.accent : colors.textMuted}
+                    />
+                  )}
                   <Text style={[
                     styles.menuItemText,
                     { color: active ? colors.accent : colors.text },
@@ -252,6 +265,15 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     marginBottom: 6,
     minHeight: 52,
+  },
+  menuItemImage: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    borderWidth: 1,
+    borderColor: 'rgba(212, 175, 55, 0.7)',
+    marginLeft: -3,
+    marginRight: -3,
   },
   menuItemText: {
     fontSize: 17,

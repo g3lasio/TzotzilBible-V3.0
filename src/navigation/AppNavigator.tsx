@@ -1,12 +1,10 @@
 import React from 'react';
-import { View, StyleSheet, Platform, TouchableOpacity } from 'react-native';
-import { Text } from 'react-native-paper';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { useSafeAreaInsets, SafeAreaView } from 'react-native-safe-area-context';
 
 import HomeScreen from '../screens/HomeScreen';
+import MayordomoScreen from '../screens/MayordomoScreen';
+import AppDockBar from '../components/AppDockBar';
 import BibleScreen from '../screens/BibleScreen';
 import ChapterScreen from '../screens/ChapterScreen';
 import VersesScreen from '../screens/VersesScreen';
@@ -54,74 +52,27 @@ function BibleStackNavigator() {
   );
 }
 
-const TAB_ICONS: Record<string, string> = {
-  HomeTab: 'home',
-  BibleTab: 'book-open-page-variant',
-  NevinTab: 'creation',
-  SearchTab: 'magnify',
-  SettingsTab: 'cog',
-};
-
-function CustomTabBar({ state, descriptors, navigation }: any) {
-  const insets = useSafeAreaInsets();
-  const { colors } = useTheme();
-  const minAndroidPadding = 8;
-  const bottomPadding = Platform.OS === 'android'
-    ? Math.max(insets.bottom + minAndroidPadding, minAndroidPadding)
-    : Math.max(insets.bottom, 20);
-
-  return (
-    <SafeAreaView
-      edges={['bottom']}
-      style={[styles.tabBarContainer, { backgroundColor: colors.surface, paddingBottom: Platform.OS === 'android' ? bottomPadding : 0 }]}
-    >
-      <View style={[styles.tabBarLine, { backgroundColor: colors.border }]} />
-      <View style={[styles.tabBar, Platform.OS !== 'android' && { paddingBottom: bottomPadding }]}>
-        {state.routes.map((route: any, index: number) => {
-          const { options } = descriptors[route.key];
-          const label = options.tabBarLabel ?? options.title ?? route.name;
-          const isFocused = state.index === index;
-          const iconName = TAB_ICONS[route.name] || 'circle';
-
-          const onPress = () => {
-            const event = navigation.emit({
-              type: 'tabPress',
-              target: route.key,
-              canPreventDefault: true,
-            });
-            if (!isFocused && !event.defaultPrevented) {
-              navigation.navigate(route.name);
-            }
-          };
-
-          return (
-            <TouchableOpacity
-              key={route.key}
-              style={styles.tabItem}
-              onPress={onPress}
-              accessibilityRole="button"
-              accessibilityLabel={String(label)}
-            >
-              <MaterialCommunityIcons
-                name={iconName as any}
-                size={26}
-                color={isFocused ? colors.accent : colors.textMuted}
-              />
-              <Text
-                style={[
-                  styles.tabLabel,
-                  { color: isFocused ? colors.accent : colors.textMuted },
-                  isFocused && styles.tabLabelActive,
-                ]}
-              >
-                {label}
-              </Text>
-            </TouchableOpacity>
-          );
-        })}
-      </View>
-    </SafeAreaView>
-  );
+/**
+ * La barra inferior es el dock flotante de la Opción A refinada
+ * (AppDockBar): esquinas doradas, Nevin al centro en medallón elevado
+ * con anillo holográfico. Aquí solo se traduce el estado de las
+ * pestañas a la ruta activa y se respeta el evento tabPress.
+ */
+function CustomTabBar({ state, navigation }: any) {
+  const activeRoute = state.routes[state.index]?.name ?? null;
+  const onNavigate = (routeName: string) => {
+    const route = state.routes.find((r: any) => r.name === routeName);
+    if (!route) return;
+    const event = navigation.emit({
+      type: 'tabPress',
+      target: route.key,
+      canPreventDefault: true,
+    });
+    if (activeRoute !== routeName && !event.defaultPrevented) {
+      navigation.navigate(routeName);
+    }
+  };
+  return <AppDockBar activeRoute={activeRoute} onNavigate={onNavigate} />;
 }
 
 function MainTabNavigator() {
@@ -173,6 +124,8 @@ export default function AppNavigator() {
       }}
     >
       <RootStack.Screen name="MainTabs" component={MainTabNavigator} />
+      {/* MAYORDOMO: sección propia del devocional del empresario. */}
+      <RootStack.Screen name="Mayordomo" component={MayordomoScreen} />
       {/* Marcadores ya no es pestaña: vive como pantalla del stack raíz. */}
       <RootStack.Screen name="Bookmarks" component={BookmarksScreen} />
       <RootStack.Screen name="Moments" component={MomentsScreen} />
@@ -186,33 +139,3 @@ export default function AppNavigator() {
     </RootStack.Navigator>
   );
 }
-
-const styles = StyleSheet.create({
-  tabBarContainer: {
-  },
-  tabBarLine: {
-    height: 1,
-  },
-  tabBar: {
-    flexDirection: 'row',
-    justifyContent: 'space-around',
-    alignItems: 'center',
-    paddingTop: 10,
-  },
-  tabItem: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 12,
-    minHeight: 48,
-    minWidth: 56,
-  },
-  tabLabel: {
-    fontSize: 10,
-    fontWeight: '600',
-    marginTop: 4,
-    letterSpacing: 0.5,
-  },
-  tabLabelActive: {
-    fontWeight: '800',
-  },
-});

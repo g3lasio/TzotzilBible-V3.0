@@ -53,6 +53,8 @@ export type TabParamList = {
 
 export type RootStackParamList = {
   MainTabs: NavigatorScreenParams<TabParamList>;
+  /** MAYORDOMO: el devocional del empresario (fecha opcional YYYY-MM-DD). */
+  Mayordomo: { fecha?: string } | undefined;
   Bookmarks: undefined;
   Moments: undefined;
   About: undefined;
