@@ -87,7 +87,7 @@ export default function MainLayout({ children, showBackButton = false, title, on
             {showBackButton ? (
               <IconButton
                 icon="arrow-left"
-                iconColor={colors.accent}
+                iconColor={colors.system}
                 size={24}
                 onPress={onBackPress || (() => navigation.goBack())}
               />
@@ -105,7 +105,7 @@ export default function MainLayout({ children, showBackButton = false, title, on
           {headerRight ? <View style={styles.headerRight}>{headerRight}</View> : null}
           <IconButton
             icon="menu"
-            iconColor={colors.accent}
+            iconColor={colors.system}
             size={28}
             onPress={() => setMenuVisible(true)}
           />
@@ -173,7 +173,7 @@ export default function MainLayout({ children, showBackButton = false, title, on
             })}
             <View style={styles.menuFooter}>
               <Text style={[styles.menuFooterText, { color: colors.textMuted }]}>
-                by <Text style={{ color: colors.accent, fontWeight: '700' }}>Chyrris Technologies</Text>
+                by <Text style={{ color: colors.system, fontWeight: '700' }}>Chyrris Technologies</Text>
               </Text>
             </View>
           </View>

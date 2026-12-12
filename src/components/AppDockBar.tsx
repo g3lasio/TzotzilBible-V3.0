@@ -7,8 +7,11 @@
  * dibujado como arcos SVG porque RN no trae gradiente cónico) y un
  * reflejo de cristal. En tablet el dock se centra con ancho máximo.
  *
- * Variantes por tema: oscuro = cristal oscuro; claro/sepia = cristal
- * claro con texto oscuro; el medallón y los acentos dorados no cambian.
+ * Variantes por tema (unificación): oscuro = cristal azul MARINO;
+ * claro/sepia = cristal claro con texto oscuro; iconos inactivos en
+ * gris azulado (oscuro) / gris cálido (claro); el activo y NEVIN van en
+ * el verde del tema (colors.accent). El dorado vive solo en las
+ * esquinas del dock y en el anillo holográfico del medallón.
  *
  * Se usa en el TabNavigator y también dentro de la pantalla MAYORDOMO,
  * para que la barra se vea igual en Inicio y en el devocional.
@@ -36,7 +39,6 @@ export const DOCK_TABS: DockTab[] = [
 ];
 
 const GOLD = '#d4af37';
-const GOLD_DEEP = '#8a6d1f';
 
 // Paleta del anillo holográfico, en orden de giro.
 const HOLO = ['#d4af37', '#ffe9a8', '#9ff5d2', '#8fd8ff', '#e6b8ff', '#ffe9a8', '#d4af37'];
@@ -135,13 +137,15 @@ interface Props {
  */
 export default function AppDockBar({ activeRoute, onNavigate }: Props) {
   const insets = useSafeAreaInsets();
-  const { themeName } = useTheme();
+  const { themeName, colors } = useTheme();
   const { width } = useWindowDimensions();
   const dark = themeName === 'oscuro';
 
-  const dockBg = dark ? 'rgba(13, 17, 25, 0.97)' : themeName === 'sepia' ? 'rgba(251, 243, 223, 0.96)' : 'rgba(255, 253, 248, 0.96)';
-  const inactive = dark ? '#8b8776' : themeName === 'sepia' ? '#8a7350' : '#7a6a55';
-  const active = dark ? '#e9cf8a' : GOLD_DEEP;
+  // Cristal azul marino en oscuro (nada de carbón); cristal del tema en claro/sepia.
+  const dockBg = dark ? 'rgba(10, 18, 34, 0.96)' : themeName === 'sepia' ? 'rgba(251, 243, 223, 0.96)' : 'rgba(255, 253, 248, 0.96)';
+  const dockBorder = dark ? 'rgba(0, 243, 255, 0.20)' : colors.border;
+  const inactive = dark ? '#7e8db0' : colors.textMuted;
+  const active = colors.accent;
   const corner = dark ? GOLD : '#b8912f';
   const dockWidth = Math.min(width - 28, 620);
 
@@ -156,7 +160,7 @@ export default function AppDockBar({ activeRoute, onNavigate }: Props) {
           {
             width: dockWidth,
             backgroundColor: dockBg,
-            borderColor: dark ? '#333b4d' : 'rgba(184, 145, 47, 0.45)',
+            borderColor: dockBorder,
             shadowColor: '#000',
           },
         ]}
