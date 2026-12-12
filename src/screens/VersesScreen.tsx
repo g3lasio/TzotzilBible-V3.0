@@ -128,7 +128,14 @@ export default function VersesScreen() {
       if (!silent) setLoading(true);
       const verseData = await BibleService.getVerses(book, chapter);
       setVerses(verseData);
-      setError(null);
+      // Un capítulo real nunca viene vacío: 0 versículos = la carga de
+      // datos falló (p. ej. el paquete web no descargó). Se muestra el
+      // estado de error con salida (Reintentar), nunca una pantalla vacía.
+      if (verseData.length === 0) {
+        setError('No se pudieron cargar los versículos. Revisa tu conexión e inténtalo de nuevo.');
+      } else {
+        setError(null);
+      }
 
       // Historial + «continuar leyendo» (Fase 1)
       if (verseData.length > 0) {
@@ -639,6 +646,9 @@ export default function VersesScreen() {
         <View style={styles.centered}>
           <MaterialCommunityIcons name="alert-circle" size={60} color={colors.danger} />
           <Text style={styles.errorText}>{error}</Text>
+          <TouchableOpacity style={styles.retryButton} onPress={() => loadVerses()}>
+            <Text style={styles.retryButtonText}>Reintentar</Text>
+          </TouchableOpacity>
         </View>
       </MainLayout>
     );
@@ -1425,6 +1435,19 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     textAlign: 'center',
     marginTop: 16,
     fontSize: 16,
+    paddingHorizontal: 32,
+  },
+  retryButton: {
+    marginTop: 20,
+    paddingHorizontal: 28,
+    paddingVertical: 12,
+    borderRadius: 24,
+    backgroundColor: colors.accentFill,
+  },
+  retryButtonText: {
+    color: colors.accentOnFill,
+    fontSize: 15,
+    fontWeight: '700',
   },
   dropdownContainer: {
     width: '85%',

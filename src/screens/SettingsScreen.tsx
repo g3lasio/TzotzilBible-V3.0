@@ -37,7 +37,6 @@ export default function SettingsScreen() {
     community: colors.system,
     danger: colors.danger,
   };
-  const [fontSize, setFontSize] = useState('medium');
   const [nevinStyle, setNevinStyle] = useState<'devocional' | 'academico' | 'conversacional'>('devocional');
   const [dailyVerseEnabled, setDailyVerseEnabled] = useState(false);
   const [readingReminderEnabled, setReadingReminderEnabled] = useState(false);
@@ -61,7 +60,6 @@ export default function SettingsScreen() {
       const raw = await AsyncStorage.getItem('userSettings');
       if (raw) {
         const s = JSON.parse(raw);
-        if (s.fontSize) setFontSize(s.fontSize);
         if (s.nevinStyle) setNevinStyle(s.nevinStyle);
         if (s.dailyVerseEnabled !== undefined) setDailyVerseEnabled(s.dailyVerseEnabled);
         if (s.readingReminderEnabled !== undefined) setReadingReminderEnabled(s.readingReminderEnabled);
@@ -83,8 +81,6 @@ export default function SettingsScreen() {
       await AsyncStorage.setItem('userSettings', JSON.stringify({ ...current, [key]: value }));
     } catch (e) { console.error('Error saving setting:', e); }
   };
-
-  const handleFontSize = (size: string) => { setFontSize(size); saveSetting('fontSize', size); };
 
   const handleNevinStyle = (style: 'devocional' | 'academico' | 'conversacional') => {
     setNevinStyle(style); saveSetting('nevinStyle', style);
@@ -174,29 +170,6 @@ export default function SettingsScreen() {
     </TouchableOpacity>
   );
 
-  const FontSizeSelector = () => (
-    <View style={styles.settingCard}>
-      <View style={styles.settingGradient}>
-        <View style={styles.settingRow}>
-          <View style={[styles.iconBadge, { backgroundColor: `${COLORS.reading}18` }]}>
-            <MaterialCommunityIcons name="format-size" size={20} color={COLORS.reading} />
-          </View>
-          <View style={styles.settingInfo}>
-            <Text style={styles.settingTitle}>Tamaño de Fuente</Text>
-            <Text style={styles.settingDesc}>Texto de versículos</Text>
-          </View>
-          <View style={styles.fontSizeControl}>
-            {(['small', 'medium', 'large'] as const).map((size, i) => (
-              <TouchableOpacity key={size} style={[styles.fontButton, fontSize === size && styles.fontButtonActive]} onPress={() => handleFontSize(size)}>
-                <Text style={[styles.fontButtonText, { fontSize: 11 + i * 3 }, fontSize === size && styles.fontButtonTextActive]}>A</Text>
-              </TouchableOpacity>
-            ))}
-          </View>
-        </View>
-      </View>
-    </View>
-  );
-
   const NevinStyleSelector = () => {
     const options: { key: 'devocional' | 'academico' | 'conversacional'; label: string }[] = [
       { key: 'devocional', label: 'Devocional' },
@@ -273,21 +246,23 @@ export default function SettingsScreen() {
                   <Text style={styles.settingTitle}>Tamaño de letra</Text>
                   <Text style={styles.settingDesc}>Para leer los versículos</Text>
                 </View>
-                <View style={styles.fontSizeControl}>
-                  {(['S', 'M', 'L', 'XL', 'XXL', 'XXXL'] as FontSizeName[]).map((size, i) => (
-                    <TouchableOpacity
-                      key={size}
-                      style={[styles.fontButton, theme.fontSizeName === size && styles.fontButtonActive]}
-                      onPress={() => theme.setFontSizeName(size)}
-                    >
-                      <Text style={[styles.fontButtonText, { fontSize: 9 + i * 2.5 }, theme.fontSizeName === size && styles.fontButtonTextActive]}>A</Text>
-                    </TouchableOpacity>
-                  ))}
-                </View>
+              </View>
+              {/* Los 6 botones van DEBAJO de la fila título/desc (mismo
+                  patrón que el selector de Tema): dentro de la fila
+                  compartían el ancho y el título se quebraba. */}
+              <View style={styles.fontSizeControlRow}>
+                {(['S', 'M', 'L', 'XL', 'XXL', 'XXXL'] as FontSizeName[]).map((size, i) => (
+                  <TouchableOpacity
+                    key={size}
+                    style={[styles.fontButton, theme.fontSizeName === size && styles.fontButtonActive]}
+                    onPress={() => theme.setFontSizeName(size)}
+                  >
+                    <Text style={[styles.fontButtonText, { fontSize: 9 + i * 2.5 }, theme.fontSizeName === size && styles.fontButtonTextActive]}>A</Text>
+                  </TouchableOpacity>
+                ))}
               </View>
             </View>
           </View>
-          <FontSizeSelector />
         </View>
 
         <View style={styles.section}>
@@ -356,7 +331,7 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
   settingInfo: { flex: 1 },
   settingTitle: { fontSize: 15, fontWeight: '600', color: colors.text },
   settingDesc: { fontSize: 12, color: colors.textMuted, marginTop: 2, lineHeight: 16 },
-  fontSizeControl: { flexDirection: 'row', gap: 6, marginLeft: 8 },
+  fontSizeControlRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 12 },
   fontButton: { width: 34, height: 34, borderRadius: 8, backgroundColor: colors.systemSoft, justifyContent: 'center', alignItems: 'center', borderWidth: 1, borderColor: colors.border },
   fontButtonActive: { backgroundColor: colors.systemSoft, borderColor: colors.system },
   fontButtonText: { color: colors.textMuted, fontWeight: '700' },

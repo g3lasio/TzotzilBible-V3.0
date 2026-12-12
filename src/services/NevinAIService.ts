@@ -1,7 +1,9 @@
 import { AIResponse, ChatMessage } from '../types/nevin';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
-import { NEVIN_SYSTEM_PROMPT, VERSE_COMMENTARY_PROMPT } from '../constants/nevinTheology';
+// El prompt real de Nevin vive en el backend (server.js). Aquí NO se
+// importa ningún prompt local: el antiguo constants/nevinTheology.ts
+// era código muerto (importado y jamás enviado) y se eliminó.
 import { getBackendUrl } from '../config';
 
 export interface VerseCommentaryRequest {

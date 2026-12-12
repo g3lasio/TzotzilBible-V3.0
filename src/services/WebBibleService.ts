@@ -49,14 +49,22 @@ async function loadVerses(): Promise<void> {
       if (!response.ok) {
         throw new Error(`HTTP ${response.status} al descargar los datos web`);
       }
-      allVerses = await response.json();
+      const parsed = await response.json();
+      if (!Array.isArray(parsed)) {
+        throw new Error('Los datos web no tienen el formato esperado (no es una lista)');
+      }
+      allVerses = parsed;
       console.log(`[WebBible] Loaded ${allVerses?.length || 0} base verses`);
       
       // Initialize VersionManager for on-demand versions
       await ensureVersionManagerReady();
     } catch (error) {
       console.error('[WebBible] Error loading verses JSON:', error);
-      allVerses = [];
+      // NO cachear el fallo: si allVerses quedara en [], toda la sesión
+      // quedaría sin Biblia y ningún reintento podría recuperarla. Se
+      // deja en null para que la próxima llamada vuelva a descargar.
+      allVerses = null;
+      loadPromise = null;
     } finally {
       isLoading = false;
     }
