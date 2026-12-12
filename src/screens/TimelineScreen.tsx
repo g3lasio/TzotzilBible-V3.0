@@ -25,18 +25,18 @@ interface TimelineScreenProps {
  */
 const ERA_COLORS = [
   '#1e7a46', '#7d5ba6', '#4a7c59', '#4a6fa5', '#c0564a',
-  '#b8860b', '#16a085', '#8e44ad', '#c0392b', '#2e6f8e',
+  '#b03a6b', '#16a085', '#8e44ad', '#c0392b', '#2e6f8e',
 ];
 
 const CATEGORY_COLORS: { [key: string]: string } = {
-  covenant: '#b8860b',
+  covenant: '#b03a6b',
   miracle: '#2e6f8e',
   conflict: '#c0392b',
   birth: '#4a7c59',
   prophecy: '#7d5ba6',
-  death: '#7a6a55',
+  death: '#5d6d7e',
   revelation: '#c0564a',
-  default: '#8a7350',
+  default: '#607d8b',
 };
 
 const TimelineScreen: React.FC<TimelineScreenProps> = ({ navigation }) => {

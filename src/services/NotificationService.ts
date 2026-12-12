@@ -38,7 +38,7 @@ class NotificationService {
           name: 'Plan de Lectura',
           importance: Notifications.AndroidImportance.HIGH,
           vibrationPattern: [0, 250, 250, 250],
-          lightColor: '#9A6A1F',
+          lightColor: '#00f3ff',
         });
       }
 
@@ -83,7 +83,7 @@ class NotificationService {
           name: 'Plan de Lectura',
           importance: Notifications.AndroidImportance.HIGH,
           vibrationPattern: [0, 250, 250, 250],
-          lightColor: '#9A6A1F',
+          lightColor: '#00f3ff',
         });
       }
 
@@ -157,7 +157,7 @@ class NotificationService {
           name: 'MAYORDOMO · Devocional del día',
           importance: Notifications.AndroidImportance.HIGH,
           vibrationPattern: [0, 250, 250, 250],
-          lightColor: '#9A6A1F',
+          lightColor: '#00f3ff',
         });
       }
 

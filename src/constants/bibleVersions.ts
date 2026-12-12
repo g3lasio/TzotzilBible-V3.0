@@ -131,7 +131,7 @@ export const SECONDARY_VERSIONS: BibleVersion[] = [
     name: 'Traducción Lenguaje Actual Interconfesional',
     shortName: 'TLAI',
     language: 'es',
-    color: '#b8860b',
+    color: '#b03a6b',
     textField: 'text_spanish_tlai',
     isAvailable: true,
     coverage: 99.99,

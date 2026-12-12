@@ -1,10 +1,11 @@
 /**
- * EgwCitationCard — Nebula Dark Style
+ * EgwCitationCard — estilo del sistema (unificación de tema)
  *
  * Renders EGW citations found in Nevin AI responses as a subtle
- * bordered inline block. The card uses a near-transparent background
- * with a golden left-border accent and the feather icon — it complements
- * the chat flow without competing visually.
+ * bordered inline block. The card uses the theme's system accent
+ * (cyan family) for its left bar, feather icon and header — the gold
+ * family belongs only to MAYORDOMO — and the theme's text color for
+ * the quote, so it reads correctly in dark, light and sepia.
  *
  * Policy: The name "Elena G. de White" is NEVER displayed.
  *         Only the book abbreviation reference is shown (e.g. "CT p. 354").
@@ -15,9 +16,10 @@
  *   > — (BookAbbrev p. XXX)
  */
 
-import React from 'react';
+import React, { useMemo } from 'react';
 import { View, Text, StyleSheet, Platform } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { useTheme, ThemeColors } from '../theme/ThemeContext';
 
 interface EgwCitationCardProps {
   quote: string;
@@ -25,9 +27,11 @@ interface EgwCitationCardProps {
 }
 
 export function EgwCitationCard({ quote, reference }: EgwCitationCardProps) {
+  const { colors } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   return (
     <View style={styles.card}>
-      {/* Golden left accent bar */}
+      {/* System-accent left bar */}
       <View style={styles.leftBar} />
 
       <View style={styles.inner}>
@@ -36,7 +40,7 @@ export function EgwCitationCard({ quote, reference }: EgwCitationCardProps) {
           <MaterialCommunityIcons
             name="feather"
             size={11}
-            color="rgba(255, 209, 102, 0.65)"
+            color={colors.system}
             style={styles.featherIcon}
           />
           <Text style={styles.headerText}>
@@ -138,21 +142,20 @@ export function parseMessageSegments(raw: string): MessageSegment[] {
   return segments;
 }
 
-const styles = StyleSheet.create({
-  // Outer container — very subtle, near-transparent background
+const createStyles = (colors: ThemeColors) => StyleSheet.create({
+  // Outer container — subtle system-tinted background
   card: {
     flexDirection: 'row',
     marginVertical: 10,
     marginHorizontal: 0,
     borderRadius: 8,
     overflow: 'hidden',
-    // Barely-there background: just enough to distinguish from plain text
-    backgroundColor: 'rgba(255, 209, 102, 0.04)',
+    backgroundColor: colors.systemSoft,
     borderWidth: 1,
-    borderColor: 'rgba(255, 209, 102, 0.12)',
+    borderColor: colors.border,
     ...Platform.select({
       ios: {
-        shadowColor: '#FFD166',
+        shadowColor: colors.system,
         shadowOffset: { width: 0, height: 0 },
         shadowOpacity: 0.08,
         shadowRadius: 6,
@@ -161,26 +164,26 @@ const styles = StyleSheet.create({
         elevation: 1,
       },
       web: {
-        boxShadow: '0 0 8px rgba(255, 209, 102, 0.06)',
+        boxShadow: '0 0 8px rgba(0, 0, 0, 0.06)',
       } as any,
     }),
   },
 
-  // Thin golden left accent bar
+  // Thin system-accent left bar
   leftBar: {
     width: 2,
-    backgroundColor: 'rgba(255, 209, 102, 0.55)',
+    backgroundColor: colors.system,
     borderTopLeftRadius: 8,
     borderBottomLeftRadius: 8,
     ...Platform.select({
       ios: {
-        shadowColor: '#FFD166',
+        shadowColor: colors.system,
         shadowOffset: { width: 0, height: 0 },
         shadowOpacity: 0.5,
         shadowRadius: 4,
       },
       web: {
-        boxShadow: '0 0 6px rgba(255,209,102,0.4)',
+        boxShadow: '0 0 6px rgba(0, 0, 0, 0.25)',
       } as any,
     }),
   },
@@ -204,16 +207,16 @@ const styles = StyleSheet.create({
   headerText: {
     fontSize: 10,
     fontWeight: '600',
-    color: 'rgba(255, 209, 102, 0.6)',
+    color: colors.system,
     letterSpacing: 0.8,
     textTransform: 'uppercase',
   },
 
-  // Quote text — serif italic, warm cream tone
+  // Quote text — serif italic in the theme's text color
   quoteText: {
     fontSize: 13,
     fontStyle: 'italic',
-    color: 'rgba(240, 224, 176, 0.85)',
+    color: colors.text,
     lineHeight: 20,
     fontFamily: Platform.OS === 'ios' ? 'Georgia' : 'serif',
   },
