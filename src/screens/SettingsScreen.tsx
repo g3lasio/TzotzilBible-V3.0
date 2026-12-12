@@ -14,7 +14,10 @@ import MainLayout from '../components/MainLayout';
 import { FONTS, APP_VERSION } from '../config';
 import { useTheme, ThemeName, FontSizeName, ThemeColors } from '../theme/ThemeContext';
 import type { RootStackParamList } from '../types/navigation';
-const FEEDBACK_EMAIL = 'feedback@tzotzilbible.app';
+// El dominio tzotzilbible.app no se pudo verificar; se usa el correo de
+// soporte real de la app (el mismo de Contacto y Soporte) y el dominio
+// real del backend, bible.chyrris.com.
+const FEEDBACK_EMAIL = 'gelasio@chyrris.com';
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
 
 // Los colores de sección salen del tema activo: el acento validado de la
@@ -37,7 +40,19 @@ export default function SettingsScreen() {
   const [dailyVerseEnabled, setDailyVerseEnabled] = useState(false);
   const [readingReminderEnabled, setReadingReminderEnabled] = useState(false);
 
-  useEffect(() => { loadSettings(); checkNotificationStatus(); }, []);
+  useEffect(() => {
+    loadSettings();
+    checkNotificationStatus();
+    // Renueva la ventana de 14 días del versículo del día si está activo
+    (async () => {
+      try {
+        const raw = await AsyncStorage.getItem('userSettings');
+        if (raw && JSON.parse(raw).dailyVerseEnabled) {
+          await NotificationService.scheduleDailyVerse(7, 0);
+        }
+      } catch (e) {}
+    })();
+  }, []);
 
   const loadSettings = async () => {
     try {
@@ -78,9 +93,10 @@ export default function SettingsScreen() {
       try {
         const granted = await NotificationService.requestPermissions();
         if (!granted) { Alert.alert('Permisos requeridos', 'Activa las notificaciones en los ajustes del sistema.'); return; }
-        await NotificationService.scheduleDailyReminder(7, 0);
+        // Programa notificaciones que SÍ contienen el versículo de cada día
+        await NotificationService.scheduleDailyVerse(7, 0);
       } catch (e) {}
-    } else { try { await NotificationService.cancelDailyReminder(); } catch (e) {} }
+    } else { try { await NotificationService.cancelDailyVerse(); } catch (e) {} }
     setDailyVerseEnabled(value); saveSetting('dailyVerseEnabled', value);
   };
 
@@ -89,8 +105,21 @@ export default function SettingsScreen() {
       try {
         const granted = await NotificationService.requestPermissions();
         if (!granted) { Alert.alert('Permisos requeridos', 'Activa las notificaciones en los ajustes del sistema.'); return; }
+        // Programa de verdad el recordatorio del plan, a la hora del plan
+        // (o 8:00 si aún no hay plan activo).
+        let hour = 8, minute = 0;
+        try {
+          const ReadingPlanService = (await import('../services/ReadingPlanService')).default;
+          await ReadingPlanService.loadPlans();
+          const plan = await ReadingPlanService.getUserPlan();
+          if (plan?.reminderTime) {
+            const [h, m] = plan.reminderTime.split(':');
+            hour = parseInt(h, 10); minute = parseInt(m, 10);
+          }
+        } catch (e) {}
+        await NotificationService.scheduleDailyReminder(hour, minute);
       } catch (e) {}
-    }
+    } else { try { await NotificationService.cancelDailyReminder(); } catch (e) {} }
     setReadingReminderEnabled(value); saveSetting('readingReminderEnabled', value);
   };
 
@@ -108,7 +137,7 @@ export default function SettingsScreen() {
   };
 
   const handleShareApp = async () => {
-    try { await Share.share({ message: '¡Descarga Tzotzil Bible! Una Biblia bilingüe en Tzotzil y Español con asistente AI. https://tzotzilbible.app', title: 'Tzotzil Bible' }); }
+    try { await Share.share({ message: '¡Descarga Tzotzil Bible! Una Biblia bilingüe en Tzotzil y Español con asistente AI. https://bible.chyrris.com', title: 'Tzotzil Bible' }); }
     catch (e) { console.error('Error sharing:', e); }
   };
 
@@ -256,7 +285,7 @@ export default function SettingsScreen() {
 
         <View style={styles.section}>
           <Text style={[styles.sectionTitle, { color: COLORS.notifications, textShadowColor: COLORS.notifications }]}>NOTIFICACIONES</Text>
-          <SettingRow icon="weather-sunset-up" iconColor={COLORS.notifications} title="Versículo del Día" desc="Recibe inspiración cada mañana a las 7:00 AM"
+          <SettingRow icon="weather-sunset-up" iconColor={COLORS.notifications} title="Versículo del Día" desc="Cada mañana a las 7:00 AM, con el versículo de ese día"
             right={<Switch value={dailyVerseEnabled} onValueChange={handleDailyVerseToggle} trackColor={{ false: colors.surfaceAlt, true: colors.accentSoft }} thumbColor={dailyVerseEnabled ? COLORS.notifications : colors.textMuted} />} />
           <SettingRow icon="book-clock-outline" iconColor={COLORS.notifications} title="Recordatorio del Plan" desc="Aviso diario para continuar tu plan de lectura"
             right={<Switch value={readingReminderEnabled} onValueChange={handleReadingReminderToggle} trackColor={{ false: colors.surfaceAlt, true: colors.accentSoft }} thumbColor={readingReminderEnabled ? COLORS.notifications : colors.textMuted} />} />

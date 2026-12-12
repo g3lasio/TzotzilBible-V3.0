@@ -468,7 +468,8 @@ class ReadingPlanService {
         parseInt(minutes, 10)
       );
     } else {
-      await NotificationService.cancelAllReminders();
+      // Solo el recordatorio del plan: no borrar el versículo del día
+      await NotificationService.cancelDailyReminder();
     }
   }
 
