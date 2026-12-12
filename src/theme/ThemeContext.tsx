@@ -5,7 +5,7 @@
  * - `system` (familia cian) = acento de sistema: iconos de appbar,
  *   títulos de sección, enlaces, bordes y controles informativos.
  * - `accent` (familia verde) = Nevin, estados activos y acciones
- *   primarias («Escuchar hoy», progreso, selección viva).
+ *   primarias (progreso, selección viva, botones principales).
  * - El dorado NO es token del tema: vive solo dentro de MAYORDOMO.
  *
  * Oscuro es la paleta oficial de la app: azul marino profundo con cian

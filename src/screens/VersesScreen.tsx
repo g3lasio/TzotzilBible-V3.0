@@ -21,7 +21,6 @@ import BibleWheelPicker from '../components/BibleWheelPicker';
 import { TZOTZIL_VERSION, SECONDARY_VERSIONS, BibleVersion, getVersionById } from '../constants/bibleVersions';
 import { useTheme, READING_FONT_FAMILY, ThemeColors, FontSizeName } from '../theme/ThemeContext';
 import { userDataService } from '../services/UserDataService';
-import { audioService, ChapterAudioState } from '../services/AudioService';
 import { versionManager } from '../services/VersionManager';
 
 const DEFAULT_SECONDARY_VERSION = 'rv1960';
@@ -120,16 +119,9 @@ export default function VersesScreen() {
   const [chaptersRead, setChaptersRead] = useState(0);
   const [canComplete, setCanComplete] = useState(false);
   const [wheelPickerVisible, setWheelPickerVisible] = useState(false);
-  const [audioState, setAudioState] = useState<ChapterAudioState>(audioService.getState());
 
   // Pantalla despierta mientras se lee un capítulo (se libera al salir).
   useKeepAwake();
-
-  useEffect(() => audioService.subscribe(setAudioState), []);
-  // Al salir del capítulo o cambiar de capítulo, el audio se detiene.
-  useEffect(() => {
-    return () => { audioService.stop(); };
-  }, [book, chapter]);
 
   const loadVerses = async (silent = false) => {
     try {
@@ -350,34 +342,6 @@ export default function VersesScreen() {
     });
   };
 
-  /** Escucha un solo versículo en voz alta (acción «Escuchar»). */
-  const listenVerse = (verse: BibleVerse) => {
-    setMenuVisible(false);
-    setSelectedVerse(null);
-    const text = displayMode === 'secondary'
-      ? (verse[currentSecondaryVersion.textField] || '')
-      : (verse.text_tzotzil || '');
-    if (text.trim()) {
-      audioService.playChapter(book, chapter, [text]);
-    }
-  };
-
-  /** Lee el capítulo completo en la vista actual (tzotzil por defecto). */
-  const listenChapter = () => {
-    if (audioState.status === 'playing' && audioState.bookName === book && audioState.chapter === chapter) {
-      audioService.pause();
-      return;
-    }
-    if (audioState.status === 'paused' && audioState.bookName === book && audioState.chapter === chapter) {
-      audioService.resume();
-      return;
-    }
-    const texts = verses.map((v) => displayMode === 'secondary'
-      ? (v[currentSecondaryVersion.textField] || '')
-      : (v.text_tzotzil || ''));
-    audioService.playChapter(book, chapter, texts);
-  };
-
   const handleDisplayModeChange = (mode: DisplayMode) => {
     setDisplayMode(mode);
     savePreferences(selectedSecondaryVersion, mode);
@@ -538,10 +502,6 @@ export default function VersesScreen() {
       if (result.state !== 'ok') omittedState = result.state;
     }
 
-    const isPlayingThis = audioState.status !== 'idle'
-      && audioState.bookName === book && audioState.chapter === chapter
-      && audioState.verseIndex === index;
-
     return (
       <TouchableOpacity
         key={verse.id || `${verse.chapter}-${verse.verse}`}
@@ -550,7 +510,6 @@ export default function VersesScreen() {
           { backgroundColor: colors.surface, borderColor: colors.border },
           highlights[verseKey(verse)] && { backgroundColor: highlights[verseKey(verse)] },
           initialVerse === verse.verse && { borderColor: colors.accent, borderWidth: 2 },
-          isPlayingThis && { borderColor: colors.accent, borderWidth: 2, backgroundColor: colors.accentSoft },
         ]}
         onPress={() => openVerseMenu(verse)}
         onLongPress={() => handleShare(verse, currentSecondaryVersion)}
@@ -598,10 +557,6 @@ export default function VersesScreen() {
   const renderVerseParallel = (verse: BibleVerse, index = -1) => {
     const secondaryVersion = currentSecondaryVersion;
     const result = getVerseText(verse, secondaryVersion);
-    const isPlayingThis = audioState.status !== 'idle'
-      && audioState.bookName === book && audioState.chapter === chapter
-      && audioState.verseIndex === index;
-
     return (
       <TouchableOpacity
         key={verse.id || `${verse.chapter}-${verse.verse}`}
@@ -610,7 +565,6 @@ export default function VersesScreen() {
           { backgroundColor: colors.surface, borderColor: colors.border },
           highlights[verseKey(verse)] && { backgroundColor: highlights[verseKey(verse)] },
           initialVerse === verse.verse && { borderColor: colors.accent, borderWidth: 2 },
-          isPlayingThis && { borderColor: colors.accent, borderWidth: 2, backgroundColor: colors.accentSoft },
         ]}
         onPress={() => openVerseMenu(verse)}
         onLongPress={() => handleShare(verse, currentSecondaryVersion)}
@@ -745,35 +699,6 @@ export default function VersesScreen() {
             </View>
           )}
 
-          {/* Escuchar el capítulo (Fase 2): botón grande, reproductor simple */}
-          {!focusMode && (
-          <View style={styles.listenBar}>
-            <TouchableOpacity
-              style={[styles.listenChapterButton, { backgroundColor: colors.accentFill }]}
-              onPress={listenChapter}
-              activeOpacity={0.85}
-            >
-              <MaterialCommunityIcons
-                name={audioState.status === 'playing' && audioState.bookName === book && audioState.chapter === chapter ? 'pause' : 'play'}
-                size={26}
-                color={colors.accentOnFill}
-              />
-              <Text style={[styles.listenChapterText, { color: colors.accentOnFill }]}>
-                {audioState.status !== 'idle' && audioState.bookName === book && audioState.chapter === chapter
-                  ? `Escuchando · ${audioState.verseIndex + 1} de ${audioState.totalVerses}`
-                  : 'Escuchar capítulo'}
-              </Text>
-            </TouchableOpacity>
-            {audioState.status !== 'idle' && audioState.bookName === book && audioState.chapter === chapter && (
-              <TouchableOpacity
-                style={[styles.stopChapterButton, { borderColor: colors.accent }]}
-                onPress={() => audioService.stop()}
-              >
-                <MaterialCommunityIcons name="stop" size={22} color={colors.accent} />
-              </TouchableOpacity>
-            )}
-          </View>
-          )}
         </View>
 
         <ScrollView
@@ -905,15 +830,7 @@ export default function VersesScreen() {
                   </Text>
                 )}
 
-                {/* Acciones del versículo (Fase 2): Escuchar · Marcar · Compartir · Comparar */}
-                <TouchableOpacity
-                  style={styles.menuItem}
-                  onPress={() => selectedVerse && listenVerse(selectedVerse)}
-                >
-                  <MaterialCommunityIcons name="volume-high" size={20} color={colors.system} />
-                  <Text style={styles.menuItemText}>Escuchar</Text>
-                </TouchableOpacity>
-
+                {/* Acciones del versículo: Marcar · Compartir · Copiar · Comparar */}
                 <TouchableOpacity
                   style={styles.menuItem}
                   onPress={() => selectedVerse && toggleFavorite(selectedVerse)}
@@ -1260,35 +1177,6 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
   omittedTextSmall: {
     fontSize: 11,
     lineHeight: 15,
-  },
-  listenBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    marginTop: 10,
-    width: '100%',
-  },
-  listenChapterButton: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: 14,
-    paddingVertical: 12,
-    minHeight: 52,
-    gap: 8,
-  },
-  listenChapterText: {
-    fontSize: 16,
-    fontWeight: '700',
-  },
-  stopChapterButton: {
-    width: 52,
-    height: 52,
-    borderRadius: 14,
-    borderWidth: 1.5,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   parallelDivider: {
     width: 1,

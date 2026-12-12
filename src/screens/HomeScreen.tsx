@@ -7,9 +7,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { BibleService } from '../services/BibleService';
 import DevocionalService, { DevocionalCard } from '../services/DevocionalService';
 import { MayordomoCardCompact } from '../components/MayordomoCard';
-import { databaseService } from '../services/DatabaseService';
 import { userDataService, LastPosition } from '../services/UserDataService';
-import { audioService, ChapterAudioState } from '../services/AudioService';
 import { parseReference } from '../utils/reference';
 import { useTheme, READING_FONT_FAMILY } from '../theme/ThemeContext';
 import MainLayout from '../components/MainLayout';
@@ -27,7 +25,8 @@ interface PlanSummary {
 /**
  * Inicio — Propuesta B «Sigue donde ibas»:
  * 1) Continuar leyendo (protagonista) · 2) Año Bíblico (día, % y racha) ·
- * 3) Versículo del día compacto · 4) Escuchar hoy · 5) Mi progreso y accesos.
+ * 3) MAYORDOMO (o el versículo del día de siempre) · 4) Mi progreso y accesos.
+ * (Sin audio en esta compilación: el audio llega en una compilación futura.)
  */
 export default function HomeScreen() {
   const navigation = useNavigation<NavigationProp>();
@@ -40,9 +39,6 @@ export default function HomeScreen() {
   const [bookmarksCount, setBookmarksCount] = useState(0);
   const [plan, setPlan] = useState<PlanSummary | null>(null);
   const [mayordomo, setMayordomo] = useState<DevocionalCard | null>(null);
-  const [audioState, setAudioState] = useState<ChapterAudioState>(audioService.getState());
-
-  useEffect(() => audioService.subscribe(setAudioState), []);
 
   // MAYORDOMO: la tarjeta del día (backend o caché del mes). Si no hay
   // tarjeta disponible, el Inicio cae al versículo del día de siempre.
@@ -100,34 +96,6 @@ export default function HomeScreen() {
   useEffect(() => { loadDailyPromise(); }, [loadDailyPromise]);
   useFocusEffect(useCallback(() => { loadProgress(); }, [loadProgress]));
 
-  /** «Escuchar hoy»: lee en voz alta el capítulo del versículo del día (tzotzil). */
-  const handleListenToday = async () => {
-    if (audioState.status === 'playing') {
-      audioService.pause();
-      return;
-    }
-    if (audioState.status === 'paused') {
-      audioService.resume();
-      return;
-    }
-    try {
-      const books = await BibleService.getBooks();
-      const ref = parseReference(promiseReference, books);
-      if (ref) {
-        const verses = await databaseService.getVerses(ref.book.name, ref.chapter);
-        const texts = verses.map((v) => v.text_tzotzil || '');
-        if (texts.some((t) => t.trim())) {
-          await audioService.playChapter(ref.book.name, ref.chapter, texts, Math.max(0, (ref.verse ?? 1) - 1));
-          return;
-        }
-      }
-      // Respaldo: lee solo la promesa del día.
-      await audioService.playChapter('Promesa del día', 0, [dailyPromise]);
-    } catch (error) {
-      console.error('Error en Escuchar hoy:', error);
-    }
-  };
-
   const handleShare = async () => {
     try {
       await Share.share({
@@ -150,8 +118,6 @@ export default function HomeScreen() {
     const ref = parseReference(promiseReference, books);
     if (ref) goToVerse(ref.book.name, ref.chapter, ref.verse ?? undefined);
   };
-
-  const isListeningThis = audioState.status !== 'idle';
 
   return (
     <MainLayout>
@@ -270,40 +236,7 @@ export default function HomeScreen() {
           </View>
         )}
 
-        {/* 4 · ESCUCHAR HOY */}
-        <TouchableOpacity
-          style={[styles.listenButton, { backgroundColor: colors.accentFill }]}
-          onPress={handleListenToday}
-          activeOpacity={0.85}
-          accessibilityLabel="Escuchar hoy"
-        >
-          <MaterialCommunityIcons
-            name={audioState.status === 'playing' ? 'pause' : 'play'}
-            size={40}
-            color={colors.accentOnFill}
-          />
-          <View style={styles.listenTexts}>
-            <Text style={[styles.listenTitle, { color: colors.accentOnFill }]}>
-              {audioState.status === 'playing' ? 'Pausar' : audioState.status === 'paused' ? 'Seguir escuchando' : 'Escuchar hoy'}
-            </Text>
-            <Text style={[styles.listenSubtitle, { color: colors.accentOnFill }]}>
-              {isListeningThis
-                ? `${audioState.bookName} ${audioState.chapter} · versículo ${audioState.verseIndex + 1} de ${audioState.totalVerses}`
-                : `El capítulo de hoy en tzotzil · ${promiseReference}`}
-            </Text>
-          </View>
-          {isListeningThis && (
-            <TouchableOpacity
-              onPress={() => audioService.stop()}
-              style={styles.stopButton}
-              accessibilityLabel="Detener"
-            >
-              <MaterialCommunityIcons name="stop" size={28} color={colors.accentOnFill} />
-            </TouchableOpacity>
-          )}
-        </TouchableOpacity>
-
-        {/* 5 · MI PROGRESO */}
+        {/* 4 · MI PROGRESO */}
         <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
           <View style={styles.cardHeader}>
             <MaterialCommunityIcons name="chart-line" size={20} color={colors.system} />
@@ -392,19 +325,6 @@ const styles = StyleSheet.create({
   heroTitle: { fontSize: 20, fontWeight: '800' },
   heroSubtitle: { fontSize: 14, marginTop: 3 },
   rowTexts: { flex: 1, marginLeft: 14 },
-  listenButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderRadius: 20,
-    paddingVertical: 20,
-    paddingHorizontal: 20,
-    marginBottom: 16,
-    minHeight: 84,
-  },
-  listenTexts: { flex: 1, marginLeft: 14 },
-  listenTitle: { fontSize: 22, fontWeight: '800' },
-  listenSubtitle: { fontSize: 13, marginTop: 2, opacity: 0.9 },
-  stopButton: { padding: 10 },
   card: {
     borderRadius: 18,
     borderWidth: 1,
