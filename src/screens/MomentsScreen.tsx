@@ -94,7 +94,7 @@ export default function MomentsScreen() {
     return (
       <MainLayout title="Momentos">
         <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color={colors.accent} />
+          <ActivityIndicator size="large" color={colors.system} />
         </View>
       </MainLayout>
     );
@@ -110,8 +110,8 @@ export default function MomentsScreen() {
           <RefreshControl
             refreshing={refreshing}
             onRefresh={onRefresh}
-            tintColor={colors.accent}
-            colors={[colors.accent]}
+            tintColor={colors.system}
+            colors={[colors.system]}
           />
         }
       >
@@ -237,7 +237,7 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
   newMomentText: {
     fontSize: 16,
     fontWeight: '600',
-    color: colors.accent,
+    color: colors.system,
   },
   emptyState: {
     alignItems: 'center',
@@ -312,7 +312,7 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
   },
   themeText: {
     fontSize: 11,
-    color: colors.accent,
+    color: colors.system,
     textTransform: 'lowercase',
   },
   momentFooter: {

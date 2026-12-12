@@ -181,7 +181,7 @@ export default function HomeScreen() {
                 : 'Abre la Biblia donde quieras comenzar'}
             </Text>
           </View>
-          <MaterialCommunityIcons name="chevron-right" size={28} color={colors.accent} />
+          <MaterialCommunityIcons name="chevron-right" size={28} color={colors.system} />
         </TouchableOpacity>
 
         {/* 2 · AÑO BÍBLICO — día, % y racha (tocable → plan) */}
@@ -191,8 +191,8 @@ export default function HomeScreen() {
           activeOpacity={0.85}
         >
           <View style={styles.cardHeader}>
-            <MaterialCommunityIcons name="book-clock" size={20} color={colors.accent} />
-            <Text style={[styles.cardTitle, { color: colors.accent }]}>Año Bíblico</Text>
+            <MaterialCommunityIcons name="book-clock" size={20} color={colors.system} />
+            <Text style={[styles.cardTitle, { color: colors.system }]}>Año Bíblico</Text>
             {plan && plan.currentStreak > 0 && (
               <View style={[styles.streakBadge, { backgroundColor: colors.accentSoft }]}>
                 <MaterialCommunityIcons name="fire" size={14} color={colors.accent} />
@@ -247,24 +247,24 @@ export default function HomeScreen() {
         ) : (
           <View style={[styles.card, styles.compactCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
             <View style={styles.compactHeader}>
-              <MaterialCommunityIcons name="star-four-points" size={18} color={colors.accent} />
-              <Text style={[styles.compactTitle, { color: colors.accent }]}>Versículo del día</Text>
+              <MaterialCommunityIcons name="star-four-points" size={18} color={colors.system} />
+              <Text style={[styles.compactTitle, { color: colors.system }]}>Versículo del día</Text>
               <TouchableOpacity
                 onPress={handleShare}
                 style={styles.shareIconButton}
                 accessibilityLabel="Compartir versículo del día"
               >
-                <MaterialCommunityIcons name="share-variant" size={20} color={colors.accent} />
+                <MaterialCommunityIcons name="share-variant" size={20} color={colors.system} />
               </TouchableOpacity>
             </View>
             {loading ? (
-              <ActivityIndicator size="small" color={colors.accent} style={styles.loader} />
+              <ActivityIndicator size="small" color={colors.system} style={styles.loader} />
             ) : (
               <TouchableOpacity onPress={openDailyVerse} activeOpacity={0.7}>
                 <Text style={[styles.promiseText, { color: colors.text, fontFamily: READING_FONT_FAMILY, fontSize, lineHeight }]}>
                   {dailyPromise}
                 </Text>
-                <Text style={[styles.referenceText, { color: colors.accent }]}>{promiseReference}</Text>
+                <Text style={[styles.referenceText, { color: colors.system }]}>{promiseReference}</Text>
               </TouchableOpacity>
             )}
           </View>
@@ -306,8 +306,8 @@ export default function HomeScreen() {
         {/* 5 · MI PROGRESO */}
         <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
           <View style={styles.cardHeader}>
-            <MaterialCommunityIcons name="chart-line" size={20} color={colors.accent} />
-            <Text style={[styles.cardTitle, { color: colors.accent }]}>Mi progreso</Text>
+            <MaterialCommunityIcons name="chart-line" size={20} color={colors.system} />
+            <Text style={[styles.cardTitle, { color: colors.system }]}>Mi progreso</Text>
           </View>
           <View style={styles.statsRow}>
             <View style={styles.statItem}>
@@ -345,7 +345,7 @@ export default function HomeScreen() {
               activeOpacity={0.8}
               onPress={action.onPress}
             >
-              <MaterialCommunityIcons name={action.icon as any} size={28} color={colors.accent} />
+              <MaterialCommunityIcons name={action.icon as any} size={28} color={colors.system} />
               <Text style={[styles.quickLabel, { color: colors.text }]}>{action.label}</Text>
             </TouchableOpacity>
           ))}

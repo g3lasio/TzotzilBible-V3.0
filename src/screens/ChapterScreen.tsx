@@ -69,7 +69,7 @@ export default function ChapterScreen() {
     return (
       <MainLayout title={book} showBackButton>
         <View style={styles.centered}>
-          <ActivityIndicator size="large" color={colors.accent} />
+          <ActivityIndicator size="large" color={colors.system} />
           <Text style={styles.loadingText}>Cargando capítulos...</Text>
         </View>
       </MainLayout>
@@ -97,13 +97,13 @@ export default function ChapterScreen() {
     >
       <View style={styles.container}>
         <View style={styles.headerSection}>
-          <MaterialCommunityIcons name="book-open-variant" size={28} color={colors.accent} />
+          <MaterialCommunityIcons name="book-open-variant" size={28} color={colors.system} />
           <Text style={styles.bookTitle}>{book}</Text>
           <Text style={styles.chapterCount}>{chapters.length} capítulos</Text>
         </View>
 
         <View style={styles.infoCard}>
-          <MaterialCommunityIcons name="information" size={20} color={colors.accent} />
+          <MaterialCommunityIcons name="information" size={20} color={colors.system} />
           <Text style={styles.infoText}>
             Selecciona un capítulo para comenzar a leer
           </Text>
@@ -113,7 +113,7 @@ export default function ChapterScreen() {
           style={styles.scrollView}
           contentContainerStyle={styles.scrollContent}
           refreshControl={
-            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.accent} />
+            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.system} />
           }
           showsVerticalScrollIndicator={false}
         >
@@ -178,14 +178,14 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     marginBottom: 20,
     borderWidth: 1,
     borderColor: colors.border,
-    backgroundColor: colors.accentSoft,
+    backgroundColor: colors.systemSoft,
     flexDirection: 'row',
     alignItems: 'center',
     padding: 16,
   },
   infoText: {
     marginLeft: 12,
-    color: colors.accent,
+    color: colors.system,
     fontSize: 14,
     flex: 1,
   },
@@ -213,7 +213,7 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
   chapterNumber: {
     fontSize: 18,
     fontWeight: 'bold',
-    color: colors.accent,
+    color: colors.system,
   },
   errorText: {
     color: colors.danger,

@@ -136,7 +136,7 @@ const ReadingPlanDayScreen = () => {
   if (loading) {
     return (
       <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color={colors.accent} />
+        <ActivityIndicator size="large" color={colors.system} />
       </View>
     );
   }
@@ -207,7 +207,7 @@ const ReadingPlanDayScreen = () => {
           return (
             <View key={index} style={styles.readingCard}>
               <View style={styles.readingIconContainer}>
-                <Ionicons name="book" size={24} color={colors.accent} />
+                <Ionicons name="book" size={24} color={colors.system} />
               </View>
               <View style={styles.readingInfo}>
                 <Text style={styles.readingBook}>{bookSpanish}</Text>
@@ -223,7 +223,7 @@ const ReadingPlanDayScreen = () => {
         {/* Instructions */}
         {!isAlreadyCompleted && (
           <View style={styles.instructionsBox}>
-            <Ionicons name="information-circle" size={20} color={colors.accent} />
+            <Ionicons name="information-circle" size={20} color={colors.system} />
             <Text style={styles.instructionsText}>
               Presiona "Comenzar Lectura" para abrir la Biblia. Cuando termines, regresa aquí
               y marca el día como completado.

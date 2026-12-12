@@ -21,7 +21,7 @@ export default function ClickableVerseText({
 }: ClickableVerseTextProps) {
   const navigation = useNavigation<NavigationProp>();
   const { colors } = useTheme();
-  const effectiveLinkColor = linkColor ?? colors.accent;
+  const effectiveLinkColor = linkColor ?? colors.system;
   
   const handleReferencePress = (ref: BibleReference) => {
     navigation.navigate('MainTabs', {

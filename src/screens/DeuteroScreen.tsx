@@ -77,7 +77,7 @@ export default function DeuteroScreen() {
         </ScrollView>
         {loading ? (
           <View style={styles.centered}>
-            <ActivityIndicator size="large" color={colors.accent} />
+            <ActivityIndicator size="large" color={colors.system} />
           </View>
         ) : (
           <ScrollView contentContainerStyle={styles.textContent}>
@@ -94,7 +94,7 @@ export default function DeuteroScreen() {
                   },
                 ]}
               >
-                <Text style={[styles.verseNum, { color: colors.accent }]}>
+                <Text style={[styles.verseNum, { color: colors.system }]}>
                   {v.verse}{'  '}
                 </Text>
                 {v.text}

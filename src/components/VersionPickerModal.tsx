@@ -140,7 +140,7 @@ export default function VersionPickerModal({ visible, selectedVersion, onSelect,
       case 'downloading':
         return (
           <View style={styles.badgeRow}>
-            <ActivityIndicator size="small" color={colors.accent} />
+            <ActivityIndicator size="small" color={colors.system} />
             <Text style={styles.badgeDownloading}>
               {downloadState?.progress || 0}%
             </Text>
@@ -320,7 +320,7 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     borderBottomColor: colors.border,
   },
   sectionTitle: {
-    color: colors.accent,
+    color: colors.system,
     fontSize: 12,
     fontWeight: 'bold',
     textTransform: 'uppercase',
@@ -387,22 +387,22 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     fontWeight: 'bold',
   },
   badgeBundled: {
-    color: colors.accent,
+    color: colors.system,
     fontSize: 11,
     fontWeight: '600',
   },
   badgeDownloaded: {
-    color: colors.accent,
+    color: colors.system,
     fontSize: 14,
     fontWeight: 'bold',
   },
   badgeDownload: {
-    color: colors.accent,
+    color: colors.system,
     fontSize: 11,
     fontWeight: '600',
   },
   badgeDownloading: {
-    color: colors.accent,
+    color: colors.system,
     fontSize: 11,
     marginLeft: 6,
   },

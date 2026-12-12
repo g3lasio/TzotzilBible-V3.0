@@ -151,7 +151,7 @@ export default function VerseCommentaryScreen() {
             
             {textSpanish && (
               <View style={styles.verseTextContainer}>
-                <Text style={[styles.versionLabel, { color: colors.accent }]}>RV1960:</Text>
+                <Text style={[styles.versionLabel, { color: colors.system }]}>RV1960:</Text>
                 <Text style={styles.verseText}>{textSpanish}</Text>
               </View>
             )}
@@ -166,7 +166,7 @@ export default function VerseCommentaryScreen() {
         >
           {loading ? (
             <View style={styles.loadingContainer}>
-              <ActivityIndicator size="large" color={colors.accent} />
+              <ActivityIndicator size="large" color={colors.system} />
               <Text style={styles.loadingText}>Nevin está analizando el versículo...</Text>
               <Text style={styles.loadingSubtext}>
                 Aplicando el método histórico-gramatical
@@ -178,7 +178,7 @@ export default function VerseCommentaryScreen() {
               <Text style={styles.errorText}>{error}</Text>
               <IconButton
                 icon="refresh"
-                iconColor={colors.accent}
+                iconColor={colors.system}
                 size={32}
                 onPress={loadCommentary}
                 style={styles.retryButton}
@@ -187,7 +187,7 @@ export default function VerseCommentaryScreen() {
           ) : (
             <View style={styles.commentaryWrapper}>
               <View style={styles.commentaryTitleRow}>
-                <MaterialCommunityIcons name="book-open-page-variant" size={24} color={colors.accent} />
+                <MaterialCommunityIcons name="book-open-page-variant" size={24} color={colors.system} />
                 <Text style={styles.commentaryTitle}>Comentario Teológico</Text>
               </View>
               

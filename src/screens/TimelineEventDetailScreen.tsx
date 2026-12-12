@@ -144,7 +144,7 @@ const TimelineEventDetailScreen: React.FC<TimelineEventDetailScreenProps> = ({
               <View style={styles.personsList}>
                 {event.keyPersons.map((person, idx) => (
                   <View key={idx} style={styles.personChip}>
-                    <Ionicons name="person" size={12} color={colors.accent} />
+                    <Ionicons name="person" size={12} color={colors.system} />
                     <Text style={styles.personChipText}>{person}</Text>
                   </View>
                 ))}
@@ -157,7 +157,7 @@ const TimelineEventDetailScreen: React.FC<TimelineEventDetailScreenProps> = ({
             <View style={styles.infoRow}>
               <Text style={styles.infoLabel}>Ubicación:</Text>
               <View style={styles.locationChip}>
-                <Ionicons name="location" size={14} color={colors.accent} />
+                <Ionicons name="location" size={14} color={colors.system} />
                 <Text style={styles.locationText}>{event.location}</Text>
               </View>
             </View>
@@ -197,7 +197,7 @@ const TimelineEventDetailScreen: React.FC<TimelineEventDetailScreenProps> = ({
                 style={styles.verseItem}
                 onPress={() => handleVersePress(verse)}
               >
-                <Ionicons name="book" size={16} color={colors.accent} />
+                <Ionicons name="book" size={16} color={colors.system} />
                 <Text style={styles.verseText}>{verse}</Text>
                 <Ionicons name="chevron-forward" size={16} color={colors.border} />
               </TouchableOpacity>
@@ -359,7 +359,7 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
   },
   personChipText: {
     fontSize: 13,
-    color: colors.accent,
+    color: colors.system,
   },
   locationChip: {
     flexDirection: 'row',
@@ -400,7 +400,7 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
   verseText: {
     flex: 1,
     fontSize: 14,
-    color: colors.accent,
+    color: colors.system,
     fontWeight: '500',
   },
   relatedEventItem: {
@@ -421,7 +421,7 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
   },
   relatedEventDateText: {
     fontSize: 11,
-    color: colors.accent,
+    color: colors.system,
     fontWeight: '600',
   },
   relatedEventContent: {

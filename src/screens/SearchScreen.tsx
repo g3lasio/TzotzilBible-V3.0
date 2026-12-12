@@ -109,7 +109,7 @@ export default function SearchScreen() {
     <MainLayout title="Buscar">
       <View style={styles.container}>
         <View style={styles.headerSection}>
-          <MaterialCommunityIcons name="magnify" size={28} color={colors.accent} />
+          <MaterialCommunityIcons name="magnify" size={28} color={colors.system} />
           <Text style={[styles.pageTitle, { color: colors.text }]}>Búsqueda bíblica</Text>
           <Text style={[styles.pageSubtitle, { color: colors.textMuted }]}>
             Busca por palabra o escribe una referencia, como «Juan 3:16»
@@ -128,8 +128,8 @@ export default function SearchScreen() {
             placeholderTextColor={colors.textMuted}
             textColor={colors.text}
             outlineColor={colors.border}
-            activeOutlineColor={colors.accent}
-            left={<TextInput.Icon icon="magnify" color={colors.accent} />}
+            activeOutlineColor={colors.system}
+            left={<TextInput.Icon icon="magnify" color={colors.system} />}
             right={searchQuery ? (
               <TextInput.Icon
                 icon="close-circle"
@@ -162,11 +162,11 @@ export default function SearchScreen() {
               {POPULAR_SEARCHES.map((term) => (
                 <TouchableOpacity
                   key={term}
-                  style={[styles.suggestionChip, { borderColor: colors.accent, backgroundColor: colors.accentSoft }]}
+                  style={[styles.suggestionChip, { borderColor: colors.system, backgroundColor: colors.systemSoft }]}
                   onPress={() => handleSearch(term)}
                 >
-                  <MaterialCommunityIcons name="magnify" size={14} color={colors.accent} />
-                  <Text style={[styles.suggestionText, { color: colors.accent }]}>{term}</Text>
+                  <MaterialCommunityIcons name="magnify" size={14} color={colors.system} />
+                  <Text style={[styles.suggestionText, { color: colors.system }]}>{term}</Text>
                 </TouchableOpacity>
               ))}
             </View>
@@ -175,7 +175,7 @@ export default function SearchScreen() {
 
         {loading ? (
           <View style={styles.loadingContainer}>
-            <ActivityIndicator size="large" color={colors.accent} />
+            <ActivityIndicator size="large" color={colors.system} />
             <Text style={[styles.loadingText, { color: colors.textMuted }]}>Buscando...</Text>
           </View>
         ) : (
@@ -198,9 +198,9 @@ export default function SearchScreen() {
                 activeOpacity={0.7}
               >
                 <View style={styles.resultHeader}>
-                  <View style={[styles.referenceBadge, { backgroundColor: colors.accentSoft }]}>
-                    <MaterialCommunityIcons name="bookmark" size={14} color={colors.accent} />
-                    <Text style={[styles.referenceText, { color: colors.accent }]}>
+                  <View style={[styles.referenceBadge, { backgroundColor: colors.systemSoft }]}>
+                    <MaterialCommunityIcons name="bookmark" size={14} color={colors.system} />
+                    <Text style={[styles.referenceText, { color: colors.system }]}>
                       {hit.book_name} {hit.chapter}:{hit.verse}
                     </Text>
                   </View>
@@ -212,7 +212,7 @@ export default function SearchScreen() {
                   text={hit.text}
                   query={searchedTerm}
                   style={[styles.verseText, { color: colors.text, fontFamily: READING_FONT_FAMILY }]}
-                  highlightStyle={[styles.highlight, { color: colors.accent }]}
+                  highlightStyle={[styles.highlight, { color: colors.system }]}
                   numberOfLines={3}
                 />
               </TouchableOpacity>

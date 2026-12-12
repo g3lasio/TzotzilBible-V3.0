@@ -58,7 +58,7 @@ export default function AboutScreen() {
           <View key={s.title} style={styles.contentCard}>
             <View style={styles.cardBody}>
               <View style={styles.sectionHeader}>
-                <MaterialCommunityIcons name={s.icon as any} size={24} color={colors.accent} />
+                <MaterialCommunityIcons name={s.icon as any} size={24} color={colors.system} />
                 <Text style={styles.sectionTitle}>{s.title}</Text>
               </View>
               <Text style={styles.paragraph}>{s.body}</Text>
@@ -104,13 +104,13 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
   appName: {
     fontSize: 28,
     fontFamily: FONTS.bold,
-    color: colors.accent,
+    color: colors.system,
     letterSpacing: 2,
   },
   divider: {
     width: 60,
     height: 2,
-    backgroundColor: colors.accent,
+    backgroundColor: colors.system,
     marginTop: 16,
     borderRadius: 1,
   },
@@ -152,14 +152,14 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
   footerDivider: {
     width: 40,
     height: 2,
-    backgroundColor: colors.accent,
+    backgroundColor: colors.system,
     marginBottom: 16,
     borderRadius: 1,
   },
   footerText: {
     fontSize: 14,
     fontStyle: 'italic',
-    color: colors.accent,
+    color: colors.system,
     letterSpacing: 1,
   },
 });

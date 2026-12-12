@@ -89,7 +89,7 @@ const NevinMessageContent = React.memo(({ content }: { content: string }) => {
             key={i}
             text={seg.content}
             style={styles.messageText}
-            linkColor={colors.accent}
+            linkColor={colors.system}
           />
         );
       })}

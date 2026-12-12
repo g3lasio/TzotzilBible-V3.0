@@ -104,7 +104,7 @@ const ReadingPlanScreen = () => {
   if (loading) {
     return (
       <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color={colors.accent} />
+        <ActivityIndicator size="large" color={colors.system} />
       </View>
     );
   }
@@ -146,7 +146,7 @@ const ReadingPlanScreen = () => {
               </Text>
               <Text style={styles.planMeta}>~3–4 capítulos por día</Text>
             </View>
-            <Ionicons name="chevron-forward" size={24} color={colors.accent} />
+            <Ionicons name="chevron-forward" size={24} color={colors.system} />
           </TouchableOpacity>
 
           {/* Chronological Plan */}
@@ -164,11 +164,11 @@ const ReadingPlanScreen = () => {
               </Text>
               <Text style={styles.planMeta}>~3–4 capítulos por día</Text>
             </View>
-            <Ionicons name="chevron-forward" size={24} color={colors.accent} />
+            <Ionicons name="chevron-forward" size={24} color={colors.system} />
           </TouchableOpacity>
 
           <View style={styles.warningBox}>
-            <Ionicons name="lock-closed" size={20} color={colors.accent} />
+            <Ionicons name="lock-closed" size={20} color={colors.textMuted} />
             <Text style={styles.warningText}>
               Una vez que inicies un plan, no podrás cambiarlo. Puedes saltarte días y
               retomar después — el plan nunca se bloquea.
@@ -191,7 +191,7 @@ const ReadingPlanScreen = () => {
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Plan de Estudio</Text>
         <TouchableOpacity onPress={handleSettingsPress} style={styles.settingsButton}>
-          <Ionicons name="settings-outline" size={24} color={colors.accent} />
+          <Ionicons name="settings-outline" size={24} color={colors.system} />
         </TouchableOpacity>
       </View>
 

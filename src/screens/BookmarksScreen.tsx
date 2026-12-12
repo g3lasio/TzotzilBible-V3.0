@@ -122,7 +122,7 @@ export default function BookmarksScreen() {
                   activeOpacity={0.75}
                 >
                   <View style={styles.cardHeader}>
-                    <Text style={[styles.refText, { color: colors.accent }]}>
+                    <Text style={[styles.refText, { color: colors.system }]}>
                       {b.book_name} {b.chapter}:{b.verse}
                     </Text>
                     <Text style={[styles.versionChip, { color: colors.textMuted }]}>
@@ -167,7 +167,7 @@ export default function BookmarksScreen() {
                     onPress={() => goTo(h.book_name, h.chapter, h.verse)}
                     activeOpacity={0.75}
                   >
-                    <MaterialCommunityIcons name="book-open-page-variant" size={22} color={colors.accent} />
+                    <MaterialCommunityIcons name="book-open-page-variant" size={22} color={colors.system} />
                     <View style={styles.historyTexts}>
                       <Text style={[styles.refText, { color: colors.text }]}>
                         {h.book_name} {h.chapter}:{h.verse}

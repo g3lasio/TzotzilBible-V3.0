@@ -564,8 +564,8 @@ export default function VersesScreen() {
               )}
             </View>
 
-            <View style={[styles.verseNumberBadge, { backgroundColor: colors.accentSoft }]}>
-              <Text style={[styles.verseNumber, { color: colors.accent }]}>{verse.verse}</Text>
+            <View style={[styles.verseNumberBadge, { backgroundColor: colors.systemSoft }]}>
+              <Text style={[styles.verseNumber, { color: colors.system }]}>{verse.verse}</Text>
             </View>
 
             <View style={styles.singleHeaderSpacer}>
@@ -624,8 +624,8 @@ export default function VersesScreen() {
               )}
             </View>
 
-            <View style={[styles.parallelVerseNumberBadge, { backgroundColor: colors.accentSoft }]}>
-              <Text style={[styles.parallelVerseNumber, { color: colors.accent }]}>{verse.verse}</Text>
+            <View style={[styles.parallelVerseNumberBadge, { backgroundColor: colors.systemSoft }]}>
+              <Text style={[styles.parallelVerseNumber, { color: colors.system }]}>{verse.verse}</Text>
             </View>
 
             <View style={styles.parallelHeaderSpacer}>
@@ -672,7 +672,7 @@ export default function VersesScreen() {
     return (
       <MainLayout title={`${book} ${chapter}`} showBackButton>
         <View style={styles.centered}>
-          <ActivityIndicator size="large" color={colors.accent} />
+          <ActivityIndicator size="large" color={colors.system} />
           <Text style={styles.loadingText}>Cargando versículos...</Text>
         </View>
       </MainLayout>
@@ -729,9 +729,9 @@ export default function VersesScreen() {
                 style={styles.goToButton}
                 onPress={() => setWheelPickerVisible(true)}
               >
-                <MaterialCommunityIcons name="book-open-page-variant" size={13} color={colors.accent} />
+                <MaterialCommunityIcons name="book-open-page-variant" size={13} color={colors.system} />
                 <Text style={styles.goToButtonText}>Ir a libro / capítulo</Text>
-                <MaterialCommunityIcons name="chevron-right" size={13} color={colors.accent} />
+                <MaterialCommunityIcons name="chevron-right" size={13} color={colors.system} />
               </TouchableOpacity>
               <TouchableOpacity
                 style={styles.goToButton}
@@ -739,7 +739,7 @@ export default function VersesScreen() {
                 accessibilityRole="button"
                 accessibilityLabel="Activar modo concentración"
               >
-                <MaterialCommunityIcons name="eye-outline" size={13} color={colors.accent} />
+                <MaterialCommunityIcons name="eye-outline" size={13} color={colors.system} />
                 <Text style={styles.goToButtonText}>Concentración</Text>
               </TouchableOpacity>
             </View>
@@ -783,7 +783,7 @@ export default function VersesScreen() {
           style={styles.scrollView}
           contentContainerStyle={styles.scrollContent}
           refreshControl={
-            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.accent} />
+            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.system} />
           }
           showsVerticalScrollIndicator={false}
         >
@@ -807,7 +807,7 @@ export default function VersesScreen() {
               <MaterialCommunityIcons 
                 name="chevron-left" 
                 size={24} 
-                color={chapter <= 1 ? colors.textMuted : colors.accent} 
+                color={chapter <= 1 ? colors.textMuted : colors.system} 
               />
               <Text style={[styles.bottomNavText, chapter <= 1 && styles.bottomNavTextDisabled]}>
                 Anterior
@@ -818,7 +818,7 @@ export default function VersesScreen() {
               style={styles.bottomNavCardCenter}
               onPress={() => setWheelPickerVisible(true)}
             >
-              <MaterialCommunityIcons name="book-open-page-variant" size={20} color={colors.accent} />
+              <MaterialCommunityIcons name="book-open-page-variant" size={20} color={colors.system} />
               <Text style={styles.bottomNavTextCenter}>Ir a...</Text>
             </TouchableOpacity>
             
@@ -827,7 +827,7 @@ export default function VersesScreen() {
               onPress={() => navigateChapter('next')}
             >
               <Text style={styles.bottomNavText}>Siguiente</Text>
-              <MaterialCommunityIcons name="chevron-right" size={24} color={colors.accent} />
+              <MaterialCommunityIcons name="chevron-right" size={24} color={colors.system} />
             </TouchableOpacity>
           </View>
           )}
@@ -841,7 +841,7 @@ export default function VersesScreen() {
             accessibilityRole="button"
             accessibilityLabel="Salir del modo concentración"
           >
-            <MaterialCommunityIcons name="eye-off-outline" size={22} color={colors.accent} />
+            <MaterialCommunityIcons name="eye-off-outline" size={22} color={colors.system} />
           </TouchableOpacity>
         )}
 
@@ -910,7 +910,7 @@ export default function VersesScreen() {
                   style={styles.menuItem}
                   onPress={() => selectedVerse && listenVerse(selectedVerse)}
                 >
-                  <MaterialCommunityIcons name="volume-high" size={20} color={colors.accent} />
+                  <MaterialCommunityIcons name="volume-high" size={20} color={colors.system} />
                   <Text style={styles.menuItemText}>Escuchar</Text>
                 </TouchableOpacity>
 
@@ -932,7 +932,7 @@ export default function VersesScreen() {
                   style={styles.menuItem}
                   onPress={() => selectedVerse && handleShare(selectedVerse, currentSecondaryVersion)}
                 >
-                  <MaterialCommunityIcons name="share-variant" size={20} color={colors.accent} />
+                  <MaterialCommunityIcons name="share-variant" size={20} color={colors.system} />
                   <Text style={styles.menuItemText}>Compartir</Text>
                 </TouchableOpacity>
 
@@ -940,7 +940,7 @@ export default function VersesScreen() {
                   style={styles.menuItem}
                   onPress={() => selectedVerse && copyVerse(selectedVerse)}
                 >
-                  <MaterialCommunityIcons name="content-copy" size={20} color={colors.accent} />
+                  <MaterialCommunityIcons name="content-copy" size={20} color={colors.system} />
                   <Text style={styles.menuItemText}>Copiar</Text>
                 </TouchableOpacity>
 
@@ -980,7 +980,7 @@ export default function VersesScreen() {
                     handleDisplayModeChange('both');
                   }}
                 >
-                  <MaterialCommunityIcons name="compare-horizontal" size={20} color={colors.accent} />
+                  <MaterialCommunityIcons name="compare-horizontal" size={20} color={colors.system} />
                   <Text style={styles.menuItemText}>Comparar (tzotzil ↔ español)</Text>
                 </TouchableOpacity>
 
@@ -993,7 +993,7 @@ export default function VersesScreen() {
                 </TouchableOpacity>
 
                 <View style={styles.menuItem}>
-                  <MaterialCommunityIcons name="format-size" size={20} color={colors.accent} />
+                  <MaterialCommunityIcons name="format-size" size={20} color={colors.system} />
                   <Text style={styles.menuItemText}>Tamaño de fuente</Text>
                   <View style={styles.fontSizeControl}>
                     <TouchableOpacity
@@ -1003,7 +1003,7 @@ export default function VersesScreen() {
                       accessibilityRole="button"
                       accessibilityLabel="Reducir tamaño de fuente"
                     >
-                      <MaterialCommunityIcons name="minus" size={16} color={colors.accent} />
+                      <MaterialCommunityIcons name="minus" size={16} color={colors.system} />
                     </TouchableOpacity>
                     <Text style={styles.fontSizePxLabel}>{currentFontStep.px}</Text>
                     <TouchableOpacity
@@ -1013,13 +1013,13 @@ export default function VersesScreen() {
                       accessibilityRole="button"
                       accessibilityLabel="Aumentar tamaño de fuente"
                     >
-                      <MaterialCommunityIcons name="plus" size={16} color={colors.accent} />
+                      <MaterialCommunityIcons name="plus" size={16} color={colors.system} />
                     </TouchableOpacity>
                   </View>
                 </View>
 
                 <View style={styles.menuItem}>
-                  <MaterialCommunityIcons name="format-line-spacing" size={20} color={colors.accent} />
+                  <MaterialCommunityIcons name="format-line-spacing" size={20} color={colors.system} />
                   <Text style={styles.menuItemText}>Interlineado</Text>
                   <View style={styles.fontSizeControl}>
                     {(
@@ -1112,13 +1112,13 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     paddingVertical: 4,
     paddingHorizontal: 10,
     borderRadius: 20,
-    backgroundColor: colors.accentSoft,
+    backgroundColor: colors.systemSoft,
     borderWidth: 1,
-    borderColor: colors.accentSoft,
+    borderColor: colors.systemSoft,
   },
   goToButtonText: {
     fontSize: 11,
-    color: colors.accent,
+    color: colors.system,
     fontWeight: '500',
   },
   controlsRow: {
@@ -1136,11 +1136,11 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     width: 32,
     height: 32,
     borderRadius: 16,
-    backgroundColor: colors.accentSoft,
+    backgroundColor: colors.systemSoft,
     justifyContent: 'center',
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: colors.accentSoft,
+    borderColor: colors.systemSoft,
   },
   navButtonDisabled: {
     opacity: 0.35,
@@ -1148,7 +1148,7 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
   primaryVersionBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: colors.accentSoft,
+    backgroundColor: colors.systemSoft,
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: 12,
@@ -1162,7 +1162,7 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     marginRight: 6,
   },
   primaryVersionText: {
-    color: colors.accent,
+    color: colors.system,
     fontSize: 11,
     fontWeight: '700',
     letterSpacing: 0.5,
@@ -1209,7 +1209,7 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     borderColor: colors.accentSoft,
   },
   versionDropdownText: {
-    color: colors.accent,
+    color: colors.system,
     fontSize: 11,
     fontWeight: '600',
     marginRight: 4,
@@ -1441,7 +1441,7 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
   menuTitle: {
     fontSize: 16,
     fontWeight: 'bold',
-    color: colors.accent,
+    color: colors.system,
     marginBottom: 16,
     textAlign: 'center',
   },
@@ -1484,7 +1484,7 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
   },
   divider: {
     height: 1,
-    backgroundColor: colors.accentSoft,
+    backgroundColor: colors.border,
     marginVertical: 12,
   },
   bottomNav: {
@@ -1502,14 +1502,14 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     borderRadius: 12,
     backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: colors.accentSoft,
+    borderColor: colors.systemSoft,
   },
   bottomNavCardDisabled: {
     opacity: 0.5,
   },
   bottomNavText: {
     fontSize: 13,
-    color: colors.accent,
+    color: colors.system,
     fontWeight: '500',
   },
   bottomNavTextDisabled: {
@@ -1522,13 +1522,13 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     paddingVertical: 10,
     paddingHorizontal: 16,
     borderRadius: 12,
-    backgroundColor: colors.accentSoft,
+    backgroundColor: colors.systemSoft,
     borderWidth: 1,
-    borderColor: colors.accentSoft,
+    borderColor: colors.systemSoft,
   },
   bottomNavTextCenter: {
     fontSize: 10,
-    color: colors.accent,
+    color: colors.system,
     fontWeight: '600',
     marginTop: 2,
   },
@@ -1552,7 +1552,7 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
   dropdownTitle: {
     fontSize: 16,
     fontWeight: 'bold',
-    color: colors.accent,
+    color: colors.system,
     marginBottom: 16,
     textAlign: 'center',
   },
@@ -1596,16 +1596,16 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     color: colors.textMuted,
   },
   comingSoonBadge: {
-    backgroundColor: 'rgba(155, 89, 182, 0.2)',
+    backgroundColor: colors.systemSoft,
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: 'rgba(155, 89, 182, 0.4)',
+    borderColor: colors.system,
   },
   comingSoonText: {
     fontSize: 10,
-    color: '#9b59b6',
+    color: colors.system,
     fontWeight: '600',
   },
   fontSizeControl: {
@@ -1678,7 +1678,7 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     borderRadius: 24,
     backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: colors.accent,
+    borderColor: colors.system,
     justifyContent: 'center',
     alignItems: 'center',
     elevation: 4,
@@ -1693,12 +1693,12 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     marginTop: 8,
     paddingTop: 8,
     borderTopWidth: 1,
-    borderTopColor: 'rgba(255, 165, 0, 0.2)',
+    borderTopColor: colors.border,
     gap: 6,
   },
   fallbackText: {
     fontSize: 11,
-    color: colors.accent,
+    color: colors.system,
     fontStyle: 'italic',
   },
   fallbackIndicatorSmall: {

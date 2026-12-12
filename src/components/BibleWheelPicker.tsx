@@ -343,7 +343,7 @@ export default function BibleWheelPicker({
 
           {/* Quick Info */}
           <View style={styles.quickInfo}>
-            <MaterialCommunityIcons name="book-open-variant" size={14} color={colors.accent} />
+            <MaterialCommunityIcons name="book-open-variant" size={14} color={colors.system} />
             <Text style={styles.quickInfoText}>
               {selectedBook} · {chapters.length} capítulo{chapters.length !== 1 ? 's' : ''}
             </Text>
@@ -403,7 +403,7 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     fontWeight: 'bold',
   },
   headerPreview: {
-    color: colors.accent,
+    color: colors.system,
     fontSize: 12,
     marginTop: 2,
   },

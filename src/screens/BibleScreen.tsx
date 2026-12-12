@@ -168,7 +168,7 @@ export default function BibleScreen() {
     return (
       <MainLayout title="Leer">
         <View style={styles.centered}>
-          <ActivityIndicator size="large" color={colors.accent} />
+          <ActivityIndicator size="large" color={colors.system} />
           <Text style={styles.loadingText}>Cargando libros...</Text>
         </View>
       </MainLayout>
@@ -231,7 +231,7 @@ export default function BibleScreen() {
             onChangeText={setSearchQuery}
             style={styles.searchBar}
             inputStyle={styles.searchInput}
-            iconColor={colors.accent}
+            iconColor={colors.system}
             placeholderTextColor={colors.textMuted}
           />
         </View>
@@ -345,7 +345,7 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
   pageTitle: {
     fontSize: 24,
     fontWeight: 'bold',
-    color: colors.accent,
+    color: colors.system,
     textTransform: 'uppercase',
     letterSpacing: 2,
   },
@@ -397,7 +397,7 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
   sectionTitle: {
     fontSize: 14,
     fontWeight: 'bold',
-    color: colors.accent,
+    color: colors.system,
     textTransform: 'uppercase',
     letterSpacing: 2,
     marginBottom: 8,

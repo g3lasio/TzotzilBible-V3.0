@@ -67,7 +67,7 @@ export default function ContactSupportScreen() {
 
         <View style={styles.headerSection}>
           <View style={styles.iconContainer}>
-            <MaterialCommunityIcons name="headset" size={40} color={colors.accent} />
+            <MaterialCommunityIcons name="headset" size={40} color={colors.system} />
           </View>
           <Text style={styles.headerTitle}>Estamos aquí para ayudarte</Text>
           <Text style={styles.headerSubtitle}>
@@ -85,13 +85,13 @@ export default function ContactSupportScreen() {
             <View style={styles.cardBody}>
               <View style={styles.cardHeader}>
                 <View style={styles.iconBox}>
-                  <MaterialCommunityIcons name={card.icon as any} size={28} color={colors.accent} />
+                  <MaterialCommunityIcons name={card.icon as any} size={28} color={colors.system} />
                 </View>
                 <View style={styles.cardInfo}>
                   <Text style={styles.cardTitle}>{card.title}</Text>
                   <Text style={styles.cardDescription}>{card.description}</Text>
                 </View>
-                <MaterialCommunityIcons name="chevron-right" size={24} color={colors.accent} />
+                <MaterialCommunityIcons name="chevron-right" size={24} color={colors.system} />
               </View>
               <View style={styles.emailRow}>
                 <MaterialCommunityIcons name="email-outline" size={16} color={colors.textMuted} />
@@ -104,7 +104,7 @@ export default function ContactSupportScreen() {
         <View style={styles.infoSection}>
           <View style={styles.cardBody}>
             <View style={styles.sectionHeader}>
-              <MaterialCommunityIcons name="clock-outline" size={22} color={colors.accent} />
+              <MaterialCommunityIcons name="clock-outline" size={22} color={colors.system} />
               <Text style={styles.sectionTitle}>Tiempo de Respuesta</Text>
             </View>
             <Text style={styles.infoText}>
@@ -116,7 +116,7 @@ export default function ContactSupportScreen() {
         <View style={styles.infoSection}>
           <View style={styles.cardBody}>
             <View style={styles.sectionHeader}>
-              <MaterialCommunityIcons name="frequently-asked-questions" size={22} color={colors.accent} />
+              <MaterialCommunityIcons name="frequently-asked-questions" size={22} color={colors.system} />
               <Text style={styles.sectionTitle}>Antes de Contactar</Text>
             </View>
             <Text style={styles.infoText}>
@@ -135,7 +135,7 @@ export default function ContactSupportScreen() {
           activeOpacity={0.8}
         >
           <View style={styles.websiteBody}>
-            <MaterialCommunityIcons name="web" size={24} color={colors.accent} />
+            <MaterialCommunityIcons name="web" size={24} color={colors.system} />
             <Text style={styles.websiteText}>Visita nuestra web</Text>
             <Text style={styles.websiteUrl}>{WEBSITE}</Text>
           </View>
@@ -282,7 +282,7 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
   },
   websiteUrl: {
     fontSize: 13,
-    color: colors.accent,
+    color: colors.system,
     marginTop: 4,
   },
   footerSection: {
@@ -300,7 +300,7 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
   },
   footerText: {
     fontSize: 14,
-    color: colors.accent,
+    color: colors.system,
     fontWeight: '600',
   },
   footerSubtext: {

@@ -29,10 +29,12 @@ export default function SettingsScreen() {
   const { colors } = theme;
   const styles = useMemo(() => createStyles(colors), [colors]);
   const COLORS = {
-    reading: colors.accent,
+    // Secciones de sistema → cian (colors.system); NEVIN conserva el
+    // verde de la casa (colors.accent): es su identidad en toda la app.
+    reading: colors.system,
     nevin: colors.accent,
-    notifications: colors.accent,
-    community: colors.accent,
+    notifications: colors.system,
+    community: colors.system,
     danger: colors.danger,
   };
   const [fontSize, setFontSize] = useState('medium');
@@ -297,9 +299,9 @@ export default function SettingsScreen() {
         <View style={styles.section}>
           <Text style={[styles.sectionTitle, { color: COLORS.notifications, textShadowColor: COLORS.notifications }]}>NOTIFICACIONES</Text>
           <SettingRow icon="weather-sunset-up" iconColor={COLORS.notifications} title="MAYORDOMO · Devocional del día" desc="Cada mañana a las 7:00 AM: el tema y el versículo de tu devocional"
-            right={<Switch value={dailyVerseEnabled} onValueChange={handleDailyVerseToggle} trackColor={{ false: colors.surfaceAlt, true: colors.accentSoft }} thumbColor={dailyVerseEnabled ? COLORS.notifications : colors.textMuted} />} />
+            right={<Switch value={dailyVerseEnabled} onValueChange={handleDailyVerseToggle} trackColor={{ false: colors.surfaceAlt, true: colors.systemSoft }} thumbColor={dailyVerseEnabled ? COLORS.notifications : colors.textMuted} />} />
           <SettingRow icon="book-clock-outline" iconColor={COLORS.notifications} title="Recordatorio del Plan" desc="Aviso a las 8:00 PM, solo si la lectura del día sigue pendiente"
-            right={<Switch value={readingReminderEnabled} onValueChange={handleReadingReminderToggle} trackColor={{ false: colors.surfaceAlt, true: colors.accentSoft }} thumbColor={readingReminderEnabled ? COLORS.notifications : colors.textMuted} />} />
+            right={<Switch value={readingReminderEnabled} onValueChange={handleReadingReminderToggle} trackColor={{ false: colors.surfaceAlt, true: colors.systemSoft }} thumbColor={readingReminderEnabled ? COLORS.notifications : colors.textMuted} />} />
         </View>
 
         <View style={styles.section}>
@@ -325,7 +327,7 @@ export default function SettingsScreen() {
           <Text style={styles.appName}>Tzotzil Bible</Text>
           <Text style={styles.versionText}>Versión {APP_VERSION}</Text>
           <View style={styles.missionVerse}>
-            <MaterialCommunityIcons name="feather" size={12} color={colors.accent} style={{ marginBottom: 8 }} />
+            <MaterialCommunityIcons name="feather" size={12} color={colors.system} style={{ marginBottom: 8 }} />
             <Text style={styles.missionVerseText}>
               “Vienen días”, afirma el Señor y Dios,{'\n'}
               “en que enviaré hambre al país;{'\n'}
@@ -352,27 +354,27 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
   settingRow: { flexDirection: 'row', alignItems: 'center' },
   iconBadge: { width: 38, height: 38, borderRadius: 10, justifyContent: 'center', alignItems: 'center', marginRight: 14, flexShrink: 0 },
   settingInfo: { flex: 1 },
-  settingTitle: { fontSize: 15, fontWeight: '600', color: 'colors.text' },
-  settingDesc: { fontSize: 12, color: 'colors.textMuted', marginTop: 2, lineHeight: 16 },
+  settingTitle: { fontSize: 15, fontWeight: '600', color: colors.text },
+  settingDesc: { fontSize: 12, color: colors.textMuted, marginTop: 2, lineHeight: 16 },
   fontSizeControl: { flexDirection: 'row', gap: 6, marginLeft: 8 },
-  fontButton: { width: 34, height: 34, borderRadius: 8, backgroundColor: 'colors.accentSoft', justifyContent: 'center', alignItems: 'center', borderWidth: 1, borderColor: 'colors.border' },
-  fontButtonActive: { backgroundColor: 'colors.accentSoft', borderColor: 'colors.accent' },
-  fontButtonText: { color: 'colors.textMuted', fontWeight: '700' },
-  fontButtonTextActive: { color: 'colors.accent' },
+  fontButton: { width: 34, height: 34, borderRadius: 8, backgroundColor: colors.systemSoft, justifyContent: 'center', alignItems: 'center', borderWidth: 1, borderColor: colors.border },
+  fontButtonActive: { backgroundColor: colors.systemSoft, borderColor: colors.system },
+  fontButtonText: { color: colors.textMuted, fontWeight: '700' },
+  fontButtonTextActive: { color: colors.system },
   styleChips: { flexDirection: 'row', gap: 8, marginTop: 10, paddingLeft: 52 },
-  styleChip: { paddingHorizontal: 14, paddingVertical: 7, borderRadius: 20, borderWidth: 1, borderColor: 'colors.border', backgroundColor: 'colors.surfaceAlt' },
-  styleChipText: { fontSize: 12, color: 'colors.textMuted', fontWeight: '500' },
+  styleChip: { paddingHorizontal: 14, paddingVertical: 7, borderRadius: 20, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surfaceAlt },
+  styleChipText: { fontSize: 12, color: colors.textMuted, fontWeight: '500' },
   legalSection: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', flexWrap: 'wrap', gap: 6, marginBottom: 28, paddingHorizontal: 8 },
-  legalLink: { fontSize: 11, color: 'colors.textMuted', textDecorationLine: 'underline' },
-  legalDot: { fontSize: 11, color: 'colors.textMuted' },
+  legalLink: { fontSize: 11, color: colors.textMuted, textDecorationLine: 'underline' },
+  legalDot: { fontSize: 11, color: colors.textMuted },
   infoContainer: { alignItems: 'center', marginBottom: 48, paddingHorizontal: 24 },
-  logoContainer: { width: 76, height: 76, borderRadius: 38, backgroundColor: 'colors.accentSoft', justifyContent: 'center', alignItems: 'center', marginBottom: 14, borderWidth: 1, borderColor: 'colors.border' },
+  logoContainer: { width: 76, height: 76, borderRadius: 38, backgroundColor: colors.systemSoft, justifyContent: 'center', alignItems: 'center', marginBottom: 14, borderWidth: 1, borderColor: colors.border },
   appLogo: { width: 56, height: 56 },
-  appName: { fontSize: 22, fontFamily: FONTS.bold, color: 'colors.accent', marginBottom: 4, letterSpacing: 1, textShadowColor: 'colors.accent', textShadowOffset: { width: 0, height: 0 }, textShadowRadius: 8 },
-  versionText: { fontSize: 13, color: 'colors.accent', marginBottom: 20 },
-  missionVerse: { alignItems: 'flex-start', borderLeftWidth: 2, borderLeftColor: 'colors.accent', paddingLeft: 14, marginBottom: 20, alignSelf: 'stretch' },
-  missionVerseText: { fontSize: 12, fontStyle: 'italic', color: 'colors.text', lineHeight: 19, textAlign: 'left' },
-  missionVerseRef: { fontSize: 11, color: 'colors.accent', marginTop: 6, alignSelf: 'flex-end', letterSpacing: 0.5 },
-  infoNote: { fontSize: 12, color: 'colors.textMuted', textAlign: 'center', lineHeight: 18, marginBottom: 14 },
-  copyright: { fontSize: 11, color: 'colors.textMuted', fontFamily: FONTS.regular },
+  appName: { fontSize: 22, fontFamily: FONTS.bold, color: colors.system, marginBottom: 4, letterSpacing: 1, textShadowColor: colors.system, textShadowOffset: { width: 0, height: 0 }, textShadowRadius: 8 },
+  versionText: { fontSize: 13, color: colors.textMuted, marginBottom: 20 },
+  missionVerse: { alignItems: 'flex-start', borderLeftWidth: 2, borderLeftColor: colors.system, paddingLeft: 14, marginBottom: 20, alignSelf: 'stretch' },
+  missionVerseText: { fontSize: 12, fontStyle: 'italic', color: colors.text, lineHeight: 19, textAlign: 'left' },
+  missionVerseRef: { fontSize: 11, color: colors.system, marginTop: 6, alignSelf: 'flex-end', letterSpacing: 0.5 },
+  infoNote: { fontSize: 12, color: colors.textMuted, textAlign: 'center', lineHeight: 18, marginBottom: 14 },
+  copyright: { fontSize: 11, color: colors.textMuted, fontFamily: FONTS.regular },
 });

@@ -118,7 +118,7 @@ const ReadingPlanSettingsScreen = () => {
 
           {userPlan?.isLocked && (
             <View style={styles.lockedBanner}>
-              <Ionicons name="lock-closed" size={16} color={colors.accent} />
+              <Ionicons name="lock-closed" size={16} color={colors.textMuted} />
               <Text style={styles.lockedText}>
                 Plan bloqueado. No puedes cambiar de plan durante el año.
               </Text>
@@ -148,7 +148,7 @@ const ReadingPlanSettingsScreen = () => {
 
           {reminderEnabled && (
             <View style={styles.timeSelector}>
-              <Ionicons name="time-outline" size={24} color={colors.accent} />
+              <Ionicons name="time-outline" size={24} color={colors.system} />
               <Text style={styles.timeText}>8:00 PM · solo si falta la lectura de hoy</Text>
             </View>
           )}
