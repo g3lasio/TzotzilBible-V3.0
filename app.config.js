@@ -1,4 +1,4 @@
-// BUILD NUMBER — Fixed for this release (7.1.1 / build 2606201145)
+// BUILD NUMBER — Fixed for this release (7.1.1 / build 2612122243)
 // Format: YYMMDDHHMM — always unique and always increasing.
 //
 // IMPORTANT: Increment BUILD_NUMBER and VERSION_CODE before each new build
@@ -8,12 +8,12 @@
 // train (errors 90062 / 90186 — CFBundleShortVersionString must be higher than
 // the previously approved 7.1.0).
 //
-// Current values set for: 2026-06-20 11:45 UTC
-// iOS buildNumber: "2606201145"
-// Android versionCode: 26062011 (YYMMDDHH format — max allowed by Google Play is 2,100,000,000)
+// Current values set for: 2026-12-12 22:43 UTC
+// iOS buildNumber: "2612122243"
+// Android versionCode: 26121222 (YYMMDDHH format — max allowed by Google Play is 2,100,000,000)
 
-const BUILD_NUMBER = "2606201145";
-const VERSION_CODE = 26062011;
+const BUILD_NUMBER = "2612122243";
+const VERSION_CODE = 26121222;
 
 export default {
   expo: {
