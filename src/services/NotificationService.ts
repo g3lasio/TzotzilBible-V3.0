@@ -1,6 +1,7 @@
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 import { BibleService } from './BibleService';
+import DevocionalService, { localTodayISO } from './DevocionalService';
 
 // Configure notification handler
 Notifications.setNotificationHandler({
@@ -49,51 +50,98 @@ class NotificationService {
   }
 
   /**
-   * Schedule daily reading reminder
-   * @param hour Hour of the day (0-23)
-   * @param minute Minute of the hour (0-59)
+   * Recordatorio del Año Bíblico — NUEVO COMPORTAMIENTO (MAYORDOMO):
+   * ya no compite en la mañana. Es un aviso NOCTURNO (20:00) programado
+   * día por día, SOLO para los días cuya lectura sigue pendiente. El
+   * llamador (ReadingPlanService) dice si la lectura de hoy está
+   * pendiente; al completar el día, el aviso de esa noche se cancela
+   * (cancelPlanReminderForDate) y la serie se renueva al abrir la app.
+   *
+   * Se conserva la firma histórica (hour, minute) por compatibilidad,
+   * pero la hora efectiva del aviso es siempre las 20:00.
    */
-  async scheduleDailyReminder(hour: number, minute: number): Promise<string | null> {
+  async scheduleDailyReminder(_hour?: number, _minute?: number): Promise<string | null> {
+    await this.schedulePlanEveningReminder(14, true);
+    return null;
+  }
+
+  /**
+   * Programa los avisos nocturnos del plan para los próximos `days` días
+   * (20:00 hora local). El de HOY solo se programa si `todayPending`.
+   */
+  async schedulePlanEveningReminder(days: number = 14, todayPending: boolean = true): Promise<void> {
     try {
-      // Cancela solo los recordatorios del plan (no toca el versículo del día)
       await this.cancelDailyReminder();
 
-      // Request permissions
       const hasPermission = await this.requestPermissions();
       if (!hasPermission) {
         throw new Error('Notification permission not granted');
       }
 
-      // Schedule daily notification
-      const notificationId = await Notifications.scheduleNotificationAsync({
-        content: {
-          title: '📖 Lectura Bíblica Diaria',
-          body: 'Es hora de leer tu plan de estudio bíblico. ¡No pierdas tu racha!',
-          sound: true,
-          priority: Notifications.AndroidNotificationPriority.HIGH,
-          data: { type: 'reading_plan_reminder' },
-        },
-        trigger: {
-          type: Notifications.SchedulableTriggerInputTypes.DAILY,
-          hour,
-          minute,
-        },
-      });
+      if (Platform.OS === 'android') {
+        await Notifications.setNotificationChannelAsync('reading-plan', {
+          name: 'Plan de Lectura',
+          importance: Notifications.AndroidImportance.HIGH,
+          vibrationPattern: [0, 250, 250, 250],
+          lightColor: '#9A6A1F',
+        });
+      }
 
-      console.log('Daily reminder scheduled:', notificationId);
-      return notificationId;
+      const now = new Date();
+      for (let i = 0; i < days; i++) {
+        const date = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i, 20, 0, 0, 0);
+        if (date.getTime() <= now.getTime()) continue; // las 20:00 de hoy ya pasaron
+        if (i === 0 && !todayPending) continue; // hoy ya se leyó: sin aviso
+        const fecha = localTodayISO(date);
+        await Notifications.scheduleNotificationAsync({
+          content: {
+            title: '📖 Tu lectura del Año Bíblico sigue pendiente',
+            body: 'Aún tienes la lectura de hoy por hacer. Unos minutos antes de cerrar el día mantienen viva tu racha.',
+            sound: true,
+            priority: Notifications.AndroidNotificationPriority.HIGH,
+            data: { type: 'reading_plan_reminder', fecha },
+          },
+          trigger: {
+            type: Notifications.SchedulableTriggerInputTypes.DATE,
+            date,
+          },
+        });
+      }
+      console.log(`Plan evening reminders scheduled for ${days} days`);
     } catch (error) {
-      console.error('Error scheduling daily reminder:', error);
-      return null;
+      console.error('Error scheduling plan evening reminder:', error);
+    }
+  }
+
+  /** Cancela el aviso nocturno del plan de una fecha concreta (YYYY-MM-DD). */
+  async cancelPlanReminderForDate(fecha: string): Promise<void> {
+    try {
+      const scheduled = await Notifications.getAllScheduledNotificationsAsync();
+      for (const notification of scheduled) {
+        if (
+          notification.content.data?.type === 'reading_plan_reminder' &&
+          notification.content.data?.fecha === fecha
+        ) {
+          await Notifications.cancelScheduledNotificationAsync(notification.identifier);
+        }
+      }
+    } catch (error) {
+      console.error('Error cancelling plan reminder for date:', error);
     }
   }
 
   /**
-   * Programa la notificación «Versículo del Día» CON el versículo real de
-   * cada fecha (el sembrado por fecha de BibleService.getDailyPromise).
-   * Una notificación repetitiva diaria tendría el texto fijo, así que se
-   * programan los próximos `days` días como disparos únicos con su propio
-   * versículo; la app los renueva al abrir Ajustes.
+   * Programa la notificación de las 7:00 AM — ahora es la de MAYORDOMO:
+   * lleva el TEMA y el VERSÍCULO de la tarjeta de cada fecha, servidos
+   * por el backend (o la caché del mes). Al tocarla se abre la tarjeta
+   * (data.fecha). Si una fecha no tiene tarjeta (fuera del año del
+   * devocional o sin datos), cae al versículo sembrado por fecha de
+   * BibleService.getDailyPromise, como antes.
+   *
+   * El tipo de datos se mantiene «daily_verse» para que las
+   * cancelaciones existentes sigan encontrando estas notificaciones.
+   * Se programan los próximos `days` días como disparos únicos con su
+   * propio contenido; la app los renueva al abrir Ajustes.
    */
   async scheduleDailyVerse(hour: number, minute: number, days: number = 14): Promise<void> {
     try {
@@ -106,7 +154,7 @@ class NotificationService {
 
       if (Platform.OS === 'android') {
         await Notifications.setNotificationChannelAsync('daily-verse', {
-          name: 'Versículo del Día',
+          name: 'MAYORDOMO · Devocional del día',
           importance: Notifications.AndroidImportance.HIGH,
           vibrationPattern: [0, 250, 250, 250],
           lightColor: '#9A6A1F',
@@ -117,14 +165,25 @@ class NotificationService {
       for (let i = 0; i < days; i++) {
         const date = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i, hour, minute, 0, 0);
         if (date.getTime() <= now.getTime()) continue; // esa hora ya pasó hoy
-        const verse = await BibleService.getDailyPromise(date);
+        const fecha = localTodayISO(date);
+        const card = await DevocionalService.getCard(fecha).catch(() => null);
+        let body: string;
+        if (card) {
+          const verse = card.versiculo_texto.length > 130
+            ? `${card.versiculo_texto.slice(0, 130).trimEnd()}…`
+            : card.versiculo_texto;
+          body = `${card.semana_tema} — «${verse}» ${card.versiculo_referencia}`;
+        } else {
+          const verse = await BibleService.getDailyPromise(date);
+          body = verse.reference ? `${verse.text} — ${verse.reference}` : verse.text;
+        }
         await Notifications.scheduleNotificationAsync({
           content: {
-            title: '🌅 Versículo del día',
-            body: verse.reference ? `${verse.text} — ${verse.reference}` : verse.text,
+            title: '🌅 MAYORDOMO · Tu devocional de hoy',
+            body,
             sound: true,
             priority: Notifications.AndroidNotificationPriority.HIGH,
-            data: { type: 'daily_verse' },
+            data: { type: 'daily_verse', fecha },
           },
           trigger: {
             type: Notifications.SchedulableTriggerInputTypes.DATE,
@@ -132,9 +191,9 @@ class NotificationService {
           },
         });
       }
-      console.log(`Daily verse notifications scheduled for ${days} days`);
+      console.log(`MAYORDOMO morning notifications scheduled for ${days} days`);
     } catch (error) {
-      console.error('Error scheduling daily verse:', error);
+      console.error('Error scheduling MAYORDOMO notifications:', error);
     }
   }
 

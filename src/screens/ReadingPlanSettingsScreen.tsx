@@ -10,7 +10,6 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
-import DateTimePicker from '@react-native-community/datetimepicker';
 import ReadingPlanService from '../services/ReadingPlanService';
 import { UserReadingPlan, ReadingPlanStats } from '../types/readingPlan';
 import { useTheme, ThemeColors } from '../theme/ThemeContext';
@@ -22,8 +21,6 @@ const ReadingPlanSettingsScreen = () => {
   const [userPlan, setUserPlan] = useState<UserReadingPlan | null>(null);
   const [stats, setStats] = useState<ReadingPlanStats | null>(null);
   const [reminderEnabled, setReminderEnabled] = useState(false);
-  const [reminderTime, setReminderTime] = useState(new Date());
-  const [showTimePicker, setShowTimePicker] = useState(false);
 
   useEffect(() => {
     loadSettings();
@@ -37,13 +34,6 @@ const ReadingPlanSettingsScreen = () => {
       if (plan) {
         setUserPlan(plan);
         setReminderEnabled(plan.reminderEnabled);
-        
-        // Parse reminder time
-        const [hours, minutes] = plan.reminderTime.split(':');
-        const time = new Date();
-        time.setHours(parseInt(hours, 10));
-        time.setMinutes(parseInt(minutes, 10));
-        setReminderTime(time);
       }
       
       setStats(statistics);
@@ -55,25 +45,10 @@ const ReadingPlanSettingsScreen = () => {
   const handleReminderToggle = async (value: boolean) => {
     try {
       setReminderEnabled(value);
-      const timeString = `${reminderTime.getHours().toString().padStart(2, '0')}:${reminderTime.getMinutes().toString().padStart(2, '0')}`;
-      await ReadingPlanService.updateReminderSettings(value, timeString);
+      // La hora del aviso es fija (20:00); se guarda '20:00' en el plan.
+      await ReadingPlanService.updateReminderSettings(value, '20:00');
     } catch (error: any) {
       alert(error.message || 'Error al actualizar recordatorio');
-    }
-  };
-
-  const handleTimeChange = async (event: any, selectedTime?: Date) => {
-    setShowTimePicker(Platform.OS === 'ios');
-    
-    if (selectedTime) {
-      setReminderTime(selectedTime);
-      const timeString = `${selectedTime.getHours().toString().padStart(2, '0')}:${selectedTime.getMinutes().toString().padStart(2, '0')}`;
-      
-      try {
-        await ReadingPlanService.updateReminderSettings(reminderEnabled, timeString);
-      } catch (error: any) {
-        alert(error.message || 'Error al actualizar hora');
-      }
     }
   };
 
@@ -151,15 +126,16 @@ const ReadingPlanSettingsScreen = () => {
           )}
         </View>
 
-        {/* Reminder Section */}
+        {/* Reminder Section — aviso nocturno fijo (20:00), solo si la
+            lectura del día sigue pendiente. La mañana es de MAYORDOMO. */}
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Recordatorio Diario</Text>
-          
+          <Text style={styles.sectionTitle}>Recordatorio del Plan</Text>
+
           <View style={styles.settingRow}>
             <View style={styles.settingInfo}>
               <Text style={styles.settingLabel}>Activar Recordatorio</Text>
               <Text style={styles.settingDescription}>
-                Recibe una notificación diaria para leer la Biblia
+                Aviso a las 8:00 PM, solo si la lectura del día sigue pendiente
               </Text>
             </View>
             <Switch
@@ -171,29 +147,10 @@ const ReadingPlanSettingsScreen = () => {
           </View>
 
           {reminderEnabled && (
-            <TouchableOpacity
-              style={styles.timeSelector}
-              onPress={() => setShowTimePicker(true)}
-            >
+            <View style={styles.timeSelector}>
               <Ionicons name="time-outline" size={24} color={colors.accent} />
-              <Text style={styles.timeText}>
-                {reminderTime.toLocaleTimeString('es-ES', {
-                  hour: '2-digit',
-                  minute: '2-digit',
-                })}
-              </Text>
-              <Ionicons name="chevron-forward" size={20} color={colors.textMuted} />
-            </TouchableOpacity>
-          )}
-
-          {showTimePicker && (
-            <DateTimePicker
-              value={reminderTime}
-              mode="time"
-              is24Hour={true}
-              display="default"
-              onChange={handleTimeChange}
-            />
+              <Text style={styles.timeText}>8:00 PM · solo si falta la lectura de hoy</Text>
+            </View>
           )}
         </View>
 

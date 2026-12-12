@@ -105,21 +105,32 @@ export default function SettingsScreen() {
       try {
         const granted = await NotificationService.requestPermissions();
         if (!granted) { Alert.alert('Permisos requeridos', 'Activa las notificaciones en los ajustes del sistema.'); return; }
-        // Programa de verdad el recordatorio del plan, a la hora del plan
-        // (o 8:00 si aún no hay plan activo).
-        let hour = 8, minute = 0;
+        // El recordatorio del plan es ahora el aviso nocturno (20:00),
+        // solo si la lectura del día sigue pendiente.
+        let scheduled = false;
         try {
           const ReadingPlanService = (await import('../services/ReadingPlanService')).default;
           await ReadingPlanService.loadPlans();
-          const plan = await ReadingPlanService.getUserPlan();
-          if (plan?.reminderTime) {
-            const [h, m] = plan.reminderTime.split(':');
-            hour = parseInt(h, 10); minute = parseInt(m, 10);
+          if (await ReadingPlanService.hasActivePlan()) {
+            await ReadingPlanService.updateReminderSettings(true, '20:00');
+            scheduled = true;
           }
         } catch (e) {}
-        await NotificationService.scheduleDailyReminder(hour, minute);
+        if (!scheduled) {
+          await NotificationService.schedulePlanEveningReminder(14, true);
+        }
       } catch (e) {}
-    } else { try { await NotificationService.cancelDailyReminder(); } catch (e) {} }
+    } else {
+      try {
+        const ReadingPlanService = (await import('../services/ReadingPlanService')).default;
+        await ReadingPlanService.loadPlans();
+        if (await ReadingPlanService.hasActivePlan()) {
+          await ReadingPlanService.updateReminderSettings(false, '20:00');
+        } else {
+          await NotificationService.cancelDailyReminder();
+        }
+      } catch (e) { try { await NotificationService.cancelDailyReminder(); } catch (_) {} }
+    }
     setReadingReminderEnabled(value); saveSetting('readingReminderEnabled', value);
   };
 
@@ -285,9 +296,9 @@ export default function SettingsScreen() {
 
         <View style={styles.section}>
           <Text style={[styles.sectionTitle, { color: COLORS.notifications, textShadowColor: COLORS.notifications }]}>NOTIFICACIONES</Text>
-          <SettingRow icon="weather-sunset-up" iconColor={COLORS.notifications} title="Versículo del Día" desc="Cada mañana a las 7:00 AM, con el versículo de ese día"
+          <SettingRow icon="weather-sunset-up" iconColor={COLORS.notifications} title="MAYORDOMO · Devocional del día" desc="Cada mañana a las 7:00 AM: el tema y el versículo de tu devocional"
             right={<Switch value={dailyVerseEnabled} onValueChange={handleDailyVerseToggle} trackColor={{ false: colors.surfaceAlt, true: colors.accentSoft }} thumbColor={dailyVerseEnabled ? COLORS.notifications : colors.textMuted} />} />
-          <SettingRow icon="book-clock-outline" iconColor={COLORS.notifications} title="Recordatorio del Plan" desc="Aviso diario para continuar tu plan de lectura"
+          <SettingRow icon="book-clock-outline" iconColor={COLORS.notifications} title="Recordatorio del Plan" desc="Aviso a las 8:00 PM, solo si la lectura del día sigue pendiente"
             right={<Switch value={readingReminderEnabled} onValueChange={handleReadingReminderToggle} trackColor={{ false: colors.surfaceAlt, true: colors.accentSoft }} thumbColor={readingReminderEnabled ? COLORS.notifications : colors.textMuted} />} />
         </View>
 

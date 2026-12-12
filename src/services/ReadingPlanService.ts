@@ -8,6 +8,7 @@ import {
   DayReading,
 } from '../types/readingPlan';
 import NotificationService from './NotificationService';
+import { localTodayISO } from './DevocionalService';
 import { translateBookName, toEnglishBookName } from '../constants/bookNameMapping';
 
 // Storage keys
@@ -315,6 +316,9 @@ class ReadingPlanService {
       return; // Already completed, do nothing
     }
 
+    // ¿Era la lectura «de hoy» (el día corriente del plan)?
+    const wasCurrentDay = userPlan.currentDay === day;
+
     // Add to completed days
     userPlan.completedDays.push(day);
     userPlan.completedDays.sort((a, b) => a - b); // Keep sorted
@@ -331,6 +335,25 @@ class ReadingPlanService {
       STORAGE_KEY_COMPLETED_DAYS,
       JSON.stringify(userPlan.completedDays)
     );
+
+    // Aviso nocturno del plan: si se completó la lectura de hoy, el aviso
+    // de ESTA noche se cancela (la serie se renueva sin reponerlo hoy).
+    if (userPlan.reminderEnabled) {
+      try {
+        const pending = !(await this.isCurrentDayCompleted());
+        await NotificationService.schedulePlanEveningReminder(14, pending);
+        if (wasCurrentDay) {
+          await NotificationService.cancelPlanReminderForDate(localTodayISO());
+        }
+      } catch (e) { /* las notificaciones nunca bloquean el plan */ }
+    }
+  }
+
+  /** ¿El día corriente del plan ya está completado? */
+  async isCurrentDayCompleted(): Promise<boolean> {
+    const userPlan = await this.getUserPlan();
+    if (!userPlan) return true;
+    return userPlan.completedDays.includes(userPlan.currentDay);
   }
 
   /**
@@ -460,15 +483,15 @@ class ReadingPlanService {
 
     await AsyncStorage.setItem(STORAGE_KEY_USER_PLAN, JSON.stringify(userPlan));
 
-    // Schedule or cancel notifications based on enabled status
+    // El recordatorio del plan ya no es por la mañana: es el aviso
+    // nocturno de las 20:00, solo si la lectura del día sigue pendiente.
+    // (El parámetro `time` se guarda por compatibilidad; la hora del
+    // aviso es fija a las 20:00.)
     if (enabled) {
-      const [hours, minutes] = time.split(':');
-      await NotificationService.scheduleDailyReminder(
-        parseInt(hours, 10),
-        parseInt(minutes, 10)
-      );
+      const pending = !(await this.isCurrentDayCompleted());
+      await NotificationService.schedulePlanEveningReminder(14, pending);
     } else {
-      // Solo el recordatorio del plan: no borrar el versículo del día
+      // Solo el recordatorio del plan: no borrar el devocional de MAYORDOMO
       await NotificationService.cancelDailyReminder();
     }
   }
