@@ -155,8 +155,8 @@ export default function HomeScreen() {
             : navigation.navigate('MainTabs', { screen: 'BibleTab' } as any)}
           activeOpacity={0.85}
         >
-          <View style={[styles.heroIcon, { backgroundColor: colors.accentSoft }]}>
-            <MaterialCommunityIcons name="book-open-page-variant" size={34} color={colors.accent} />
+          <View style={[styles.heroIcon, { backgroundColor: colors.accentFill }]}>
+            <MaterialCommunityIcons name="book-open-page-variant" size={34} color={colors.accentOnFill} />
           </View>
           <View style={styles.rowTexts}>
             <Text style={[styles.heroTitle, { color: colors.text }]}>
@@ -238,7 +238,7 @@ export default function HomeScreen() {
 
         {/* 4 · ESCUCHAR HOY */}
         <TouchableOpacity
-          style={[styles.listenButton, { backgroundColor: colors.accent }]}
+          style={[styles.listenButton, { backgroundColor: colors.accentFill }]}
           onPress={handleListenToday}
           activeOpacity={0.85}
           accessibilityLabel="Escuchar hoy"
@@ -246,13 +246,13 @@ export default function HomeScreen() {
           <MaterialCommunityIcons
             name={audioState.status === 'playing' ? 'pause' : 'play'}
             size={40}
-            color={colors.surface}
+            color={colors.accentOnFill}
           />
           <View style={styles.listenTexts}>
-            <Text style={[styles.listenTitle, { color: colors.surface }]}>
+            <Text style={[styles.listenTitle, { color: colors.accentOnFill }]}>
               {audioState.status === 'playing' ? 'Pausar' : audioState.status === 'paused' ? 'Seguir escuchando' : 'Escuchar hoy'}
             </Text>
-            <Text style={[styles.listenSubtitle, { color: colors.surface }]}>
+            <Text style={[styles.listenSubtitle, { color: colors.accentOnFill }]}>
               {isListeningThis
                 ? `${audioState.bookName} ${audioState.chapter} · versículo ${audioState.verseIndex + 1} de ${audioState.totalVerses}`
                 : `El capítulo de hoy en tzotzil · ${promiseReference}`}
@@ -264,7 +264,7 @@ export default function HomeScreen() {
               style={styles.stopButton}
               accessibilityLabel="Detener"
             >
-              <MaterialCommunityIcons name="stop" size={28} color={colors.surface} />
+              <MaterialCommunityIcons name="stop" size={28} color={colors.accentOnFill} />
             </TouchableOpacity>
           )}
         </TouchableOpacity>

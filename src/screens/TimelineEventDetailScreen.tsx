@@ -275,7 +275,7 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
   },
   dateBadge: {
     alignSelf: 'center',
-    backgroundColor: colors.accent,
+    backgroundColor: colors.accentFill,
     paddingHorizontal: 20,
     paddingVertical: 8,
     borderRadius: 20,
@@ -285,7 +285,7 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
   dateBadgeText: {
     fontSize: 16,
     fontWeight: 'bold',
-    color: colors.surface,
+    color: colors.accentOnFill,
   },
   eventTitle: {
     fontSize: 24,
@@ -450,14 +450,14 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     marginBottom: 24,
   },
   backButton: {
-    backgroundColor: colors.accent,
+    backgroundColor: colors.accentFill,
     paddingHorizontal: 24,
     paddingVertical: 12,
     borderRadius: 8,
   },
   backButtonText: {
     fontSize: 16,
-    color: colors.surface,
+    color: colors.accentOnFill,
     fontWeight: '600',
   },
 });

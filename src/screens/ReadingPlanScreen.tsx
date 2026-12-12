@@ -211,7 +211,7 @@ const ReadingPlanScreen = () => {
           </View>
           <View style={styles.todayCardRight}>
             <View style={styles.todayStartButton}>
-              <Ionicons name="play" size={20} color={colors.background} />
+              <Ionicons name="play" size={20} color={colors.accentOnFill} />
             </View>
           </View>
         </TouchableOpacity>
@@ -268,7 +268,7 @@ const ReadingPlanScreen = () => {
               {/* Checkbox */}
               <View style={[styles.checkbox, item.isCompleted && styles.checkboxCompleted]}>
                 {item.isCompleted ? (
-                  <Ionicons name="checkmark" size={18} color={colors.background} />
+                  <Ionicons name="checkmark" size={18} color={colors.accentOnFill} />
                 ) : isLocked ? (
                   <Ionicons name="lock-closed" size={14} color={colors.textMuted} />
                 ) : null}
@@ -447,7 +447,7 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: colors.accent,
+    backgroundColor: colors.accentFill,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -542,8 +542,8 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     flexShrink: 0,
   },
   checkboxCompleted: {
-    backgroundColor: colors.accent,
-    borderColor: colors.accent,
+    backgroundColor: colors.accentFill,
+    borderColor: colors.accentFill,
   },
   dayInfo: { flex: 1 },
   dayText: {
@@ -567,7 +567,7 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     color: colors.textMuted,
   },
   currentBadge: {
-    backgroundColor: colors.accent,
+    backgroundColor: colors.accentFill,
     borderRadius: 4,
     paddingHorizontal: 6,
     paddingVertical: 2,
@@ -576,7 +576,7 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
   currentBadgeText: {
     fontSize: 10,
     fontWeight: '700',
-    color: colors.background,
+    color: colors.accentOnFill,
     letterSpacing: 0.5,
   },
 });

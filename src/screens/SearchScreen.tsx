@@ -145,13 +145,13 @@ export default function SearchScreen() {
           <TouchableOpacity
             style={[
               styles.searchButton,
-              { backgroundColor: colors.accent },
+              { backgroundColor: colors.accentFill },
               (!searchQuery.trim() || loading) && styles.searchButtonDisabled,
             ]}
             onPress={() => handleSearch()}
             disabled={loading || !searchQuery.trim()}
           >
-            <Text style={[styles.searchButtonText, { color: colors.surface }]}>Buscar</Text>
+            <Text style={[styles.searchButtonText, { color: colors.accentOnFill }]}>Buscar</Text>
           </TouchableOpacity>
         </View>
 

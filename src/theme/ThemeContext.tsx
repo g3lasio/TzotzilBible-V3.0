@@ -2,8 +2,11 @@
  * ThemeContext — Temas de lectura (Fase 2).
  *
  * Tres temas (claro, oscuro, sepia): papel y tinta con el verde de la
- * casa — verde neón (#00ff88) en oscuro, esmeralda oscuro en claro y
- * oliva-esmeralda en sepia, todos validados contra su fondo.
+ * casa. El verde neón (#00ff88) es la identidad en los tres: en oscuro
+ * va directo sobre el fondo; en claro viaja contrastado por diseño —
+ * sobre contenedor oscuro (accentContainer) o como relleno con texto
+ * casi negro encima (accentFill) — y el esmeralda oscuro queda como
+ * respaldo para texto suelto. En sepia la misma lógica en clave cálida.
  * Texto de lectura en serif con interlineado 1.6 y tamaños S/M/L/XL.
  * La elección se guarda en AsyncStorage y se aplica en toda la app.
  */
@@ -20,8 +23,23 @@ export interface ThemeColors {
   surfaceAlt: string;
   text: string;
   textMuted: string;
+  /** Acento como texto suelto sobre el fondo del tema (pasa AA en su fondo). */
   accent: string;
   accentSoft: string;
+  /**
+   * Contenedor oscuro de acento y su contenido: el neón no pasa como texto
+   * sobre fondos claros, así que viaja sobre un contenedor oscuro (#0a0e14)
+   * con contraste altísimo (14.42:1). En sepia el contenedor es cálido.
+   */
+  accentContainer: string;
+  accentOnContainer: string;
+  /**
+   * Relleno de acento para botones primarios y su contenido: relleno neón
+   * con texto casi negro encima (#052e1b sobre #00ff88 = 11.08:1). En sepia
+   * el relleno es el oliva-esmeralda con texto papel (6.09:1).
+   */
+  accentFill: string;
+  accentOnFill: string;
   border: string;
   danger: string;
 }
@@ -34,8 +52,14 @@ const THEMES: Record<ThemeName, ThemeColors> = {
     text: '#2b2118',
     textMuted: '#7a6a55',
     // Verde esmeralda oscuro: 5.76:1 sobre el fondo claro (WCAG AA).
+    // Es el RESPALDO para texto suelto; la identidad (neón) va en los
+    // contenedores y rellenos de abajo, contrastada por diseño.
     accent: '#00703c',
     accentSoft: '#dcefe0',
+    accentContainer: '#0a0e14',
+    accentOnContainer: '#00ff88',
+    accentFill: '#00ff88',
+    accentOnFill: '#052e1b',
     border: '#e2d7c3',
     danger: '#b3261e',
   },
@@ -48,6 +72,10 @@ const THEMES: Record<ThemeName, ThemeColors> = {
     // Verde neón de la identidad original de la app (13.77:1 sobre el fondo).
     accent: '#00ff88',
     accentSoft: '#143622',
+    accentContainer: '#0a0e14',
+    accentOnContainer: '#00ff88',
+    accentFill: '#00ff88',
+    accentOnFill: '#052e1b',
     border: '#3d342a',
     danger: '#e57373',
     },
@@ -60,6 +88,12 @@ const THEMES: Record<ThemeName, ThemeColors> = {
     // Verde oliva-esmeralda oscuro: 5.50:1 sobre el fondo sepia (WCAG AA).
     accent: '#446512',
     accentSoft: '#e3ddb0',
+    // Misma lógica de contraste, en clave cálida: contenedor oscuro cálido
+    // con texto papel (11.01:1) y relleno oliva con texto papel (6.09:1).
+    accentContainer: '#3a2c1c',
+    accentOnContainer: '#f3e7cf',
+    accentFill: '#446512',
+    accentOnFill: '#fbf3df',
     border: '#d9c294',
     danger: '#a52a21',
   },

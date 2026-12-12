@@ -352,8 +352,8 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     backgroundColor: colors.surface,
   },
   filterButtonActive: {
-    backgroundColor: colors.accent,
-    borderColor: colors.accent,
+    backgroundColor: colors.accentFill,
+    borderColor: colors.accentFill,
   },
   filterButtonText: {
     fontSize: 12,
@@ -362,7 +362,7 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     fontWeight: '600',
   },
   filterButtonTextActive: {
-    color: colors.background,
+    color: colors.accentOnFill,
   },
   scrollView: {
     flex: 1,

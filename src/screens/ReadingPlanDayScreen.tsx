@@ -460,7 +460,7 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.accent,
+    backgroundColor: colors.accentFill,
     borderRadius: 12,
     paddingVertical: 16,
     paddingHorizontal: 24,
@@ -470,7 +470,7 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
   startButtonText: {
     fontSize: 16,
     fontWeight: '600',
-    color: colors.background,
+    color: colors.accentOnFill,
   },
   completeButton: {
     flexDirection: 'row',

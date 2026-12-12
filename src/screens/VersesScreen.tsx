@@ -749,16 +749,16 @@ export default function VersesScreen() {
           {!focusMode && (
           <View style={styles.listenBar}>
             <TouchableOpacity
-              style={[styles.listenChapterButton, { backgroundColor: colors.accent }]}
+              style={[styles.listenChapterButton, { backgroundColor: colors.accentFill }]}
               onPress={listenChapter}
               activeOpacity={0.85}
             >
               <MaterialCommunityIcons
                 name={audioState.status === 'playing' && audioState.bookName === book && audioState.chapter === chapter ? 'pause' : 'play'}
                 size={26}
-                color={colors.surface}
+                color={colors.accentOnFill}
               />
-              <Text style={[styles.listenChapterText, { color: colors.surface }]}>
+              <Text style={[styles.listenChapterText, { color: colors.accentOnFill }]}>
                 {audioState.status !== 'idle' && audioState.bookName === book && audioState.chapter === chapter
                   ? `Escuchando · ${audioState.verseIndex + 1} de ${audioState.totalVerses}`
                   : 'Escuchar capítulo'}
@@ -1325,7 +1325,7 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     width: 30,
     height: 30,
     borderRadius: 15,
-    backgroundColor: colors.accent,
+    backgroundColor: colors.accentFill,
     justifyContent: 'center',
     alignItems: 'center',
     shadowColor: colors.accent,
@@ -1337,7 +1337,7 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
   parallelVerseNumber: {
     fontSize: 14,
     fontWeight: 'bold',
-    color: colors.background,
+    color: colors.accentOnFill,
   },
   parallelMenuButton: {
     width: 30,
@@ -1401,14 +1401,14 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     width: 32,
     height: 32,
     borderRadius: 16,
-    backgroundColor: colors.accent,
+    backgroundColor: colors.accentFill,
     justifyContent: 'center',
     alignItems: 'center',
   },
   verseNumber: {
     fontSize: 14,
     fontWeight: 'bold',
-    color: colors.background,
+    color: colors.accentOnFill,
   },
   verseHeaderLeft: {
     flexDirection: 'row',
@@ -1738,7 +1738,7 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
   floatingButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: colors.accent,
+    backgroundColor: colors.accentFill,
     paddingHorizontal: 20,
     paddingVertical: 12,
     borderRadius: 25,
@@ -1754,7 +1754,7 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     opacity: 0.5,
   },
   floatingButtonText: {
-    color: colors.surface,
+    color: colors.accentOnFill,
     fontSize: 14,
     fontWeight: 'bold',
   },
@@ -1784,7 +1784,7 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
   readingPlanButton: {
     flexDirection: 'row' as const,
     alignItems: 'center' as const,
-    backgroundColor: colors.accent,
+    backgroundColor: colors.accentFill,
     paddingHorizontal: 14,
     paddingVertical: 8,
     borderRadius: 20,
@@ -1795,7 +1795,7 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     opacity: 0.8,
   },
   readingPlanButtonText: {
-    color: colors.surface,
+    color: colors.accentOnFill,
     fontSize: 13,
     fontWeight: 'bold' as const,
   },

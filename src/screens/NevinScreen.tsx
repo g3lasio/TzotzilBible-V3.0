@@ -702,7 +702,7 @@ export default function NevinScreen() {
               <MaterialCommunityIcons 
                 name="send" 
                 size={18} 
-                color={inputMessage.trim() && !loading ? colors.background : colors.textMuted} 
+                color={inputMessage.trim() && !loading ? colors.accentOnFill : colors.textMuted} 
               />
             </TouchableOpacity>
           </View>
@@ -880,9 +880,9 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     padding: 13,
   },
 
-  // User bubble — solid cyan (Nebula Dark signature)
+  // User bubble — relleno de acento (neón) con texto oscuro encima
   userMessage: {
-    backgroundColor: colors.accent,
+    backgroundColor: colors.accentFill,
     borderBottomRightRadius: 4,
     maxWidth: '78%',
     ...Platform.select({
@@ -925,7 +925,7 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     color: colors.text,
   },
   userMessageText: {
-    color: colors.background,
+    color: colors.accentOnFill,
     fontWeight: '500',
   },
 
@@ -1002,7 +1002,7 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: colors.accent,
+    backgroundColor: colors.accentFill,
     justifyContent: 'center',
     alignItems: 'center',
     ...Platform.select({

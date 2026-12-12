@@ -124,7 +124,7 @@ export default function MomentsScreen() {
 
         <TouchableOpacity style={styles.newMomentButton} onPress={handleNewMoment}>
           <View style={styles.newMomentIcon}>
-            <MaterialCommunityIcons name="plus" size={24} color={colors.surface} />
+            <MaterialCommunityIcons name="plus" size={24} color={colors.accentOnFill} />
           </View>
           <Text style={styles.newMomentText}>Iniciar nueva reflexión</Text>
         </TouchableOpacity>
@@ -229,7 +229,7 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: colors.accent,
+    backgroundColor: colors.accentFill,
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 14,
