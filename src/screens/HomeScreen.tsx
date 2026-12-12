@@ -15,9 +15,17 @@ import type { RootStackParamList } from '../types/navigation';
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
 
+interface PlanSummary {
+  currentDay: number;
+  completedDays: number;
+  progressPercentage: number;
+  currentStreak: number;
+}
+
 /**
- * Inicio (Fase 2): Escuchar hoy · Versículo del día · Continuar leyendo ·
- * Mi progreso. Botones grandes (≥48px) con icono y palabra.
+ * Inicio — Propuesta B «Sigue donde ibas»:
+ * 1) Continuar leyendo (protagonista) · 2) Año Bíblico (día, % y racha) ·
+ * 3) Versículo del día compacto · 4) Escuchar hoy · 5) Mi progreso y accesos.
  */
 export default function HomeScreen() {
   const navigation = useNavigation<NavigationProp>();
@@ -28,6 +36,7 @@ export default function HomeScreen() {
   const [lastPosition, setLastPosition] = useState<LastPosition | null>(null);
   const [chaptersRead, setChaptersRead] = useState(0);
   const [bookmarksCount, setBookmarksCount] = useState(0);
+  const [plan, setPlan] = useState<PlanSummary | null>(null);
   const [audioState, setAudioState] = useState<ChapterAudioState>(audioService.getState());
 
   useEffect(() => audioService.subscribe(setAudioState), []);
@@ -55,6 +64,24 @@ export default function HomeScreen() {
     setLastPosition(pos);
     setChaptersRead(chapters);
     setBookmarksCount(bookmarks.length);
+
+    try {
+      const ReadingPlanService = (await import('../services/ReadingPlanService')).default;
+      await ReadingPlanService.loadPlans();
+      const stats = await ReadingPlanService.getStats();
+      if (stats && stats.completedDays >= 0 && (await ReadingPlanService.hasActivePlan())) {
+        setPlan({
+          currentDay: stats.currentDay,
+          completedDays: stats.completedDays,
+          progressPercentage: stats.progressPercentage,
+          currentStreak: stats.currentStreak,
+        });
+      } else {
+        setPlan(null);
+      }
+    } catch (e) {
+      setPlan(null);
+    }
   }, []);
 
   useEffect(() => { loadDailyPromise(); }, [loadDailyPromise]);
@@ -120,7 +147,96 @@ export default function HomeScreen() {
         contentContainerStyle={styles.contentContainer}
         showsVerticalScrollIndicator={false}
       >
-        {/* ▶ ESCUCHAR HOY — botón gigante */}
+        {/* 1 · CONTINUAR LEYENDO — tarjeta protagonista */}
+        <TouchableOpacity
+          style={[styles.heroCard, { backgroundColor: colors.surface, borderColor: colors.accent }]}
+          onPress={() => lastPosition
+            ? goToVerse(lastPosition.book_name, lastPosition.chapter, lastPosition.verse)
+            : navigation.navigate('MainTabs', { screen: 'BibleTab' } as any)}
+          activeOpacity={0.85}
+        >
+          <View style={[styles.heroIcon, { backgroundColor: colors.accentSoft }]}>
+            <MaterialCommunityIcons name="book-open-page-variant" size={34} color={colors.accent} />
+          </View>
+          <View style={styles.rowTexts}>
+            <Text style={[styles.heroTitle, { color: colors.text }]}>
+              {lastPosition ? 'Continuar leyendo' : 'Empezar a leer'}
+            </Text>
+            <Text style={[styles.heroSubtitle, { color: colors.textMuted }]}>
+              {lastPosition
+                ? `${lastPosition.book_name} ${lastPosition.chapter}:${lastPosition.verse}`
+                : 'Abre la Biblia donde quieras comenzar'}
+            </Text>
+          </View>
+          <MaterialCommunityIcons name="chevron-right" size={28} color={colors.accent} />
+        </TouchableOpacity>
+
+        {/* 2 · AÑO BÍBLICO — día, % y racha (tocable → plan) */}
+        <TouchableOpacity
+          style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}
+          onPress={() => navigation.navigate('ReadingPlan')}
+          activeOpacity={0.85}
+        >
+          <View style={styles.cardHeader}>
+            <MaterialCommunityIcons name="book-clock" size={20} color={colors.accent} />
+            <Text style={[styles.cardTitle, { color: colors.accent }]}>Año Bíblico</Text>
+            {plan && plan.currentStreak > 0 && (
+              <View style={[styles.streakBadge, { backgroundColor: colors.accentSoft }]}>
+                <MaterialCommunityIcons name="fire" size={14} color={colors.accent} />
+                <Text style={[styles.streakText, { color: colors.accent }]}>{plan.currentStreak} días</Text>
+              </View>
+            )}
+          </View>
+          {plan ? (
+            <>
+              <Text style={[styles.planLine, { color: colors.text }]}>
+                Día {plan.currentDay} de 365 · {plan.progressPercentage}% completado
+              </Text>
+              <View style={[styles.progressTrack, { backgroundColor: colors.accentSoft }]}>
+                <View
+                  style={[
+                    styles.progressFill,
+                    { backgroundColor: colors.accent, width: `${Math.min(100, Math.max(0, plan.progressPercentage))}%` },
+                  ]}
+                />
+              </View>
+              <Text style={[styles.planHint, { color: colors.textMuted }]}>
+                {plan.completedDays} días terminados · Toca para ver la lectura de hoy
+              </Text>
+            </>
+          ) : (
+            <Text style={[styles.planLine, { color: colors.text }]}>
+              Lee toda la Biblia en un año, un día a la vez. Toca para empezar tu plan.
+            </Text>
+          )}
+        </TouchableOpacity>
+
+        {/* 3 · VERSÍCULO DEL DÍA — compacto */}
+        <View style={[styles.card, styles.compactCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+          <View style={styles.compactHeader}>
+            <MaterialCommunityIcons name="star-four-points" size={18} color={colors.accent} />
+            <Text style={[styles.compactTitle, { color: colors.accent }]}>Versículo del día</Text>
+            <TouchableOpacity
+              onPress={handleShare}
+              style={styles.shareIconButton}
+              accessibilityLabel="Compartir versículo del día"
+            >
+              <MaterialCommunityIcons name="share-variant" size={20} color={colors.accent} />
+            </TouchableOpacity>
+          </View>
+          {loading ? (
+            <ActivityIndicator size="small" color={colors.accent} style={styles.loader} />
+          ) : (
+            <TouchableOpacity onPress={openDailyVerse} activeOpacity={0.7}>
+              <Text style={[styles.promiseText, { color: colors.text, fontFamily: READING_FONT_FAMILY, fontSize, lineHeight }]}>
+                {dailyPromise}
+              </Text>
+              <Text style={[styles.referenceText, { color: colors.accent }]}>{promiseReference}</Text>
+            </TouchableOpacity>
+          )}
+        </View>
+
+        {/* 4 · ESCUCHAR HOY */}
         <TouchableOpacity
           style={[styles.listenButton, { backgroundColor: colors.accent }]}
           onPress={handleListenToday}
@@ -153,51 +269,7 @@ export default function HomeScreen() {
           )}
         </TouchableOpacity>
 
-        {/* VERSÍCULO DEL DÍA */}
-        <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-          <View style={styles.cardHeader}>
-            <MaterialCommunityIcons name="star-four-points" size={20} color={colors.accent} />
-            <Text style={[styles.cardTitle, { color: colors.accent }]}>Versículo del día</Text>
-          </View>
-          {loading ? (
-            <ActivityIndicator size="small" color={colors.accent} style={styles.loader} />
-          ) : (
-            <TouchableOpacity onPress={openDailyVerse} activeOpacity={0.7}>
-              <Text style={[styles.promiseText, { color: colors.text, fontFamily: READING_FONT_FAMILY, fontSize, lineHeight }]}>
-                {dailyPromise}
-              </Text>
-              <Text style={[styles.referenceText, { color: colors.accent }]}>{promiseReference}</Text>
-            </TouchableOpacity>
-          )}
-          <TouchableOpacity
-            style={[styles.shareButton, { borderColor: colors.accent }]}
-            onPress={handleShare}
-            activeOpacity={0.8}
-          >
-            <MaterialCommunityIcons name="share-variant" size={18} color={colors.accent} />
-            <Text style={[styles.shareButtonText, { color: colors.accent }]}>Compartir</Text>
-          </TouchableOpacity>
-        </View>
-
-        {/* CONTINUAR LEYENDO */}
-        {lastPosition && (
-          <TouchableOpacity
-            style={[styles.card, styles.rowCard, { backgroundColor: colors.surface, borderColor: colors.border }]}
-            onPress={() => goToVerse(lastPosition.book_name, lastPosition.chapter, lastPosition.verse)}
-            activeOpacity={0.8}
-          >
-            <MaterialCommunityIcons name="book-open-page-variant" size={30} color={colors.accent} />
-            <View style={styles.rowTexts}>
-              <Text style={[styles.rowTitle, { color: colors.text }]}>Continuar leyendo</Text>
-              <Text style={[styles.rowSubtitle, { color: colors.textMuted }]}>
-                {lastPosition.book_name} {lastPosition.chapter}:{lastPosition.verse}
-              </Text>
-            </View>
-            <MaterialCommunityIcons name="chevron-right" size={26} color={colors.textMuted} />
-          </TouchableOpacity>
-        )}
-
-        {/* MI PROGRESO */}
+        {/* 5 · MI PROGRESO */}
         <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
           <View style={styles.cardHeader}>
             <MaterialCommunityIcons name="chart-line" size={20} color={colors.accent} />
@@ -252,13 +324,32 @@ export default function HomeScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1 },
   contentContainer: { padding: 16, paddingBottom: 24 },
+  heroCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderRadius: 20,
+    borderWidth: 2,
+    padding: 20,
+    marginTop: 8,
+    marginBottom: 16,
+    minHeight: 92,
+  },
+  heroIcon: {
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  heroTitle: { fontSize: 20, fontWeight: '800' },
+  heroSubtitle: { fontSize: 14, marginTop: 3 },
+  rowTexts: { flex: 1, marginLeft: 14 },
   listenButton: {
     flexDirection: 'row',
     alignItems: 'center',
     borderRadius: 20,
     paddingVertical: 20,
     paddingHorizontal: 20,
-    marginTop: 8,
     marginBottom: 16,
     minHeight: 84,
   },
@@ -272,27 +363,34 @@ const styles = StyleSheet.create({
     padding: 20,
     marginBottom: 16,
   },
+  compactCard: { padding: 16 },
   cardHeader: { flexDirection: 'row', alignItems: 'center', marginBottom: 12 },
   cardTitle: { fontSize: 14, fontWeight: '800', marginLeft: 8, textTransform: 'uppercase', letterSpacing: 1 },
+  compactHeader: { flexDirection: 'row', alignItems: 'center', marginBottom: 8 },
+  compactTitle: { fontSize: 13, fontWeight: '800', marginLeft: 8, textTransform: 'uppercase', letterSpacing: 1, flex: 1 },
+  shareIconButton: { padding: 6 },
+  streakBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    marginLeft: 'auto',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 12,
+  },
+  streakText: { fontSize: 12, fontWeight: '700' },
+  planLine: { fontSize: 16, fontWeight: '600' },
+  progressTrack: {
+    height: 10,
+    borderRadius: 5,
+    marginTop: 12,
+    overflow: 'hidden',
+  },
+  progressFill: { height: '100%', borderRadius: 5 },
+  planHint: { fontSize: 12, marginTop: 8 },
   loader: { marginVertical: 24 },
   promiseText: { textAlign: 'left' },
   referenceText: { fontWeight: '700', fontSize: 15, marginTop: 12 },
-  shareButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 28,
-    paddingVertical: 12,
-    borderRadius: 25,
-    borderWidth: 1.5,
-    marginTop: 16,
-    minHeight: 48,
-  },
-  shareButtonText: { fontWeight: '600', fontSize: 14, marginLeft: 8 },
-  rowCard: { flexDirection: 'row', alignItems: 'center', minHeight: 76 },
-  rowTexts: { flex: 1, marginLeft: 14 },
-  rowTitle: { fontSize: 17, fontWeight: '700' },
-  rowSubtitle: { fontSize: 13, marginTop: 2 },
   statsRow: { flexDirection: 'row', justifyContent: 'space-around', alignItems: 'center' },
   statItem: { alignItems: 'center', flex: 1 },
   statNumber: { fontSize: 26, fontWeight: '800' },
