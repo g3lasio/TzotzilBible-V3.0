@@ -35,6 +35,7 @@ const MIME_TYPES = {
   '.css': 'text/css; charset=utf-8',
   '.json': 'application/json; charset=utf-8',
   '.png': 'image/png',
+  '.webp': 'image/webp',
   '.jpg': 'image/jpeg',
   '.jpeg': 'image/jpeg',
   '.gif': 'image/gif',
@@ -1031,6 +1032,25 @@ const server = http.createServer(async (req, res) => {
         return sendJSON(res, 404, { success: false, error: 'Formato de fecha inválido; usa /api/devocional/2027-01-01' });
       }
       return handleDevocionalFecha(req, res, fecha);
+    }
+
+    // Fondos del devocional — banco de imágenes en public/devocional-fondos/
+    // (el campo «fondo» de cada tarjeta apunta aquí: /devocional-fondos/fondo-MM-NN.webp)
+    if (pathname.startsWith('/devocional-fondos/') && method === 'GET') {
+      const fondosDir = path.join(BASE_DIR, 'public', 'devocional-fondos');
+      const fondoPath = path.join(fondosDir, pathname.slice('/devocional-fondos/'.length));
+      // Security: prevent directory traversal
+      if (!fondoPath.startsWith(fondosDir)) {
+        res.writeHead(403);
+        res.end('Forbidden');
+        return;
+      }
+      if (fs.existsSync(fondoPath) && fs.statSync(fondoPath).isFile()) {
+        return serveStaticFile(res, fondoPath);
+      }
+      res.writeHead(404, { 'Content-Type': 'text/plain' });
+      res.end('Not Found');
+      return;
     }
 
     // Legal pages
