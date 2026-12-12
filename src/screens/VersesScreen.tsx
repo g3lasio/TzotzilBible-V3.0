@@ -1379,7 +1379,7 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
   parallelVerseText: {
     fontSize: 13,
     lineHeight: 21,
-    color: '#e0ecf8',
+    color: colors.text,
   },
   verseHeader: {
     flexDirection: 'row',
