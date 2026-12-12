@@ -839,6 +839,89 @@ function handleVersionDownload(req, res, versionId) {
 loadVersionsMetadata();
 
 // ============================================================
+// DEVOCIONAL «BIBLIA DEL EMPRESARIO» API
+// El contenido vive en data/devocional-2027.json (generado por
+// scripts/build-devocional.mjs desde los markdown aprobados).
+// Corregir una tarjeta = editar ese JSON en el backend y
+// redesplegar el servidor; la app NO se recompila ni se
+// republica para actualizar el devocional.
+// ============================================================
+
+// Cache devotional cards in memory, indexed by date (YYYY-MM-DD)
+let devocionalPorFecha = null;
+
+function loadDevocional() {
+  try {
+    const devPath = path.join(BASE_DIR, 'data', 'devocional-2027.json');
+    if (fs.existsSync(devPath)) {
+      const data = JSON.parse(fs.readFileSync(devPath, 'utf-8'));
+      devocionalPorFecha = new Map();
+      for (const dia of data.dias) devocionalPorFecha.set(dia.fecha, dia);
+      console.log(`[Devocional] Loaded ${devocionalPorFecha.size} cards from devocional-2027.json`);
+    } else {
+      console.log('[Devocional] No devocional-2027.json found in data directory');
+      devocionalPorFecha = new Map();
+    }
+  } catch (error) {
+    console.error('[Devocional] Error loading devotional:', error);
+    devocionalPorFecha = new Map();
+  }
+}
+
+// "Today" for the devotional is the calendar date in
+// America/Los_Angeles (the audience lives in California);
+// the server itself may run in UTC, so we never use the
+// server's local date directly.
+function fechaHoyDevocional() {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'America/Los_Angeles',
+    year: 'numeric', month: '2-digit', day: '2-digit',
+  }).formatToParts(new Date());
+  const p = {};
+  for (const part of parts) p[part.type] = part.value;
+  return `${p.year}-${p.month}-${p.day}`;
+}
+
+// GET /api/devocional/hoy - Today's card (America/Los_Angeles date)
+function handleDevocionalHoy(req, res) {
+  if (!devocionalPorFecha) loadDevocional();
+  const fecha = fechaHoyDevocional();
+  const tarjeta = devocionalPorFecha.get(fecha);
+  if (!tarjeta) {
+    return sendJSON(res, 404, { success: false, error: `No hay tarjeta del devocional para hoy (${fecha})` });
+  }
+  sendJSON(res, 200, { success: true, tarjeta });
+}
+
+// GET /api/devocional/:fecha - Card for a specific date (YYYY-MM-DD)
+function handleDevocionalFecha(req, res, fecha) {
+  if (!devocionalPorFecha) loadDevocional();
+  const tarjeta = devocionalPorFecha.get(fecha);
+  if (!tarjeta) {
+    return sendJSON(res, 404, { success: false, error: `No hay tarjeta del devocional para la fecha ${fecha}` });
+  }
+  sendJSON(res, 200, { success: true, tarjeta });
+}
+
+// GET /api/devocional/mes/:anio-:mes - All cards of a month (client prefetch/cache)
+function handleDevocionalMes(req, res, anio, mes) {
+  if (!devocionalPorFecha) loadDevocional();
+  const prefix = `${anio}-${mes}`;
+  const tarjetas = [];
+  for (const tarjeta of devocionalPorFecha.values()) {
+    if (tarjeta.fecha.startsWith(prefix)) tarjetas.push(tarjeta);
+  }
+  tarjetas.sort((a, b) => a.fecha.localeCompare(b.fecha));
+  if (tarjetas.length === 0) {
+    return sendJSON(res, 404, { success: false, error: `No hay tarjetas del devocional para ${prefix}` });
+  }
+  sendJSON(res, 200, { success: true, anio: Number(anio), mes: Number(mes), total: tarjetas.length, tarjetas });
+}
+
+// Load devotional at startup
+loadDevocional();
+
+// ============================================================
 // HTTP SERVER - ZERO DEPENDENCIES
 // ============================================================
 const server = http.createServer(async (req, res) => {
@@ -929,6 +1012,25 @@ const server = http.createServer(async (req, res) => {
     if (pathname.startsWith('/api/versions/') && pathname.endsWith('/download') && method === 'GET') {
       const versionId = pathname.split('/')[3]; // /api/versions/:id/download
       return handleVersionDownload(req, res, versionId);
+    }
+
+    // Devocional «Biblia del Empresario» — content served from the backend
+    if (pathname === '/api/devocional/hoy' && method === 'GET') {
+      return handleDevocionalHoy(req, res);
+    }
+    if (pathname.startsWith('/api/devocional/mes/') && method === 'GET') {
+      const mesMatch = pathname.match(/^\/api\/devocional\/mes\/(\d{4})-(\d{2})$/);
+      if (!mesMatch) {
+        return sendJSON(res, 404, { success: false, error: 'Formato de mes inválido; usa /api/devocional/mes/2027-01' });
+      }
+      return handleDevocionalMes(req, res, mesMatch[1], mesMatch[2]);
+    }
+    if (pathname.startsWith('/api/devocional/') && method === 'GET') {
+      const fecha = pathname.split('/')[3]; // /api/devocional/:fecha
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha || '')) {
+        return sendJSON(res, 404, { success: false, error: 'Formato de fecha inválido; usa /api/devocional/2027-01-01' });
+      }
+      return handleDevocionalFecha(req, res, fecha);
     }
 
     // Legal pages
