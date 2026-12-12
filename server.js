@@ -365,6 +365,49 @@ async function fetchWithTimeout(fetchUrl, options, timeoutMs = ANTHROPIC_TIMEOUT
   }
 }
 
+// ============================================================
+// SLIM WEB DATA — all_verses_slim.json (tzotzil + RV1960)
+// Réplica de la generación de scripts/data/build_data.py: filas del
+// tzotzil ordenadas por (book_id, chapter, verse), nombre de libro
+// desde books.json y texto RV1960 por la misma llave ('' si falta).
+// Se construye una sola vez y queda en memoria (cadena serializada).
+// ============================================================
+let slimJsonCache = null;
+
+function buildSlimJsonFromMasters() {
+  if (slimJsonCache) return slimJsonCache;
+  try {
+    const mastersDir = path.join(BASE_DIR, 'data', 'masters');
+    const books = JSON.parse(fs.readFileSync(path.join(mastersDir, 'books.json'), 'utf-8'));
+    const bookName = {};
+    for (const b of books) bookName[b.id] = b.name;
+    const tzoRows = JSON.parse(fs.readFileSync(path.join(mastersDir, 'tzotzil.json'), 'utf-8'));
+    const rvRows = JSON.parse(fs.readFileSync(path.join(mastersDir, 'rv1960.json'), 'utf-8'));
+    const key = (r) => `${r.book_id}|${r.chapter}|${r.verse}`;
+    const rv = new Map();
+    for (const r of rvRows) rv.set(key(r), r.text);
+    const tzo = new Map();
+    for (const r of tzoRows) tzo.set(key(r), r);
+    const ordered = [...tzo.values()].sort((a, b) =>
+      a.book_id - b.book_id || a.chapter - b.chapter || a.verse - b.verse);
+    const slim = ordered.map((r, i) => ({
+      id: i + 1,
+      book_id: r.book_id,
+      book_name: bookName[r.book_id],
+      chapter: r.chapter,
+      verse: r.verse,
+      text_tzotzil: r.text,
+      text_spanish_rv1960: rv.get(key(r)) ?? '',
+    }));
+    slimJsonCache = JSON.stringify(slim);
+    console.log(`[Slim] Built all_verses_slim.json from masters: ${slim.length} verses`);
+    return slimJsonCache;
+  } catch (error) {
+    console.error('[Slim] Error building slim JSON from masters:', error);
+    return null;
+  }
+}
+
 // Serve a static file
 function serveStaticFile(res, filePath) {
   const ext = path.extname(filePath).toLowerCase();
@@ -1063,14 +1106,28 @@ const server = http.createServer(async (req, res) => {
       return;
     }
 
-    // Paquete de datos de la vista web (WebBibleService): tzotzil + RV1960
-    // en assets/server-packs/. Debe ir ANTES del fallback SPA: sin esta
-    // ruta, la petición recibía el index.html y la web quedaba sin
-    // versículos (response.json() tronaba contra el HTML).
+    // Paquete de datos de la vista web (WebBibleService): tzotzil + RV1960.
+    // Debe ir ANTES del fallback SPA: sin esta ruta, la petición recibía
+    // el index.html y la web quedaba sin versículos (response.json()
+    // tronaba contra el HTML). El archivo en assets/server-packs/ es un
+    // artefacto generado (gitignored, NO viaja a Railway): si no está en
+    // disco, se construye en memoria desde data/masters/ — la fuente de
+    // verdad versionada — con la misma lógica de build_data.py.
     if (pathname === '/all_verses_slim.json' && method === 'GET') {
       const slimPath = path.join(BASE_DIR, 'assets', 'server-packs', 'all_verses_slim.json');
       if (fs.existsSync(slimPath) && fs.statSync(slimPath).isFile()) {
         return serveStaticFile(res, slimPath);
+      }
+      const slimJson = buildSlimJsonFromMasters();
+      if (slimJson) {
+        res.writeHead(200, {
+          'Content-Type': 'application/json; charset=utf-8',
+          'Content-Length': Buffer.byteLength(slimJson),
+          'Cache-Control': 'public, max-age=86400',
+          'Access-Control-Allow-Origin': '*',
+        });
+        res.end(slimJson);
+        return;
       }
       res.writeHead(404, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ success: false, error: 'all_verses_slim.json not found on server' }));
