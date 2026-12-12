@@ -10,7 +10,7 @@ import { Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 export type ThemeName = 'claro' | 'oscuro' | 'sepia';
-export type FontSizeName = 'S' | 'M' | 'L' | 'XL';
+export type FontSizeName = 'S' | 'M' | 'L' | 'XL' | 'XXL' | 'XXXL';
 
 export interface ThemeColors {
   background: string;
@@ -66,6 +66,8 @@ export const FONT_SIZES: Record<FontSizeName, { fontSize: number; lineHeight: nu
   M: { fontSize: 19, lineHeight: 30 },
   L: { fontSize: 22, lineHeight: 35 },
   XL: { fontSize: 26, lineHeight: 42 },
+  XXL: { fontSize: 30, lineHeight: 48 },
+  XXXL: { fontSize: 34, lineHeight: 54 },
 };
 
 export const READING_FONT_FAMILY = Platform.select({
@@ -109,7 +111,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
         AsyncStorage.getItem(FONT_KEY),
       ]);
       if (t === 'claro' || t === 'oscuro' || t === 'sepia') setThemeNameState(t);
-      if (f === 'S' || f === 'M' || f === 'L' || f === 'XL') setFontSizeNameState(f);
+      if (f === 'S' || f === 'M' || f === 'L' || f === 'XL' || f === 'XXL' || f === 'XXXL') setFontSizeNameState(f);
     })();
   }, []);
 

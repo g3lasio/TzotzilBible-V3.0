@@ -6,6 +6,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Clipboard from 'expo-clipboard';
+import { useKeepAwake } from 'expo-keep-awake';
 import { BibleService } from '../services/BibleService';
 import { VerseService } from '../services/VerseService';
 import type { BibleVerse } from '../types/bible';
@@ -18,7 +19,7 @@ import VersionPickerModal from '../components/VersionPickerModal';
 import VersionPill from '../components/VersionPill';
 import BibleWheelPicker from '../components/BibleWheelPicker';
 import { TZOTZIL_VERSION, SECONDARY_VERSIONS, BibleVersion, getVersionById } from '../constants/bibleVersions';
-import { useTheme, READING_FONT_FAMILY, ThemeColors } from '../theme/ThemeContext';
+import { useTheme, READING_FONT_FAMILY, ThemeColors, FontSizeName } from '../theme/ThemeContext';
 import { userDataService } from '../services/UserDataService';
 import { audioService, ChapterAudioState } from '../services/AudioService';
 import { versionManager } from '../services/VersionManager';
@@ -71,6 +72,26 @@ const FAVORITES_KEY = 'verse_favorites';
 const SELECTED_VERSION_KEY = 'selected_secondary_version';
 const DISPLAY_MODE_KEY = 'display_mode';
 const FONT_SIZE_KEY = 'verse_font_size';
+const LINE_SPACING_KEY = 'verse_line_spacing';
+
+/** Pasos de tamaño de lectura: los de siempre + XL/XXL/XXXL (26/30/34 px). */
+type FontSizeStep = 'small' | 'medium' | 'large' | 'xlarge' | 'xxlarge' | 'xxxlarge';
+const FONT_STEPS: { key: FontSizeStep; themeName: FontSizeName; px: number }[] = [
+  { key: 'small', themeName: 'S', px: 16 },
+  { key: 'medium', themeName: 'M', px: 19 },
+  { key: 'large', themeName: 'L', px: 22 },
+  { key: 'xlarge', themeName: 'XL', px: 26 },
+  { key: 'xxlarge', themeName: 'XXL', px: 30 },
+  { key: 'xxxlarge', themeName: 'XXXL', px: 34 },
+];
+
+/** Interlineado de lectura: multiplicador sobre el interlineado del tema. */
+type LineSpacing = 'compact' | 'normal' | 'wide';
+const LINE_SPACING_MULTIPLIERS: Record<LineSpacing, number> = {
+  compact: 0.88,
+  normal: 1,
+  wide: 1.18,
+};
 
 export default function VersesScreen() {
   const route = useRoute<VersesRouteProp>();
@@ -93,11 +114,16 @@ export default function VersesScreen() {
   const [selectedVerse, setSelectedVerse] = useState<BibleVerse | null>(null);
   const [favorites, setFavorites] = useState<Set<string>>(new Set());
   const [highlights, setHighlights] = useState<Record<string, string>>({});
-  const [fontSize, setFontSize] = useState<'small' | 'medium' | 'large'>('medium');
+  const [fontSize, setFontSize] = useState<FontSizeStep>('medium');
+  const [lineSpacing, setLineSpacing] = useState<LineSpacing>('normal');
+  const [focusMode, setFocusMode] = useState(false);
   const [chaptersRead, setChaptersRead] = useState(0);
   const [canComplete, setCanComplete] = useState(false);
   const [wheelPickerVisible, setWheelPickerVisible] = useState(false);
   const [audioState, setAudioState] = useState<ChapterAudioState>(audioService.getState());
+
+  // Pantalla despierta mientras se lee un capítulo (se libera al salir).
+  useKeepAwake();
 
   useEffect(() => audioService.subscribe(setAudioState), []);
   // Al salir del capítulo o cambiar de capítulo, el audio se detiene.
@@ -142,10 +168,11 @@ export default function VersesScreen() {
 
   const loadPreferences = async () => {
     try {
-      const [savedVersion, savedDisplayMode, savedFontSize] = await Promise.all([
+      const [savedVersion, savedDisplayMode, savedFontSize, savedLineSpacing] = await Promise.all([
         AsyncStorage.getItem(SELECTED_VERSION_KEY),
         AsyncStorage.getItem(DISPLAY_MODE_KEY),
         AsyncStorage.getItem(FONT_SIZE_KEY),
+        AsyncStorage.getItem(LINE_SPACING_KEY),
       ]);
       
       let normalizedVersion = DEFAULT_SECONDARY_VERSION;
@@ -163,12 +190,15 @@ export default function VersesScreen() {
         setDisplayMode(savedDisplayMode as DisplayMode);
       }
       
-      if (savedFontSize !== null && ['small', 'medium', 'large'].includes(savedFontSize)) {
-        setFontSize(savedFontSize as 'small' | 'medium' | 'large');
-        // El tamaño vive en el tema global (Fase 2): S/M/L/XL.
-        theme.setFontSizeName(
-          savedFontSize === 'small' ? 'S' : savedFontSize === 'large' ? 'L' : 'M'
-        );
+      const savedStep = FONT_STEPS.find((s) => s.key === savedFontSize);
+      if (savedStep) {
+        setFontSize(savedStep.key);
+        // El tamaño vive en el tema global (Fase 2): S/M/L/XL/XXL/XXXL.
+        theme.setFontSizeName(savedStep.themeName);
+      }
+
+      if (savedLineSpacing === 'compact' || savedLineSpacing === 'normal' || savedLineSpacing === 'wide') {
+        setLineSpacing(savedLineSpacing);
       }
     } catch (error) {
       console.error('Error loading preferences:', error);
@@ -460,7 +490,28 @@ export default function VersesScreen() {
   };
 
   const getLineHeightValue = () => {
-    return { normal: theme.lineHeight, parallel: Math.round(theme.lineHeight * 0.85) };
+    const mult = LINE_SPACING_MULTIPLIERS[lineSpacing];
+    return {
+      normal: Math.round(theme.lineHeight * mult),
+      parallel: Math.round(theme.lineHeight * 0.85 * mult),
+    };
+  };
+
+  const fontStepIndex = Math.max(0, FONT_STEPS.findIndex((s) => s.key === fontSize));
+  const currentFontStep = FONT_STEPS[fontStepIndex];
+
+  /** Sube o baja un paso el tamaño de lectura y lo persiste (tema + llave local). */
+  const changeFontSizeBy = async (delta: number) => {
+    const next = FONT_STEPS[Math.min(FONT_STEPS.length - 1, Math.max(0, fontStepIndex + delta))];
+    if (next.key === fontSize) return;
+    setFontSize(next.key);
+    theme.setFontSizeName(next.themeName);
+    await AsyncStorage.setItem(FONT_SIZE_KEY, next.key);
+  };
+
+  const changeLineSpacing = async (spacing: LineSpacing) => {
+    setLineSpacing(spacing);
+    await AsyncStorage.setItem(LINE_SPACING_KEY, spacing);
   };
 
   /** Nota visible cuando una versión no trae el versículo (Fase 0). */
@@ -672,16 +723,30 @@ export default function VersesScreen() {
             leftColor={TZOTZIL_VERSION.color}
             rightColor={currentSecondaryVersion.color}
           />
-          <TouchableOpacity
-            style={styles.goToButton}
-            onPress={() => setWheelPickerVisible(true)}
-          >
-            <MaterialCommunityIcons name="book-open-page-variant" size={13} color={colors.accent} />
-            <Text style={styles.goToButtonText}>Ir a libro / capítulo</Text>
-            <MaterialCommunityIcons name="chevron-right" size={13} color={colors.accent} />
-          </TouchableOpacity>
+          {!focusMode && (
+            <View style={styles.controlsRow}>
+              <TouchableOpacity
+                style={styles.goToButton}
+                onPress={() => setWheelPickerVisible(true)}
+              >
+                <MaterialCommunityIcons name="book-open-page-variant" size={13} color={colors.accent} />
+                <Text style={styles.goToButtonText}>Ir a libro / capítulo</Text>
+                <MaterialCommunityIcons name="chevron-right" size={13} color={colors.accent} />
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={styles.goToButton}
+                onPress={() => setFocusMode(true)}
+                accessibilityRole="button"
+                accessibilityLabel="Activar modo concentración"
+              >
+                <MaterialCommunityIcons name="eye-outline" size={13} color={colors.accent} />
+                <Text style={styles.goToButtonText}>Concentración</Text>
+              </TouchableOpacity>
+            </View>
+          )}
 
           {/* Escuchar el capítulo (Fase 2): botón grande, reproductor simple */}
+          {!focusMode && (
           <View style={styles.listenBar}>
             <TouchableOpacity
               style={[styles.listenChapterButton, { backgroundColor: colors.accent }]}
@@ -708,6 +773,7 @@ export default function VersesScreen() {
               </TouchableOpacity>
             )}
           </View>
+          )}
         </View>
 
         <ScrollView
@@ -731,6 +797,7 @@ export default function VersesScreen() {
             }
           })}
           
+          {!focusMode && (
           <View style={styles.bottomNav}>
             <TouchableOpacity
               style={[styles.bottomNavCard, chapter <= 1 && styles.bottomNavCardDisabled]}
@@ -763,10 +830,23 @@ export default function VersesScreen() {
               <MaterialCommunityIcons name="chevron-right" size={24} color={colors.accent} />
             </TouchableOpacity>
           </View>
+          )}
         </ScrollView>
 
+        {focusMode && (
+          <TouchableOpacity
+            style={styles.focusExitButton}
+            onPress={() => setFocusMode(false)}
+            activeOpacity={0.8}
+            accessibilityRole="button"
+            accessibilityLabel="Salir del modo concentración"
+          >
+            <MaterialCommunityIcons name="eye-off-outline" size={22} color={colors.accent} />
+          </TouchableOpacity>
+        )}
+
         {/* Reading Plan: inline progress bar + complete button — sits below ScrollView, above tab bar */}
-        {fromReadingPlan && planDay && totalChapters && (
+        {fromReadingPlan && planDay && totalChapters && !focusMode && (
           <View style={styles.readingPlanBar}>
             <View style={styles.readingPlanProgress}>
               <MaterialCommunityIcons
@@ -917,35 +997,50 @@ export default function VersesScreen() {
                   <Text style={styles.menuItemText}>Tamaño de fuente</Text>
                   <View style={styles.fontSizeControl}>
                     <TouchableOpacity
-                      style={[styles.fontButton, fontSize === 'small' && styles.fontButtonActive]}
-                      onPress={async () => {
-                        setFontSize('small');
-                        theme.setFontSizeName('S');
-                        await AsyncStorage.setItem(FONT_SIZE_KEY, 'small');
-                      }}
+                      style={[styles.fontButton, fontStepIndex === 0 && styles.stepButtonDisabled]}
+                      onPress={() => changeFontSizeBy(-1)}
+                      disabled={fontStepIndex === 0}
+                      accessibilityRole="button"
+                      accessibilityLabel="Reducir tamaño de fuente"
                     >
-                      <Text style={[styles.fontButtonText, fontSize === 'small' && styles.fontButtonTextActive]}>A</Text>
+                      <MaterialCommunityIcons name="minus" size={16} color={colors.accent} />
                     </TouchableOpacity>
+                    <Text style={styles.fontSizePxLabel}>{currentFontStep.px}</Text>
                     <TouchableOpacity
-                      style={[styles.fontButton, fontSize === 'medium' && styles.fontButtonActive]}
-                      onPress={async () => {
-                        setFontSize('medium');
-                        theme.setFontSizeName('M');
-                        await AsyncStorage.setItem(FONT_SIZE_KEY, 'medium');
-                      }}
+                      style={[styles.fontButton, fontStepIndex === FONT_STEPS.length - 1 && styles.stepButtonDisabled]}
+                      onPress={() => changeFontSizeBy(1)}
+                      disabled={fontStepIndex === FONT_STEPS.length - 1}
+                      accessibilityRole="button"
+                      accessibilityLabel="Aumentar tamaño de fuente"
                     >
-                      <Text style={[styles.fontButtonTextMedium, fontSize === 'medium' && styles.fontButtonTextActive]}>A</Text>
+                      <MaterialCommunityIcons name="plus" size={16} color={colors.accent} />
                     </TouchableOpacity>
-                    <TouchableOpacity
-                      style={[styles.fontButton, fontSize === 'large' && styles.fontButtonActive]}
-                      onPress={async () => {
-                        setFontSize('large');
-                        theme.setFontSizeName('L');
-                        await AsyncStorage.setItem(FONT_SIZE_KEY, 'large');
-                      }}
-                    >
-                      <Text style={[styles.fontButtonTextLarge, fontSize === 'large' && styles.fontButtonTextActive]}>A</Text>
-                    </TouchableOpacity>
+                  </View>
+                </View>
+
+                <View style={styles.menuItem}>
+                  <MaterialCommunityIcons name="format-line-spacing" size={20} color={colors.accent} />
+                  <Text style={styles.menuItemText}>Interlineado</Text>
+                  <View style={styles.fontSizeControl}>
+                    {(
+                      [
+                        { key: 'compact', label: 'Compacto' },
+                        { key: 'normal', label: 'Normal' },
+                        { key: 'wide', label: 'Amplio' },
+                      ] as { key: LineSpacing; label: string }[]
+                    ).map((opt) => (
+                      <TouchableOpacity
+                        key={opt.key}
+                        style={[styles.spacingButton, lineSpacing === opt.key && styles.fontButtonActive]}
+                        onPress={() => changeLineSpacing(opt.key)}
+                        accessibilityRole="button"
+                        accessibilityState={{ selected: lineSpacing === opt.key }}
+                      >
+                        <Text style={[styles.spacingButtonText, lineSpacing === opt.key && styles.fontButtonTextActive]}>
+                          {opt.label}
+                        </Text>
+                      </TouchableOpacity>
+                    ))}
                   </View>
                 </View>
 
@@ -1030,6 +1125,8 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
+    gap: 8,
+    flexWrap: 'wrap',
   },
   navButtons: {
     flexDirection: 'row',
@@ -1544,23 +1641,51 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     backgroundColor: colors.accentSoft,
     borderColor: colors.accent,
   },
-  fontButtonText: {
-    fontSize: 10,
-    color: colors.textMuted,
-    fontWeight: 'bold',
-  },
-  fontButtonTextMedium: {
-    fontSize: 14,
-    color: colors.textMuted,
-    fontWeight: 'bold',
-  },
-  fontButtonTextLarge: {
-    fontSize: 18,
-    color: colors.textMuted,
-    fontWeight: 'bold',
-  },
   fontButtonTextActive: {
     color: colors.accent,
+  },
+  fontSizePxLabel: {
+    minWidth: 28,
+    textAlign: 'center',
+    fontSize: 13,
+    fontWeight: '700',
+    color: colors.text,
+  },
+  stepButtonDisabled: {
+    opacity: 0.35,
+  },
+  spacingButton: {
+    paddingHorizontal: 9,
+    height: 32,
+    borderRadius: 6,
+    backgroundColor: colors.accentSoft,
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: colors.accentSoft,
+  },
+  spacingButtonText: {
+    fontSize: 11,
+    color: colors.textMuted,
+    fontWeight: '600',
+  },
+  focusExitButton: {
+    position: 'absolute',
+    bottom: 24,
+    right: 20,
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.accent,
+    justifyContent: 'center',
+    alignItems: 'center',
+    elevation: 4,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.25,
+    shadowRadius: 4,
   },
   fallbackIndicator: {
     flexDirection: 'row',

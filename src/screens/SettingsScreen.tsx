@@ -249,7 +249,7 @@ export default function SettingsScreen() {
               </View>
             </View>
           </View>
-          {/* Tamaño de letra global S–XL (Fase 2) */}
+          {/* Tamaño de letra global S–XXXL (Fase 2 + lectura cómoda) */}
           <View style={styles.settingCard}>
             <View style={styles.settingGradient}>
               <View style={styles.settingRow}>
@@ -261,13 +261,13 @@ export default function SettingsScreen() {
                   <Text style={styles.settingDesc}>Para leer los versículos</Text>
                 </View>
                 <View style={styles.fontSizeControl}>
-                  {(['S', 'M', 'L', 'XL'] as FontSizeName[]).map((size, i) => (
+                  {(['S', 'M', 'L', 'XL', 'XXL', 'XXXL'] as FontSizeName[]).map((size, i) => (
                     <TouchableOpacity
                       key={size}
                       style={[styles.fontButton, theme.fontSizeName === size && styles.fontButtonActive]}
                       onPress={() => theme.setFontSizeName(size)}
                     >
-                      <Text style={[styles.fontButtonText, { fontSize: 10 + i * 3 }, theme.fontSizeName === size && styles.fontButtonTextActive]}>A</Text>
+                      <Text style={[styles.fontButtonText, { fontSize: 9 + i * 2.5 }, theme.fontSizeName === size && styles.fontButtonTextActive]}>A</Text>
                     </TouchableOpacity>
                   ))}
                 </View>
