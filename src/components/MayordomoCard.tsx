@@ -15,7 +15,35 @@ import { View, StyleSheet, Image, ImageBackground, useWindowDimensions } from 'r
 import { Text } from 'react-native-paper';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import type { DevocionalCard } from '../services/DevocionalService';
-import { fondoUrl } from '../services/DevocionalService';
+import {
+  fondoUrl,
+  localTodayISO,
+  DEVOCIONAL_FIRST_DATE,
+  DEVOCIONAL_LAST_DATE,
+} from '../services/DevocionalService';
+
+/**
+ * Etiqueta discreta cuando la tarjeta es un adelanto fuera del año.
+ * Se deriva de las fechas además del flag `preview` del servidor: la
+ * caché del mes se reescribe con las tarjetas crudas (sin flag), así que
+ * la tarjeta del 1-ene vista antes de que empiece el año — o la del
+ * 31-dic vista después del cierre — siempre se reconoce como adelanto.
+ */
+function PreviewTag({ card }: { card: DevocionalCard }) {
+  const today = localTodayISO();
+  const isPreview = !!card.preview
+    || (card.fecha === DEVOCIONAL_FIRST_DATE && today < DEVOCIONAL_FIRST_DATE)
+    || (card.fecha === DEVOCIONAL_LAST_DATE && today > DEVOCIONAL_LAST_DATE);
+  if (!isPreview) return null;
+  const text = card.fecha === DEVOCIONAL_FIRST_DATE
+    ? 'ADELANTO · Comienza el 1 de enero'
+    : 'ADELANTO';
+  return (
+    <View style={styles.previewTag}>
+      <Text style={styles.previewTagText}>{text}</Text>
+    </View>
+  );
+}
 import { READING_FONT_FAMILY } from '../theme/ThemeContext';
 
 const GOLD = '#d4af37';
@@ -96,6 +124,7 @@ export function MayordomoCardFull({ card, streak = 0 }: FullProps) {
         </View>
         <View style={[styles.panel, styles.panelFull, tight && styles.panelTight]}>
           <GoldCorners />
+          <PreviewTag card={card} />
           <Text style={styles.theme}>{card.semana_tema}</Text>
           {!!card.semana_subtitulo && (
             <Text style={styles.subtitle}>{card.semana_subtitulo}</Text>
@@ -141,6 +170,7 @@ export function MayordomoCardCompact({ card }: CompactProps) {
         </View>
         <View style={[styles.panel, styles.panelCompact]}>
           <GoldCorners />
+          <PreviewTag card={card} />
           <Text style={[styles.theme, styles.themeCompact]}>{card.semana_tema}</Text>
           <Text style={[styles.verse, styles.verseCompact]}>«{card.versiculo_texto}»</Text>
           <Text style={styles.reference}>{card.versiculo_referencia.toUpperCase()}</Text>
@@ -177,6 +207,11 @@ const styles = StyleSheet.create({
   cTR: { top: -2, right: -2, borderTopWidth: 2.4, borderRightWidth: 2.4 },
   cBL: { bottom: -2, left: -2, borderBottomWidth: 2.4, borderLeftWidth: 2.4 },
   cBR: { bottom: -2, right: -2, borderBottomWidth: 2.4, borderRightWidth: 2.4 },
+  previewTag: {
+    borderWidth: 1, borderColor: 'rgba(212,175,55,0.65)', borderRadius: 999,
+    paddingHorizontal: 10, paddingVertical: 3, marginBottom: 12,
+  },
+  previewTagText: { fontSize: 9.5, letterSpacing: 1.8, color: GOLD_LIGHT, textAlign: 'center', fontWeight: '600' },
   theme: { fontSize: 15, letterSpacing: 2.8, color: '#ffffff', textAlign: 'center', fontWeight: '600' },
   themeCompact: { fontSize: 12.5, letterSpacing: 2.2 },
   subtitle: {

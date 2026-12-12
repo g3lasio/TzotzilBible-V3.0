@@ -884,14 +884,24 @@ function fechaHoyDevocional() {
 }
 
 // GET /api/devocional/hoy - Today's card (America/Los_Angeles date)
+// Fuera del año del devocional (antes del 1-ene-2027 o después del
+// 31-dic-2027) se devuelve la tarjeta más cercana con `preview: true`
+// para que la app nunca muestre la sección vacía: antes del inicio es
+// el ADELANTO del primer día; después del cierre, la última tarjeta.
 function handleDevocionalHoy(req, res) {
   if (!devocionalPorFecha) loadDevocional();
   const fecha = fechaHoyDevocional();
   const tarjeta = devocionalPorFecha.get(fecha);
-  if (!tarjeta) {
+  if (tarjeta) {
+    return sendJSON(res, 200, { success: true, tarjeta });
+  }
+  const fechas = [...devocionalPorFecha.keys()].sort();
+  if (fechas.length === 0) {
     return sendJSON(res, 404, { success: false, error: `No hay tarjeta del devocional para hoy (${fecha})` });
   }
-  sendJSON(res, 200, { success: true, tarjeta });
+  const previewFecha = fecha < fechas[0] ? fechas[0] : fechas[fechas.length - 1];
+  const preview = { ...devocionalPorFecha.get(previewFecha), preview: true };
+  sendJSON(res, 200, { success: true, tarjeta: preview });
 }
 
 // GET /api/devocional/:fecha - Card for a specific date (YYYY-MM-DD)
@@ -1050,6 +1060,20 @@ const server = http.createServer(async (req, res) => {
       }
       res.writeHead(404, { 'Content-Type': 'text/plain' });
       res.end('Not Found');
+      return;
+    }
+
+    // Paquete de datos de la vista web (WebBibleService): tzotzil + RV1960
+    // en assets/server-packs/. Debe ir ANTES del fallback SPA: sin esta
+    // ruta, la petición recibía el index.html y la web quedaba sin
+    // versículos (response.json() tronaba contra el HTML).
+    if (pathname === '/all_verses_slim.json' && method === 'GET') {
+      const slimPath = path.join(BASE_DIR, 'assets', 'server-packs', 'all_verses_slim.json');
+      if (fs.existsSync(slimPath) && fs.statSync(slimPath).isFile()) {
+        return serveStaticFile(res, slimPath);
+      }
+      res.writeHead(404, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ success: false, error: 'all_verses_slim.json not found on server' }));
       return;
     }
 

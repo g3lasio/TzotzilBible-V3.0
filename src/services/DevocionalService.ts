@@ -27,6 +27,8 @@ export interface DevocionalCard {
   pasaje_url: string;
   leccion: string;
   fondo: string; // ruta relativa: /devocional-fondos/fondo-MM-NN.webp
+  /** true cuando el servidor la manda como ADELANTO fuera del año (antes del 1-ene-2027 o tras el cierre). */
+  preview?: boolean;
 }
 
 export const DEVOCIONAL_FIRST_DATE = '2027-01-01';
