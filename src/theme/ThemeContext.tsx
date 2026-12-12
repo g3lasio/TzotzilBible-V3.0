@@ -1,12 +1,19 @@
 /**
- * ThemeContext — Temas de lectura (Fase 2).
+ * ThemeContext — Temas de lectura (Fase 2, unificación aprobada).
  *
- * Tres temas (claro, oscuro, sepia): papel y tinta con el verde de la
- * casa. El verde neón (#00ff88) es la identidad en los tres: en oscuro
- * va directo sobre el fondo; en claro viaja contrastado por diseño —
- * sobre contenedor oscuro (accentContainer) o como relleno con texto
- * casi negro encima (accentFill) — y el esmeralda oscuro queda como
- * respaldo para texto suelto. En sepia la misma lógica en clave cálida.
+ * UN SOLO IDIOMA DE COLOR en los tres temas:
+ * - `system` (familia cian) = acento de sistema: iconos de appbar,
+ *   títulos de sección, enlaces, bordes y controles informativos.
+ * - `accent` (familia verde) = Nevin, estados activos y acciones
+ *   primarias («Escuchar hoy», progreso, selección viva).
+ * - El dorado NO es token del tema: vive solo dentro de MAYORDOMO.
+ *
+ * Oscuro es la paleta oficial de la app: azul marino profundo con cian
+ * #00f3ff de sistema y verde neón #00ff88. En claro (crema) el neón
+ * viaja contrastado por diseño — sobre contenedor oscuro
+ * (accentContainer) o como relleno con texto casi negro encima
+ * (accentFill) — y los textos sueltos usan cian oscuro / esmeralda
+ * oscuro que pasan AA. En sepia la misma jerarquía en clave cálida.
  * Texto de lectura en serif con interlineado 1.6 y tamaños S/M/L/XL.
  * La elección se guarda en AsyncStorage y se aplica en toda la app.
  */
@@ -26,6 +33,14 @@ export interface ThemeColors {
   /** Acento como texto suelto sobre el fondo del tema (pasa AA en su fondo). */
   accent: string;
   accentSoft: string;
+  /**
+   * Acento de SISTEMA (familia cian): iconos de appbar, títulos de
+   * sección, enlaces, bordes activos de navegación y controles
+   * informativos. En oscuro es el cian oficial #00f3ff; en claro y
+   * sepia, un cian profundo que pasa AA sobre su fondo.
+   */
+  system: string;
+  systemSoft: string;
   /**
    * Contenedor oscuro de acento y su contenido: el neón no pasa como texto
    * sobre fondos claros, así que viaja sobre un contenedor oscuro (#0a0e14)
@@ -56,6 +71,9 @@ const THEMES: Record<ThemeName, ThemeColors> = {
     // contenedores y rellenos de abajo, contrastada por diseño.
     accent: '#00703c',
     accentSoft: '#dcefe0',
+    // Cian profundo: 5.5:1 sobre el crema (AA) para texto/iconos sueltos.
+    system: '#006d77',
+    systemSoft: '#d7ecec',
     accentContainer: '#0a0e14',
     accentOnContainer: '#00ff88',
     accentFill: '#00ff88',
@@ -64,19 +82,25 @@ const THEMES: Record<ThemeName, ThemeColors> = {
     danger: '#b3261e',
   },
   oscuro: {
-    background: '#171310',
-    surface: '#221c17',
-    surfaceAlt: '#2e2620',
-    text: '#f2e9dc',
-    textMuted: '#b3a58f',
-    // Verde neón de la identidad original de la app (13.77:1 sobre el fondo).
+    // Paleta oficial de la app (la de theme.ts y la captura del dueño):
+    // azul marino profundo, superficies marino, texto azul hielo.
+    background: '#0a0e14',
+    surface: '#0d1526',
+    surfaceAlt: '#16233d',
+    text: '#e6f3ff',
+    textMuted: '#8fa3bf',
+    // Verde neón de la identidad original de la app (13.77:1 sobre el fondo):
+    // SOLO Nevin, estados activos y acciones primarias.
     accent: '#00ff88',
-    accentSoft: '#143622',
+    accentSoft: '#0f2c1e',
+    // Cian oficial de la casa: el acento de sistema.
+    system: '#00f3ff',
+    systemSoft: '#0d2b36',
     accentContainer: '#0a0e14',
     accentOnContainer: '#00ff88',
     accentFill: '#00ff88',
     accentOnFill: '#052e1b',
-    border: '#3d342a',
+    border: '#1e2c47',
     danger: '#e57373',
     },
   sepia: {
@@ -88,6 +112,9 @@ const THEMES: Record<ThemeName, ThemeColors> = {
     // Verde oliva-esmeralda oscuro: 5.50:1 sobre el fondo sepia (WCAG AA).
     accent: '#446512',
     accentSoft: '#e3ddb0',
+    // El cian de sistema en clave cálida: teal profundo (5.9:1, AA).
+    system: '#1f5f5b',
+    systemSoft: '#dde0cd',
     // Misma lógica de contraste, en clave cálida: contenedor oscuro cálido
     // con texto papel (11.01:1) y relleno oliva con texto papel (6.09:1).
     accentContainer: '#3a2c1c',
