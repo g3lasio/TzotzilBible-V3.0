@@ -1,7 +1,9 @@
 /**
  * ThemeContext — Temas de lectura (Fase 2).
  *
- * Tres temas cálidos (claro, oscuro, sepia): papel y tinta, cero neón.
+ * Tres temas (claro, oscuro, sepia): papel y tinta con el verde de la
+ * casa — verde neón (#00ff88) en oscuro, esmeralda oscuro en claro y
+ * oliva-esmeralda en sepia, todos validados contra su fondo.
  * Texto de lectura en serif con interlineado 1.6 y tamaños S/M/L/XL.
  * La elección se guarda en AsyncStorage y se aplica en toda la app.
  */
@@ -31,8 +33,9 @@ const THEMES: Record<ThemeName, ThemeColors> = {
     surfaceAlt: '#f1e9d8',
     text: '#2b2118',
     textMuted: '#7a6a55',
-    accent: '#9a6a1f',
-    accentSoft: '#efe3c8',
+    // Verde esmeralda oscuro: 5.76:1 sobre el fondo claro (WCAG AA).
+    accent: '#00703c',
+    accentSoft: '#dcefe0',
     border: '#e2d7c3',
     danger: '#b3261e',
   },
@@ -42,8 +45,9 @@ const THEMES: Record<ThemeName, ThemeColors> = {
     surfaceAlt: '#2e2620',
     text: '#f2e9dc',
     textMuted: '#b3a58f',
-    accent: '#d9a441',
-    accentSoft: '#3a2f1d',
+    // Verde neón de la identidad original de la app (13.77:1 sobre el fondo).
+    accent: '#00ff88',
+    accentSoft: '#143622',
     border: '#3d342a',
     danger: '#e57373',
     },
@@ -53,8 +57,9 @@ const THEMES: Record<ThemeName, ThemeColors> = {
     surfaceAlt: '#ecd9b4',
     text: '#3a2c1c',
     textMuted: '#8a7350',
-    accent: '#8a5a17',
-    accentSoft: '#e8d5ac',
+    // Verde oliva-esmeralda oscuro: 5.50:1 sobre el fondo sepia (WCAG AA).
+    accent: '#446512',
+    accentSoft: '#e3ddb0',
     border: '#d9c294',
     danger: '#a52a21',
   },
@@ -100,7 +105,7 @@ const ThemeContext = createContext<ThemeContextValue>({
 });
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  // Oscuro cálido por defecto: papel y tinta también de noche, sin neón.
+  // Oscuro por defecto: papel y tinta también de noche, con el verde neón de la casa.
   const [themeName, setThemeNameState] = useState<ThemeName>('oscuro');
   const [fontSizeName, setFontSizeNameState] = useState<FontSizeName>('M');
 

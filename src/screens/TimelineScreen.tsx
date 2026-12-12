@@ -24,7 +24,7 @@ interface TimelineScreenProps {
  * aunque se filtre por testamento o búsqueda).
  */
 const ERA_COLORS = [
-  '#9a6a1f', '#7d5ba6', '#4a7c59', '#4a6fa5', '#c0564a',
+  '#1e7a46', '#7d5ba6', '#4a7c59', '#4a6fa5', '#c0564a',
   '#b8860b', '#16a085', '#8e44ad', '#c0392b', '#2e6f8e',
 ];
 
