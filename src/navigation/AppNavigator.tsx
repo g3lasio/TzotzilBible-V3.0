@@ -45,7 +45,8 @@ function BibleStackNavigator() {
       <BibleStack.Screen name="Chapter" component={ChapterScreen} />
       <BibleStack.Screen name="Verses" component={VersesScreen} />
       <BibleStack.Screen name="VerseCommentary" component={VerseCommentaryScreen} />
-      {/* Fase 2: Nevin vive dentro de «Leer». */}
+      {/* Nevin tiene su pestaña (NevinTab); esta ruta dentro de «Leer» da el
+          acceso contextual con versículo desde el menú de versículo. */}
       <BibleStack.Screen name="Nevin" component={NevinScreen} />
       {/* Bloque E: lector deuterocanónico (módulo separado de los 66). */}
       <BibleStack.Screen name="Deutero" component={DeuteroScreen} />
@@ -56,8 +57,8 @@ function BibleStackNavigator() {
 const TAB_ICONS: Record<string, string> = {
   HomeTab: 'home',
   BibleTab: 'book-open-page-variant',
+  NevinTab: 'creation',
   SearchTab: 'magnify',
-  BookmarksTab: 'bookmark-multiple',
   SettingsTab: 'cog',
 };
 
@@ -143,14 +144,14 @@ function MainTabNavigator() {
         options={{ tabBarLabel: 'LEER' }}
       />
       <Tab.Screen
+        name="NevinTab"
+        component={NevinScreen}
+        options={{ tabBarLabel: 'NEVIN' }}
+      />
+      <Tab.Screen
         name="SearchTab"
         component={SearchScreen}
         options={{ tabBarLabel: 'BUSCAR' }}
-      />
-      <Tab.Screen
-        name="BookmarksTab"
-        component={BookmarksScreen}
-        options={{ tabBarLabel: 'MARCADORES' }}
       />
       <Tab.Screen
         name="SettingsTab"
@@ -172,6 +173,8 @@ export default function AppNavigator() {
       }}
     >
       <RootStack.Screen name="MainTabs" component={MainTabNavigator} />
+      {/* Marcadores ya no es pestaña: vive como pantalla del stack raíz. */}
+      <RootStack.Screen name="Bookmarks" component={BookmarksScreen} />
       <RootStack.Screen name="Moments" component={MomentsScreen} />
       <RootStack.Screen name="About" component={AboutScreen} />
       <RootStack.Screen name="ContactSupport" component={ContactSupportScreen} />

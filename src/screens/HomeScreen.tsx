@@ -283,7 +283,7 @@ export default function HomeScreen() {
             <View style={[styles.statDivider, { backgroundColor: colors.border }]} />
             <TouchableOpacity
               style={styles.statItem}
-              onPress={() => navigation.navigate('MainTabs', { screen: 'BookmarksTab' } as any)}
+              onPress={() => navigation.navigate('Bookmarks')}
             >
               <Text style={[styles.statNumber, { color: colors.text }]}>{bookmarksCount}</Text>
               <Text style={[styles.statLabel, { color: colors.textMuted }]}>Marcadores</Text>

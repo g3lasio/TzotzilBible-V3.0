@@ -34,7 +34,7 @@ const menuItems: MenuItem[] = [
   { name: 'Home', icon: 'home', label: 'Inicio', action: 'tab', route: 'HomeTab' },
   { name: 'Bible', icon: 'book-open-page-variant', label: 'Leer la Biblia', action: 'tab', route: 'BibleTab' },
   { name: 'Search', icon: 'magnify', label: 'Buscar', action: 'tab', route: 'SearchTab' },
-  { name: 'Bookmarks', icon: 'bookmark-multiple', label: 'Marcadores e historial', action: 'tab', route: 'BookmarksTab' },
+  { name: 'Bookmarks', icon: 'bookmark-multiple', label: 'Marcadores e historial', action: 'root', route: 'Bookmarks' },
   { name: 'Nevin', icon: 'creation', label: 'Preguntar a Nevin', action: 'nevin' },
   { name: 'ReadingPlan', icon: 'book-clock', label: 'Plan de lectura', action: 'root', route: 'ReadingPlan' },
   { name: 'Timeline', icon: 'timeline-text', label: 'Cronología bíblica', action: 'root', route: 'Timeline' },
@@ -52,14 +52,11 @@ export default function MainLayout({ children, showBackButton = false, title, on
   const handleNavigate = (item: MenuItem) => {
     setMenuVisible(false);
     if (item.action === 'nevin') {
-      navigation.navigate('MainTabs', {
-        screen: 'BibleTab',
-        params: { screen: 'Nevin' },
-      } as any);
+      navigation.navigate('MainTabs', { screen: 'NevinTab' } as any);
     } else if (item.action === 'tab') {
       navigation.navigate('MainTabs', { screen: item.route } as any);
     } else {
-      navigation.navigate(item.route as 'ReadingPlan' | 'Timeline');
+      navigation.navigate(item.route as 'Bookmarks' | 'ReadingPlan' | 'Timeline');
     }
   };
 
@@ -68,12 +65,12 @@ export default function MainLayout({ children, showBackButton = false, title, on
       'HomeTab': ['HomeTab', 'Home'],
       'BibleTab': ['BibleList', 'Bible', 'Chapter', 'Verses', 'VerseCommentary', 'BibleTab'],
       'SearchTab': ['Search', 'SearchTab'],
-      'BookmarksTab': ['Bookmarks', 'BookmarksTab'],
+      'Bookmarks': ['Bookmarks'],
       'ReadingPlan': ['ReadingPlan', 'ReadingPlanDay', 'ReadingPlanSettings'],
       'Timeline': ['Timeline', 'TimelineEventDetail'],
       'SettingsTab': ['Settings', 'SettingsTab'],
     };
-    if (item.action === 'nevin') return currentRoute === 'Nevin';
+    if (item.action === 'nevin') return currentRoute === 'Nevin' || currentRoute === 'NevinTab';
     return tabRouteMap[item.route as string]?.includes(currentRoute) || false;
   };
 

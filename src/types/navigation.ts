@@ -30,7 +30,8 @@ export type BibleStackParamList = {
     textTzotzil?: string;
     textSpanish?: string;
   };
-  // Fase 2: Nevin vive DENTRO de «Leer», ya no es una pestaña propia.
+  // Nevin tiene pestaña propia (NevinTab); esta ruta dentro de «Leer» se
+  // conserva para el acceso contextual desde el menú de versículo.
   Nevin: NevinParams;
   // Bloque E: lector del módulo deuterocanónico (paquete por versión).
   Deutero: {
@@ -44,14 +45,15 @@ export type BibleStackParamList = {
 
 export type TabParamList = {
   HomeTab: undefined;
-  SearchTab: undefined;
   BibleTab: NavigatorScreenParams<BibleStackParamList>;
-  BookmarksTab: undefined;
+  NevinTab: undefined;
+  SearchTab: undefined;
   SettingsTab: undefined;
 };
 
 export type RootStackParamList = {
   MainTabs: NavigatorScreenParams<TabParamList>;
+  Bookmarks: undefined;
   Moments: undefined;
   About: undefined;
   ContactSupport: undefined;
