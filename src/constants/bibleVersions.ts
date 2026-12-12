@@ -242,7 +242,7 @@ export const SECONDARY_VERSIONS: BibleVersion[] = [
     isBundled: false,
     isDownloadable: true,
     downloadSizeMB: 5.0,
-    dataNote: 'Completa según su edición: Salmos, Lamentaciones y los huecos dispersos se completaron desde el texto público de la misma edición (VPL).',
+    dataNote: 'Completa según su edición: Salmos, Lamentaciones y los huecos dispersos se completaron desde el texto público de la misma edición (VPL). Texto © Free Bible Ministry (Jonathan Gallagher), distribuido bajo licencia Creative Commons Atribución-CompartirIgual 4.0 Internacional (CC BY-SA 4.0).',
   },
 
   // === DETENIDA POR DATOS (cobertura real, sin anunciar completa) ===
