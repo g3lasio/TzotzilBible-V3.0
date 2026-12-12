@@ -5,7 +5,9 @@ import { useRoute, useNavigation, CommonActions } from '@react-navigation/native
 import { LinearGradient } from 'expo-linear-gradient';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as Clipboard from 'expo-clipboard';
 import { BibleService } from '../services/BibleService';
+import { VerseService } from '../services/VerseService';
 import type { BibleVerse } from '../types/bible';
 import type { BibleStackParamList } from '../types/navigation';
 import type { RouteProp } from '@react-navigation/native';
@@ -56,6 +58,14 @@ const toggleToDisplayMode = (position: TogglePosition): DisplayMode => {
   }
 };
 
+/** Colores de resaltado: fondo translúcido (legible en claro y oscuro). */
+const HIGHLIGHT_COLORS: { name: string; value: string; dot: string }[] = [
+  { name: 'Amarillo', value: 'rgba(255, 213, 79, 0.38)', dot: '#ffd54f' },
+  { name: 'Verde', value: 'rgba(129, 199, 132, 0.38)', dot: '#81c784' },
+  { name: 'Azul', value: 'rgba(100, 181, 246, 0.38)', dot: '#64b5f6' },
+  { name: 'Rosa', value: 'rgba(240, 128, 171, 0.38)', dot: '#f080ab' },
+];
+
 const FAVORITES_KEY = 'verse_favorites';
 const SELECTED_VERSION_KEY = 'selected_secondary_version';
 const DISPLAY_MODE_KEY = 'display_mode';
@@ -79,6 +89,7 @@ export default function VersesScreen() {
   const [menuVisible, setMenuVisible] = useState(false);
   const [selectedVerse, setSelectedVerse] = useState<BibleVerse | null>(null);
   const [favorites, setFavorites] = useState<Set<string>>(new Set());
+  const [highlights, setHighlights] = useState<Record<string, string>>({});
   const [fontSize, setFontSize] = useState<'small' | 'medium' | 'large'>('medium');
   const [chaptersRead, setChaptersRead] = useState(0);
   const [canComplete, setCanComplete] = useState(false);
@@ -183,7 +194,35 @@ export default function VersesScreen() {
     loadVerses();
     loadPreferences();
     loadFavorites();
+    VerseService.getAllHighlights().then(setHighlights).catch(() => {});
   }, [book, chapter]);
+
+  const verseKey = (verse: BibleVerse) => `${book}-${chapter}-${verse.verse}`;
+
+  /** Aplica o quita el resaltado de color del versículo (persiste en AsyncStorage). */
+  const applyHighlight = async (verse: BibleVerse, color: string | null) => {
+    const key = verseKey(verse);
+    if (color) {
+      await VerseService.handleHighlight(key, color);
+    } else {
+      await VerseService.removeHighlight(key);
+    }
+    setHighlights(await VerseService.getAllHighlights());
+    setMenuVisible(false);
+    setSelectedVerse(null);
+  };
+
+  /** Copia el versículo al portapapeles (referencia + texto visible). */
+  const copyVerse = async (verse: BibleVerse) => {
+    let text = `${book} ${chapter}:${verse.verse}\n${verse.text_tzotzil || ''}`;
+    if (displayMode !== 'tzotzil') {
+      const result = getVerseText(verse, currentSecondaryVersion);
+      if (result.state === 'ok') text += `\n${result.text}`;
+    }
+    await Clipboard.setStringAsync(text);
+    setMenuVisible(false);
+    setSelectedVerse(null);
+  };
 
   // Check reading progress for reading plan
   // Runs after verses load (which triggers markChapterRead), so progress is up-to-date
@@ -442,6 +481,7 @@ export default function VersesScreen() {
         style={[
           styles.verseCard,
           { backgroundColor: colors.surface, borderColor: colors.border },
+          highlights[verseKey(verse)] && { backgroundColor: highlights[verseKey(verse)] },
           initialVerse === verse.verse && { borderColor: colors.accent, borderWidth: 2 },
           isPlayingThis && { borderColor: colors.accent, borderWidth: 2, backgroundColor: colors.accentSoft },
         ]}
@@ -501,6 +541,7 @@ export default function VersesScreen() {
         style={[
           styles.parallelVerseCard,
           { backgroundColor: colors.surface, borderColor: colors.border },
+          highlights[verseKey(verse)] && { backgroundColor: highlights[verseKey(verse)] },
           initialVerse === verse.verse && { borderColor: colors.accent, borderWidth: 2 },
           isPlayingThis && { borderColor: colors.accent, borderWidth: 2, backgroundColor: colors.accentSoft },
         ]}
@@ -786,6 +827,42 @@ export default function VersesScreen() {
                   <MaterialCommunityIcons name="share-variant" size={20} color="#00f3ff" />
                   <Text style={styles.menuItemText}>Compartir</Text>
                 </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={styles.menuItem}
+                  onPress={() => selectedVerse && copyVerse(selectedVerse)}
+                >
+                  <MaterialCommunityIcons name="content-copy" size={20} color="#00f3ff" />
+                  <Text style={styles.menuItemText}>Copiar</Text>
+                </TouchableOpacity>
+
+                <View style={styles.menuItem}>
+                  <MaterialCommunityIcons name="marker" size={20} color="#ffd54f" />
+                  <Text style={styles.menuItemText}>Resaltar</Text>
+                  <View style={styles.fontSizeControl}>
+                    {HIGHLIGHT_COLORS.map((c) => (
+                      <TouchableOpacity
+                        key={c.name}
+                        style={[
+                          styles.highlightDot,
+                          { backgroundColor: c.dot },
+                          selectedVerse && highlights[verseKey(selectedVerse)] === c.value && styles.highlightDotActive,
+                        ]}
+                        onPress={() => selectedVerse && applyHighlight(selectedVerse, c.value)}
+                        accessibilityLabel={`Resaltar en ${c.name}`}
+                      />
+                    ))}
+                    {selectedVerse && highlights[verseKey(selectedVerse)] && (
+                      <TouchableOpacity
+                        style={styles.highlightDot}
+                        onPress={() => applyHighlight(selectedVerse, null)}
+                        accessibilityLabel="Quitar resaltado"
+                      >
+                        <MaterialCommunityIcons name="close" size={16} color="#e6f3ff" />
+                      </TouchableOpacity>
+                    )}
+                  </View>
+                </View>
 
                 <TouchableOpacity
                   style={styles.menuItem}
@@ -1411,6 +1488,19 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 6,
     marginLeft: 'auto',
+  },
+  highlightDot: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.35)',
+  },
+  highlightDotActive: {
+    borderColor: '#ffffff',
+    borderWidth: 2,
   },
   fontButton: {
     width: 32,
