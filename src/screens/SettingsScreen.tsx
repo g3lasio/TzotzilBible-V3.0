@@ -320,11 +320,13 @@ export default function SettingsScreen() {
             <Text style={styles.missionVerseRef}>Amós 8:11</Text>
           </View>
           <Text style={styles.infoNote}>La Biblia funciona sin internet.{'\n'}Nevin AI requiere conexión.</Text>
-          {/* Pie de marca: «Powered by Chyrris Technologies LLC».
-              HUECO (dic-2026): el repo NO contiene ningún asset con el logo
-              oficial de Chyrris (assets/favicon.png e icon.png son el icono
-              de Tzotzil Bible, no el logo de Chyrris) — no se inventa un
-              logo; cuando el dueño pase el asset oficial se coloca aquí. */}
+          {/* Pie de marca: logo oficial de Chyrris Technologies
+              (assets/branding/chyrris-logo.png, entregado por el dueño
+              dic-2026). El logo trae fondo blanco: va sobre tarjeta clara
+              fija para que se lea igual en tema claro y oscuro. */}
+          <View style={styles.brandCard}>
+            <Image source={require('../../assets/branding/chyrris-logo.png')} style={styles.brandLogo} resizeMode="contain" />
+          </View>
           <Text style={styles.copyright}>Powered by Chyrris Technologies LLC</Text>
           <Text style={styles.copyright}>© 2026 Chyrris Technologies LLC</Text>
         </View>
@@ -365,5 +367,7 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
   missionVerseText: { fontSize: 12, fontStyle: 'italic', color: colors.text, lineHeight: 19, textAlign: 'left' },
   missionVerseRef: { fontSize: 11, color: colors.system, marginTop: 6, alignSelf: 'flex-end', letterSpacing: 0.5 },
   infoNote: { fontSize: 12, color: colors.textMuted, textAlign: 'center', lineHeight: 18, marginBottom: 14 },
+  brandCard: { backgroundColor: '#FFFFFF', borderRadius: 12, paddingHorizontal: 14, paddingVertical: 10, marginBottom: 10, borderWidth: 1, borderColor: colors.border },
+  brandLogo: { width: 210, height: 68 },
   copyright: { fontSize: 11, color: colors.textMuted, fontFamily: FONTS.regular },
 });

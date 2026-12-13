@@ -99,6 +99,16 @@ export default function AboutScreen() {
         <View style={styles.footerSection}>
           <View style={styles.footerDivider} />
           <Text style={styles.footerText}>Soli Deo Gloria</Text>
+          {/* Logo oficial de Chyrris Technologies (assets/branding/,
+              entregado por el dueño dic-2026). Trae fondo blanco: va
+              sobre tarjeta clara fija, igual en tema claro y oscuro. */}
+          <View style={styles.brandCard}>
+            <Image
+              source={require('../../assets/branding/chyrris-logo.png')}
+              style={styles.brandLogo}
+              resizeMode="contain"
+            />
+          </View>
           <Text style={styles.poweredBy}>Powered by Chyrris Technologies LLC</Text>
         </View>
 
@@ -212,6 +222,19 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     lineHeight: 18,
     color: colors.textMuted,
     marginTop: 2,
+  },
+  brandCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    marginTop: 16,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  brandLogo: {
+    width: 230,
+    height: 74,
   },
   poweredBy: {
     fontSize: 12,
