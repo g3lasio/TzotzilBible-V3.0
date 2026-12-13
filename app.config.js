@@ -1,25 +1,25 @@
-// BUILD NUMBER — Fixed for this release (7.1.1 / build 2612130008)
+// BUILD NUMBER — Fixed for this release (7.1.2 / build 2612130123)
 // Format: YYMMDDHHMM — always unique and always increasing.
 //
 // IMPORTANT: Increment BUILD_NUMBER and VERSION_CODE before each new build
 // to avoid rejection by Apple App Store or Google Play.
 //
-// NOTE: marketing version bumped 7.1.0 -> 7.1.1 because Apple closed the 7.1.0
+// NOTE: marketing version bumped 7.1.1 -> 7.1.2 because Apple closed the 7.1.1
 // train (errors 90062 / 90186 — CFBundleShortVersionString must be higher than
-// the previously approved 7.1.0).
+// the previously approved 7.1.1).
 //
-// Current values set for: 2026-12-13 00:08 UTC
-// iOS buildNumber: "2612130008"
+// Current values set for: 2026-12-13 01:23 UTC
+// iOS buildNumber: "2612130123"
 // Android versionCode: 26121300 (YYMMDDHH format — max allowed by Google Play is 2,100,000,000)
 
-const BUILD_NUMBER = "2612130008";
-const VERSION_CODE = 26121300;
+const BUILD_NUMBER = "2612130123";
+const VERSION_CODE = 26121301;
 
 export default {
   expo: {
     name: "Tzotzil Bible",
     slug: "tzotzil-bible",
-    version: "7.1.1",
+    version: "7.1.2",
     scheme: "com.chyrris.tzotzilbible",
     orientation: "portrait",
     icon: "./assets/icon.png",
