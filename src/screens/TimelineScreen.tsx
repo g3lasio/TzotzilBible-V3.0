@@ -12,6 +12,7 @@ import { Ionicons } from '@expo/vector-icons';
 import TimelineService from '../services/TimelineService';
 import { Era, TimelineEvent } from '../types/timeline';
 import { useTheme, ThemeColors } from '../theme/ThemeContext';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { openBibleReference, formatTimelineShareText } from '../utils/openBibleReference';
 
 interface TimelineScreenProps {
@@ -41,6 +42,7 @@ const CATEGORY_COLORS: { [key: string]: string } = {
 
 const TimelineScreen: React.FC<TimelineScreenProps> = ({ navigation }) => {
   const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedTestament, setSelectedTestament] = useState<'ALL' | 'OT' | 'NT'>('ALL');
@@ -199,7 +201,7 @@ const TimelineScreen: React.FC<TimelineScreenProps> = ({ navigation }) => {
   return (
     <View style={styles.container}>
       {/* Header with Back Button */}
-      <View style={styles.header}>
+      <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
         <TouchableOpacity
           style={styles.backButton}
           onPress={() => navigation.goBack()}
@@ -262,7 +264,7 @@ const TimelineScreen: React.FC<TimelineScreenProps> = ({ navigation }) => {
       {/* Eras List */}
       <ScrollView
         style={styles.scrollView}
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={[styles.scrollContent, { paddingBottom: 40 + insets.bottom }]}
         showsVerticalScrollIndicator={false}
       >
         {filteredEras.length > 0 ? (
@@ -288,7 +290,7 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 16,
-    paddingTop: 50,
+    paddingTop: 12,
     paddingBottom: 12,
     backgroundColor: colors.surface,
     borderBottomWidth: 1,

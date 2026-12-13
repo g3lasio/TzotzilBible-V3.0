@@ -14,11 +14,13 @@ import ReadingPlanService from '../services/ReadingPlanService';
 import { DayProgress, ReadingPlanStats, PlanType } from '../types/readingPlan';
 import { RootStackParamList } from '../types/navigation';
 import { useTheme, ThemeColors } from '../theme/ThemeContext';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 const ReadingPlanScreen = () => {
   const navigation = useNavigation<NavigationProp<RootStackParamList>>();
   const flatListRef = useRef<FlatList>(null);
   const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
   const styles = useMemo(() => createStyles(colors), [colors]);
 
   const [loading, setLoading] = useState(true);
@@ -113,7 +115,7 @@ const ReadingPlanScreen = () => {
   if (!hasActivePlan) {
     return (
       <View style={styles.container}>
-        <View style={styles.header}>
+        <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
           <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
             <Ionicons name="arrow-back" size={24} color={colors.text} />
           </TouchableOpacity>
@@ -121,7 +123,7 @@ const ReadingPlanScreen = () => {
           <View style={{ width: 24 }} />
         </View>
 
-        <ScrollView style={styles.content}>
+        <ScrollView style={styles.content} contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}>
           <View style={styles.welcomeIconRow}>
             <Ionicons name="book" size={48} color={colors.accent} />
           </View>
@@ -185,7 +187,7 @@ const ReadingPlanScreen = () => {
   return (
     <View style={styles.container}>
       {/* Header */}
-      <View style={styles.header}>
+      <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
           <Ionicons name="arrow-back" size={24} color={colors.text} />
         </TouchableOpacity>

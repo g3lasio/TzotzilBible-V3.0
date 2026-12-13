@@ -92,7 +92,7 @@ export default function MomentsScreen() {
 
   if (loading) {
     return (
-      <MainLayout title="Momentos">
+      <MainLayout title="Momentos" safeBottom>
         <View style={styles.loadingContainer}>
           <ActivityIndicator size="large" color={colors.system} />
         </View>
@@ -101,7 +101,7 @@ export default function MomentsScreen() {
   }
 
   return (
-    <MainLayout title="Momentos">
+    <MainLayout title="Momentos" safeBottom>
       <ScrollView
         style={styles.container}
         contentContainerStyle={styles.content}

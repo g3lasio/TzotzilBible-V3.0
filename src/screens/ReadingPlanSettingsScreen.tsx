@@ -13,10 +13,12 @@ import { useNavigation } from '@react-navigation/native';
 import ReadingPlanService from '../services/ReadingPlanService';
 import { UserReadingPlan, ReadingPlanStats } from '../types/readingPlan';
 import { useTheme, ThemeColors } from '../theme/ThemeContext';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 const ReadingPlanSettingsScreen = () => {
   const navigation = useNavigation();
   const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const [userPlan, setUserPlan] = useState<UserReadingPlan | null>(null);
   const [stats, setStats] = useState<ReadingPlanStats | null>(null);
@@ -81,7 +83,7 @@ const ReadingPlanSettingsScreen = () => {
   return (
     <View style={styles.container}>
       {/* Header with Back Button */}
-      <View style={styles.header}>
+      <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
           <Ionicons name="arrow-back" size={24} color={colors.text} />
         </TouchableOpacity>
@@ -89,7 +91,7 @@ const ReadingPlanSettingsScreen = () => {
         <View style={{ width: 24 }} />
       </View>
 
-      <View style={styles.content}>
+      <View style={[styles.content, { paddingBottom: insets.bottom + 20 }]}>
         {/* Plan Info Section */}
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Plan Actual</Text>

@@ -78,7 +78,7 @@ export default function BookmarksScreen() {
   };
 
   return (
-    <MainLayout title="Marcadores">
+    <MainLayout title="Marcadores" safeBottom>
       <View style={styles.container}>
         <View style={[styles.segmentBar, { backgroundColor: colors.surfaceAlt }]}>
           {(['marcadores', 'historial'] as Tab[]).map((t) => (

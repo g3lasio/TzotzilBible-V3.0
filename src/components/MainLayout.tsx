@@ -19,6 +19,13 @@ interface MainLayoutProps {
   onBackPress?: () => void;
   /** Acción opcional a la derecha del título (antes del botón de menú). */
   headerRight?: React.ReactNode;
+  /**
+   * Reservar también el inset inferior (home indicator). Solo para
+   * pantallas del stack raíz SIN dock inferior: en las pestañas el dock
+   * (AppDockBar) ya aplica `insets.bottom` y sumarlo aquí duplicaría
+   * el espacio al pie.
+   */
+  safeBottom?: boolean;
 }
 
 type MenuItem = {
@@ -45,7 +52,7 @@ const menuItems: MenuItem[] = [
   { name: 'Settings', icon: 'cog', label: 'Ajustes', action: 'tab', route: 'SettingsTab' },
 ];
 
-export default function MainLayout({ children, showBackButton = false, title, onBackPress, headerRight }: MainLayoutProps) {
+export default function MainLayout({ children, showBackButton = false, title, onBackPress, headerRight, safeBottom = false }: MainLayoutProps) {
   const navigation = useNavigation<NavigationProp>();
   const route = useRoute();
   const [menuVisible, setMenuVisible] = useState(false);
@@ -81,7 +88,7 @@ export default function MainLayout({ children, showBackButton = false, title, on
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
-      <SafeAreaView style={styles.safeArea} edges={['top']}>
+      <SafeAreaView style={styles.safeArea} edges={safeBottom ? ['top', 'bottom'] : ['top']}>
         <View style={[styles.header, { borderBottomColor: colors.border, backgroundColor: colors.surface }]}>
           <View style={styles.headerLeft}>
             {showBackButton ? (

@@ -134,10 +134,16 @@ export default function MayordomoScreen({ route, navigation }: Props) {
     <View style={[styles.root, { backgroundColor: colors.background }]}>
       {/* Área de la tarjeta (esta vista es la que se captura como imagen).
           Es ScrollView: en pantallas bajas la tarjeta crece y desplaza —
-          nunca se corta ni se monta sobre los controles. */}
+          nunca se corta ni se monta sobre los controles.
+          El paddingTop del contenido es el inset superior REAL del
+          dispositivo: sin él, el medallón de la tarjeta (MayordomoCardFull,
+          marginTop fijo de 26) quedaba centrado sobre la barra de estado /
+          isla dinámica y se veía cortado. El padding vive en el contenedor
+          del ScrollView, FUERA de la vista capturada (shotRef), así que la
+          imagen compartida no gana una franja vacía. */}
       <ScrollView
         style={[styles.cardArea, { width: columnWidth }]}
-        contentContainerStyle={styles.cardScrollContent}
+        contentContainerStyle={[styles.cardScrollContent, { paddingTop: insets.top }]}
         showsVerticalScrollIndicator={false}
       >
         {loading && !card ? (

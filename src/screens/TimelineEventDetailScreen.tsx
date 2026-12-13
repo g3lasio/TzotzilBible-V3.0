@@ -10,6 +10,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import TimelineService from '../services/TimelineService';
 import { useTheme, ThemeColors } from '../theme/ThemeContext';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { openBibleReference, formatTimelineShareText } from '../utils/openBibleReference';
 import { TimelineEvent } from '../types/timeline';
 
@@ -27,6 +28,7 @@ const TimelineEventDetailScreen: React.FC<TimelineEventDetailScreenProps> = ({
   route,
 }) => {
   const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const { eventId } = route.params;
 
@@ -89,7 +91,7 @@ const TimelineEventDetailScreen: React.FC<TimelineEventDetailScreenProps> = ({
   return (
     <View style={styles.container}>
       {/* Header */}
-      <View style={styles.header}>
+      <View style={[styles.header, { paddingTop: insets.top + 16 }]}>
         <TouchableOpacity
           style={styles.headerButton}
           onPress={() => navigation.goBack()}
@@ -104,7 +106,7 @@ const TimelineEventDetailScreen: React.FC<TimelineEventDetailScreenProps> = ({
         </TouchableOpacity>
       </View>
 
-      <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
+      <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}>
         {/* Date Badge */}
         <View style={styles.dateBadge}>
           <Text style={styles.dateBadgeText}>{event.dateDisplay}</Text>
@@ -250,7 +252,7 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 16,
-    paddingTop: 60,
+    paddingTop: 16,
     paddingBottom: 16,
     backgroundColor: colors.surface,
     borderBottomWidth: 2,

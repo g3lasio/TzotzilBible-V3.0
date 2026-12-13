@@ -15,6 +15,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import * as Notifications from 'expo-notifications';
 import * as Sentry from '@sentry/react-native';
 import { ThemeProvider, useTheme } from './src/theme/ThemeContext';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 // Sentry (Fase 0): solo se activa si la variable de entorno trae un DSN.
 // Sin DSN no se envía nada y la app corre igual. Ninguna llave vive en el repo.
@@ -211,10 +212,17 @@ function RootApp() {
 }
 
 function ThemedRoot() {
+  // SafeAreaProvider EXPLÍCITO en la raíz: sin él, los insets dependen del
+  // SafeAreaProviderCompat interno de React Navigation (métricas iniciales
+  // estáticas) y las vistas fuera del navegador (carga, error, modales)
+  // reciben insets en cero — los encabezados quedaban bajo la barra de
+  // estado / isla dinámica y el contenido bajo el home indicator.
   return (
-    <ThemeProvider>
-      <RootApp />
-    </ThemeProvider>
+    <SafeAreaProvider>
+      <ThemeProvider>
+        <RootApp />
+      </ThemeProvider>
+    </SafeAreaProvider>
   );
 }
 
