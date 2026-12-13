@@ -3,7 +3,8 @@ import { View, StyleSheet, ScrollView, Image } from 'react-native';
 import { Text } from 'react-native-paper';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import MainLayout from '../components/MainLayout';
-import { FONTS } from '../config';
+import { FONTS, APP_VERSION } from '../config';
+import { BIBLE_VERSIONS } from '../constants/bibleVersions';
 import { useTheme, ThemeColors } from '../theme/ThemeContext';
 
 export default function AboutScreen() {
@@ -20,6 +21,11 @@ export default function AboutScreen() {
       icon: 'account-outline',
       title: 'Desarrollador',
       body: 'Desarrollada por G. Sánchez G., la app integra un trabajo cuidadoso de traducción semántica al idioma tzotzil, buscando mantener la fidelidad doctrinal, el contexto bíblico y la intención teológica del texto original, respetando la profundidad espiritual y cultural de la lengua.',
+    },
+    {
+      icon: 'office-building-outline',
+      title: 'Quién la hace',
+      body: 'Tzotzil Bible es desarrollada y publicada por Chyrris Technologies LLC. Todo el contenido de esta pantalla — y de la app — vive dentro de la aplicación: no necesitas salir a ninguna web para conocer el proyecto.',
     },
     {
       icon: 'book-open-page-variant-outline',
@@ -39,7 +45,7 @@ export default function AboutScreen() {
   ];
 
   return (
-    <MainLayout title="Acerca de Nosotros" showBackButton>
+    <MainLayout title="Acerca de Nosotros" showBackButton safeBottom>
       <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
 
         <View style={styles.heroSection}>
@@ -51,6 +57,7 @@ export default function AboutScreen() {
             />
           </View>
           <Text style={styles.appName}>Tzotzil Bible</Text>
+          <Text style={styles.versionText}>Versión {APP_VERSION}</Text>
           <View style={styles.divider} />
         </View>
 
@@ -66,9 +73,33 @@ export default function AboutScreen() {
           </View>
         ))}
 
+        {/* Versiones y atribuciones: se lee del catálogo real de la app
+            (src/constants/bibleVersions.ts) — nombres, cobertura y las
+            notas/atribuciones que cada versión ya declara (p. ej. la VBL,
+            CC BY-SA 4.0 de Free Bible Ministry). Nada se inventa aquí. */}
+        <View style={styles.contentCard}>
+          <View style={styles.cardBody}>
+            <View style={styles.sectionHeader}>
+              <MaterialCommunityIcons name="bookshelf" size={24} color={colors.system} />
+              <Text style={styles.sectionTitle}>Versiones y atribuciones</Text>
+            </View>
+            {BIBLE_VERSIONS.map((v) => (
+              <View key={v.id} style={styles.versionRow}>
+                <Text style={styles.versionName}>
+                  {v.name} ({v.shortName})
+                  {typeof v.coverage === 'number' ? ` · ${v.coverage}%` : ''}
+                  {v.isBundled ? ' · Incluida en la app' : ''}
+                </Text>
+                {v.dataNote ? <Text style={styles.versionNote}>{v.dataNote}</Text> : null}
+              </View>
+            ))}
+          </View>
+        </View>
+
         <View style={styles.footerSection}>
           <View style={styles.footerDivider} />
           <Text style={styles.footerText}>Soli Deo Gloria</Text>
+          <Text style={styles.poweredBy}>Powered by Chyrris Technologies LLC</Text>
         </View>
 
       </ScrollView>
@@ -161,5 +192,30 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     fontStyle: 'italic',
     color: colors.system,
     letterSpacing: 1,
+  },
+  versionText: {
+    fontSize: 13,
+    color: colors.textMuted,
+    marginTop: 6,
+  },
+  versionRow: {
+    marginBottom: 12,
+  },
+  versionName: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: colors.text,
+    lineHeight: 20,
+  },
+  versionNote: {
+    fontSize: 12,
+    lineHeight: 18,
+    color: colors.textMuted,
+    marginTop: 2,
+  },
+  poweredBy: {
+    fontSize: 12,
+    color: colors.textMuted,
+    marginTop: 10,
   },
 });

@@ -140,9 +140,17 @@ export default function SettingsScreen() {
   };
 
   const handleSendFeedback = () => {
+    // Canal dentro de la app: abre el correo del usuario dirigido a
+    // Chyrris (mailto). Si el dispositivo no tiene correo configurado, no
+    // es un callejón sin salida: se muestra la dirección para copiarla.
     const subject = encodeURIComponent(`Feedback — Tzotzil Bible v${APP_VERSION}`);
     const body = encodeURIComponent('\n\n---\nDispositivo: \nVersión: ' + APP_VERSION);
-    Linking.openURL(`mailto:${FEEDBACK_EMAIL}?subject=${subject}&body=${body}`);
+    Linking.openURL(`mailto:${FEEDBACK_EMAIL}?subject=${subject}&body=${body}`).catch(() => {
+      Alert.alert(
+        'Enviar Comentarios',
+        `No se pudo abrir tu correo. Escríbenos a ${FEEDBACK_EMAIL} y cuéntanos cómo mejorar la app.`,
+      );
+    });
   };
 
   const handleShareApp = async () => {
@@ -283,8 +291,8 @@ export default function SettingsScreen() {
           <Text style={[styles.sectionTitle, { color: COLORS.community, textShadowColor: COLORS.community }]}>COMUNIDAD</Text>
           <SettingRow icon="message-text-outline" iconColor={COLORS.community} title="Enviar Comentarios" desc="Ayúdanos a mejorar la app" onPress={handleSendFeedback} />
           <SettingRow icon="share-variant-outline" iconColor={COLORS.community} title="Compartir App" desc="Recomienda Tzotzil Bible" onPress={handleShareApp} />
-          <SettingRow icon="information-outline" iconColor={COLORS.community} title="Acerca de Nosotros" desc="Conoce más sobre la app" onPress={() => Linking.openURL('https://bible.chyrris.com/about')} />
-          <SettingRow icon="headset" iconColor={COLORS.community} title="Contacto y Soporte" desc="Obtén ayuda o envía sugerencias" onPress={() => Linking.openURL('https://bible.chyrris.com/support')} />
+          <SettingRow icon="information-outline" iconColor={COLORS.community} title="Acerca de Nosotros" desc="Conoce más sobre la app" onPress={() => navigation.navigate('About')} />
+          <SettingRow icon="headset" iconColor={COLORS.community} title="Contacto y Soporte" desc="Obtén ayuda o envía sugerencias" onPress={() => navigation.navigate('ContactSupport')} />
         </View>
 
         <View style={styles.legalSection}>
@@ -312,7 +320,13 @@ export default function SettingsScreen() {
             <Text style={styles.missionVerseRef}>Amós 8:11</Text>
           </View>
           <Text style={styles.infoNote}>La Biblia funciona sin internet.{'\n'}Nevin AI requiere conexión.</Text>
-          <Text style={styles.copyright}>© 2026 Chyrris Technologies</Text>
+          {/* Pie de marca: «Powered by Chyrris Technologies LLC».
+              HUECO (dic-2026): el repo NO contiene ningún asset con el logo
+              oficial de Chyrris (assets/favicon.png e icon.png son el icono
+              de Tzotzil Bible, no el logo de Chyrris) — no se inventa un
+              logo; cuando el dueño pase el asset oficial se coloca aquí. */}
+          <Text style={styles.copyright}>Powered by Chyrris Technologies LLC</Text>
+          <Text style={styles.copyright}>© 2026 Chyrris Technologies LLC</Text>
         </View>
 
       </ScrollView>

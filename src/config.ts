@@ -1,6 +1,11 @@
 import { Platform } from 'react-native';
+import Constants from 'expo-constants';
 
-export const APP_VERSION = '7.1.1';
+// La versión se lee SIEMPRE de la config de la app (app.config.js vía
+// expo-constants): nunca una cadena fija en código — el pie de Ajustes
+// decía «7.1.1» a mano cuando el build ya era 7.1.2.
+export const APP_VERSION: string =
+  Constants.expoConfig?.version ?? Constants.nativeApplicationVersion ?? '—';
 export const APP_NAME = 'Tzotzil Bible';
 
 export const FONTS = {

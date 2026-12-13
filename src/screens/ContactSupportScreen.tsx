@@ -3,14 +3,12 @@ import { View, StyleSheet, ScrollView, TouchableOpacity, Linking, Alert } from '
 import { Text } from 'react-native-paper';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import MainLayout from '../components/MainLayout';
-import { FONTS } from '../config';
+import { FONTS, APP_VERSION } from '../config';
 import { useTheme, ThemeColors } from '../theme/ThemeContext';
 
 const SUPPORT_EMAIL = 'gelasio@chyrris.com';
 const FEEDBACK_EMAIL = 'gelasio@chyrris.com';
 const PRIVACY_EMAIL = 'gelasio@chyrris.com';
-const WEBSITE = 'https://bible.chyrris.com';
-const APP_VERSION = '2.1.0';
 
 export default function ContactSupportScreen() {
   const { colors } = useTheme();
@@ -21,12 +19,6 @@ export default function ContactSupportScreen() {
     const body = encodeURIComponent(`\n\n---\nVersión de la App: ${APP_VERSION}\nDispositivo: `);
     Linking.openURL(`mailto:${email}?subject=${encodedSubject}&body=${body}`).catch(() => {
       Alert.alert('Error', 'No se pudo abrir la aplicación de correo.');
-    });
-  };
-
-  const handleWebsite = () => {
-    Linking.openURL(WEBSITE).catch(() => {
-      Alert.alert('Error', 'No se pudo abrir el navegador.');
     });
   };
 
@@ -62,7 +54,7 @@ export default function ContactSupportScreen() {
   ];
 
   return (
-    <MainLayout title="Contacto y Soporte" showBackButton>
+    <MainLayout title="Contacto y Soporte" showBackButton safeBottom>
       <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
 
         <View style={styles.headerSection}>
@@ -128,18 +120,6 @@ export default function ContactSupportScreen() {
             </Text>
           </View>
         </View>
-
-        <TouchableOpacity
-          style={styles.websiteCard}
-          onPress={handleWebsite}
-          activeOpacity={0.8}
-        >
-          <View style={styles.websiteBody}>
-            <MaterialCommunityIcons name="web" size={24} color={colors.system} />
-            <Text style={styles.websiteText}>Visita nuestra web</Text>
-            <Text style={styles.websiteUrl}>{WEBSITE}</Text>
-          </View>
-        </TouchableOpacity>
 
         <View style={styles.footerSection}>
           <View style={styles.footerDivider} />
