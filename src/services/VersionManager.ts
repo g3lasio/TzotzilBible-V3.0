@@ -27,7 +27,6 @@ if (Platform.OS !== 'web') {
 }
 
 const VERSION_META_KEY = 'downloaded_versions_meta';
-const PACK_PAGE_SIZE = 2000;
 
 export const PACK_BASE_URL: string =
   (process.env.EXPO_PUBLIC_BIBLE_PACK_URL || '').replace(/\/$/, '');
@@ -131,11 +130,16 @@ class VersionManagerService {
       report(0, 'error', `Versión desconocida: ${versionId}`);
       return false;
     }
-    const sqliteDir = `${FileSystem.documentDirectory}SQLite/`;
+    // Dos formas de la MISMA carpeta, cada una para su API: expo-file-system
+    // trabaja con la URI file:// de documentDirectory; expo-sqlite trabaja
+    // con su directorio propio (ruta plana, sin esquema). Mezclarlas (pasar
+    // la URI file:// como `directory` de openDatabaseAsync) deja la apertura
+    // del paquete a merced del parseo de URLs de cada plataforma.
+    const sqliteDirUri = `${FileSystem.documentDirectory}SQLite/`;
     const packName = `pack_${versionId}.db`;
-    const packPath = `${sqliteDir}${packName}`;
+    const packPath = `${sqliteDirUri}${packName}`;
     try {
-      await FileSystem.makeDirectoryAsync(sqliteDir, { intermediates: true }).catch(() => {});
+      await FileSystem.makeDirectoryAsync(sqliteDirUri, { intermediates: true }).catch(() => {});
       report(1, 'downloading');
       const resumable = FileSystem.createDownloadResumable(
         `${PACK_BASE_URL}/${versionId}.db`,
@@ -153,7 +157,13 @@ class VersionManagerService {
       }
 
       report(72, 'processing');
-      const packDb = await SQLite.openDatabaseAsync(packName, undefined, sqliteDir);
+      // Se abre con el directorio por defecto de expo-sqlite (ruta plana):
+      // packDb.databasePath queda listo para el ATTACH de la importación.
+      const packDb = await SQLite.openDatabaseAsync(
+        packName, undefined, SQLite.defaultDatabaseDirectory
+      );
+      let packFsPath = packDb.databasePath;
+      let total = 0;
       try {
         const metaRow = await packDb.getFirstAsync(
           "SELECT value FROM meta WHERE key = 'version_id'"
@@ -164,34 +174,33 @@ class VersionManagerService {
         const countRow = await packDb.getFirstAsync(
           'SELECT COUNT(*) AS n FROM pack_verses'
         ) as { n: number };
-        const total = countRow.n;
-        let offset = 0;
-        let imported = 0;
-        while (offset < total) {
-          const rows = await packDb.getAllAsync(
-            'SELECT book_id, chapter, verse, text FROM pack_verses ORDER BY book_id, chapter, verse LIMIT ? OFFSET ?',
-            [PACK_PAGE_SIZE, offset]
-          ) as any[];
-          if (rows.length === 0) break;
-          imported += await databaseService.importPackRows(
-            versionId,
-            rows.map((r: any) => [r.book_id, r.chapter, r.verse, r.text] as [number, number, number, string])
-          );
-          offset += rows.length;
-          report(72 + Math.round((offset / total) * 26), 'processing');
+        total = countRow.n;
+        if (!total) {
+          throw new Error('El paquete descargado llegó vacío.');
         }
-        this.downloadedVersions.set(versionId, {
-          id: versionId,
-          name: version.name,
-          downloadedAt: new Date().toISOString(),
-          verses_count: imported,
-          file_size_mb: version.downloadSizeMB || 5,
-        });
-        await this.persistMeta();
       } finally {
         await packDb.closeAsync().catch(() => {});
-        await FileSystem.deleteAsync(packPath, { idempotent: true }).catch(() => {});
       }
+      // Importación en UNA transacción exclusiva y en SQL puro (ATTACH del
+      // paquete): sin miles de llamadas fila a fila ni transacciones no
+      // exclusivas que cualquier otra consulta pudiera romper a mitad de
+      // camino («database is locked» / «no transaction is active»).
+      if (packFsPath.startsWith('file://')) {
+        packFsPath = packFsPath.replace('file://', '');
+      }
+      const imported = await databaseService.importPackFile(versionId, packFsPath);
+      if (imported !== total) {
+        throw new Error(`Importación incompleta: ${imported} de ${total} versículos.`);
+      }
+      this.downloadedVersions.set(versionId, {
+        id: versionId,
+        name: version.name,
+        downloadedAt: new Date().toISOString(),
+        verses_count: imported,
+        file_size_mb: version.downloadSizeMB || 5,
+      });
+      await this.persistMeta();
+      await FileSystem.deleteAsync(packPath, { idempotent: true }).catch(() => {});
       report(100, 'complete');
       return true;
     } catch (error) {

@@ -78,8 +78,11 @@ class DeuteroServiceClass {
   private async openDb(versionId: string): Promise<any | null> {
     if (this.dbs.has(versionId)) return this.dbs.get(versionId);
     if (Platform.OS === 'web' || !SQLite) return null;
-    const sqliteDir = `${FileSystem.documentDirectory}SQLite/`;
-    const db = await SQLite.openDatabaseAsync(this.packName(versionId), undefined, sqliteDir);
+    // Directorio propio de expo-sqlite (ruta plana), no la URI file:// de
+    // expo-file-system: cada API recibe la forma que le corresponde.
+    const db = await SQLite.openDatabaseAsync(
+      this.packName(versionId), undefined, SQLite.defaultDatabaseDirectory
+    );
     this.dbs.set(versionId, db);
     return db;
   }

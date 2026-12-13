@@ -383,29 +383,58 @@ export class DatabaseService {
    * versión en `verses` y agrega sus textos al índice FTS5.
    * rows: [book_id, chapter, verse, text]
    */
-  async importPackRows(versionId: string, rows: [number, number, number, string][]): Promise<number> {
+  /**
+   * Importa un paquete descargado (<versión>.db ya validado por
+   * VersionManager) a bible.db: ATTACH del archivo y volcado en SQL puro
+   * dentro de UNA transacción exclusiva.
+   *
+   * Reemplaza al volcado fila a fila por páginas (importPackRows): aquel
+   * hacía ~2 llamadas al puente por versículo en transacciones NO
+   * exclusivas — cualquier otra consulta sobre la misma conexión a mitad
+   * de la importación la rompía («database is locked» / «no transaction
+   * is active») — y borraba el índice FTS de la versión en CADA página,
+   * así que al final la búsqueda solo conservaba la última página.
+   * Devuelve los versículos importados (filas de `verses` actualizadas).
+   */
+  async importPackFile(versionId: string, packFsPath: string): Promise<number> {
     const field = VERSION_FIELDS[versionId];
     if (!field || !this.db) throw new Error(`Versión desconocida: ${versionId}`);
-    const bookRows = await this.db.getAllAsync('SELECT id, name FROM books') as any[];
-    const bookName = new Map<number, string>(bookRows.map((b: any) => [b.id, b.name]));
-    let count = 0;
-    await this.db.withTransactionAsync(async () => {
-      await this.db.runAsync(`DELETE FROM verses_fts WHERE version_field = ?`, [field]);
-      for (const [bookId, chapter, verse, text] of rows) {
-        if (!text || !text.trim()) continue;
-        await this.db.runAsync(
-          `UPDATE verses SET ${field} = ? WHERE book_id = ? AND chapter = ? AND verse = ?`,
-          [text, bookId, chapter, verse]
+    const db = this.db;
+    // ATTACH no puede correr dentro de una transacción: va antes, y el
+    // DETACH después de confirmar. La ruta es del sandbox propio de la
+    // app (directorio de SQLite); se escapa por duplicado de comillas.
+    await db.execAsync(`ATTACH DATABASE '${packFsPath.replace(/'/g, "''")}' AS pack_import`);
+    try {
+      let imported = 0;
+      await db.withExclusiveTransactionAsync(async (txn: any) => {
+        // El índice de la versión se limpia UNA vez, no por página.
+        await txn.runAsync('DELETE FROM verses_fts WHERE version_field = ?', [field]);
+        const upd = await txn.runAsync(
+          `UPDATE verses SET ${field} = (
+             SELECT p.text FROM pack_import.pack_verses p
+             WHERE p.book_id = verses.book_id AND p.chapter = verses.chapter AND p.verse = verses.verse
+           )
+           WHERE EXISTS (
+             SELECT 1 FROM pack_import.pack_verses p
+             WHERE p.book_id = verses.book_id AND p.chapter = verses.chapter AND p.verse = verses.verse
+           )`
         );
-        await this.db.runAsync(
-          'INSERT INTO verses_fts (text, version_field, book_id, chapter, verse, book_name) VALUES (?,?,?,?,?,?)',
-          // El índice guarda el texto sin apóstrofos, igual que el pipeline.
-          [text.replace(/['’ʼ]/g, ''), field, bookId, chapter, verse, bookName.get(bookId) || '']
+        // El índice guarda el texto sin apóstrofos, igual que el pipeline.
+        await txn.runAsync(
+          `INSERT INTO verses_fts (text, version_field, book_id, chapter, verse, book_name)
+           SELECT replace(replace(replace(p.text, '''', ''), '’', ''), 'ʼ', ''),
+                  ?, p.book_id, p.chapter, p.verse, COALESCE(b.name, '')
+           FROM pack_import.pack_verses p
+           LEFT JOIN books b ON b.id = p.book_id
+           WHERE p.text IS NOT NULL AND trim(p.text) <> ''`,
+          [field]
         );
-        count++;
-      }
-    });
-    return count;
+        imported = upd.changes;
+      });
+      return imported;
+    } finally {
+      await db.execAsync('DETACH DATABASE pack_import').catch(() => {});
+    }
   }
 
   /** Quita una versión importada: limpia su columna y su índice FTS5. */

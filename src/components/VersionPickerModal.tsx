@@ -56,7 +56,9 @@ export default function VersionPickerModal({ visible, selectedVersion, onSelect,
       [version.id]: { versionId: version.id, progress: 0, status: 'downloading' }
     }));
 
+    let downloadError: string | undefined;
     const success = await versionManager.downloadVersion(version.id, (progress) => {
+      if (progress.error) downloadError = progress.error;
       setDownloadStates(prev => ({
         ...prev,
         [version.id]: progress
@@ -68,12 +70,17 @@ export default function VersionPickerModal({ visible, selectedVersion, onSelect,
       onSelect(version.id);
       onClose();
     } else {
+      // La causa real viaja en el detalle: culpar siempre a la conexión
+      // escondía el fallo verdadero y lo hacía indiagnosticable.
+      const detail = downloadError
+        ? `\n\nDetalle: ${downloadError}`
+        : ' Verifica tu conexión a internet e intenta de nuevo.';
       if (Platform.OS === 'web') {
-        alert(`Error al descargar ${version.name}. Verifica tu conexión a internet.`);
+        alert(`Error al descargar ${version.name}.${detail}`);
       } else {
         Alert.alert(
           'Error de Descarga',
-          `No se pudo descargar ${version.name}. Verifica tu conexión a internet e intenta de nuevo.`,
+          `No se pudo descargar ${version.name}.${detail}`,
           [{ text: 'OK' }]
         );
       }
