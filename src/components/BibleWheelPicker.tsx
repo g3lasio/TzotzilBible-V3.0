@@ -132,7 +132,9 @@ function WheelColumn({
     }
 
     const distance = Math.abs(actualIndex - internalIndex);
-    const opacity = distance === 0 ? 1 : distance === 1 ? 0.5 : 0.25;
+    // Piso de opacidad legible: con 0.25 el texto se lavaba hasta ser
+    // invisible sobre los fondos claros (claro/sepia).
+    const opacity = distance === 0 ? 1 : distance === 1 ? 0.75 : 0.5;
     const scale = distance === 0 ? 1 : distance === 1 ? 0.9 : 0.8;
 
     return (
@@ -169,6 +171,7 @@ function WheelColumn({
       
       <FlatList
         ref={flatListRef}
+        style={{ zIndex: 1 }}
         data={paddedData}
         renderItem={renderItem}
         keyExtractor={(_, index) => `item-${index}`}
@@ -474,7 +477,10 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     borderRadius: 8,
     borderWidth: 1,
     borderColor: colors.accentSoft,
-    zIndex: 1,
+    // SIN zIndex sobre la lista: accentSoft es un color SÓLIDO y la banda
+    // tapaba el texto seleccionado (en claro la fila elegida se veía vacía).
+    // La banda va detrás; el FlatList (zIndex 1) pinta el texto encima.
+    zIndex: 0,
     pointerEvents: 'none',
   },
   wheelItem: {
@@ -483,7 +489,9 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     paddingHorizontal: 8,
   },
   wheelItemText: {
-    color: colors.textMuted,
+    // Texto principal del tema: el desvanecido por distancia lo da la
+    // opacidad; partir de textMuted dejaba los nombres ilegibles en claro.
+    color: colors.text,
     fontSize: 15,
     textAlign: 'center',
   },

@@ -534,7 +534,7 @@ export default function VersesScreen() {
               <Text style={[styles.verseNumber, { color: colors.system }]}>{verse.verse}</Text>
             </View>
 
-            <View style={styles.singleHeaderSpacer}>
+            <View style={styles.singleHeaderSpacerRight}>
               <TouchableOpacity
                 style={styles.menuButton}
                 onPress={() => openVerseMenu(verse)}
@@ -589,7 +589,7 @@ export default function VersesScreen() {
               <Text style={[styles.parallelVerseNumber, { color: colors.system }]}>{verse.verse}</Text>
             </View>
 
-            <View style={styles.parallelHeaderSpacer}>
+            <View style={styles.parallelHeaderSpacerRight}>
               <TouchableOpacity
                 style={styles.parallelMenuButton}
                 onPress={() => openVerseMenu(verse)}
@@ -1156,7 +1156,12 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     flex: 1,
   },
   scrollContent: {
-    padding: 16,
+    paddingHorizontal: 16,
+    paddingTop: 16,
+    // Holgura para el dock flotante inferior (AppDockBar ≈ 105px con el
+    // área segura): la última tarjeta y la navegación de capítulo nunca
+    // quedan bajo la barra al llegar al final de la lista.
+    paddingBottom: 120,
   },
   verseCard: {
     marginBottom: 12,
@@ -1217,7 +1222,11 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
   },
   parallelHeaderSpacer: {
     flex: 1,
-    alignItems: 'center',
+    alignItems: 'flex-start',
+  },
+  parallelHeaderSpacerRight: {
+    flex: 1,
+    alignItems: 'flex-end',
   },
   parallelVerseNumberBadge: {
     width: 30,
@@ -1293,7 +1302,11 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
   },
   singleHeaderSpacer: {
     flex: 1,
-    alignItems: 'center',
+    alignItems: 'flex-start',
+  },
+  singleHeaderSpacerRight: {
+    flex: 1,
+    alignItems: 'flex-end',
   },
   verseNumberBadge: {
     width: 32,
@@ -1346,6 +1359,8 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
   menuItem: {
     flexDirection: 'row',
     alignItems: 'center',
+    flexWrap: 'wrap',
+    rowGap: 8,
     paddingVertical: 14,
     paddingHorizontal: 8,
     borderBottomWidth: 1,
@@ -1359,6 +1374,7 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     fontSize: 15,
     color: colors.text,
     marginLeft: 12,
+    flexShrink: 1,
   },
   textBlock: {
     marginVertical: 8,
@@ -1522,7 +1538,11 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
   fontSizeControl: {
     flexDirection: 'row',
     alignItems: 'center',
+    flexWrap: 'wrap',
+    justifyContent: 'flex-end',
+    flexShrink: 0,
     gap: 6,
+    rowGap: 6,
     marginLeft: 'auto',
   },
   highlightDot: {
