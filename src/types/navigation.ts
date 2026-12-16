@@ -61,6 +61,8 @@ export type RootStackParamList = {
   ContactSupport: undefined;
   Timeline: undefined;
   TimelineEventDetail: { eventId: string };
+  Prophecy2300: undefined;
+  Prophecy1260: undefined;
   ReadingPlan: undefined;
   ReadingPlanDay: { day: number };
   ReadingPlanSettings: undefined;

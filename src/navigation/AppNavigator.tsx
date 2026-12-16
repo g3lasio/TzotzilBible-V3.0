@@ -19,6 +19,8 @@ import AboutScreen from '../screens/AboutScreen';
 import ContactSupportScreen from '../screens/ContactSupportScreen';
 import TimelineScreen from '../screens/TimelineScreen';
 import TimelineEventDetailScreen from '../screens/TimelineEventDetailScreen';
+import Prophecy2300Screen from '../screens/Prophecy2300Screen';
+import Prophecy1260Screen from '../screens/Prophecy1260Screen';
 import ReadingPlanScreen from '../screens/ReadingPlanScreen';
 import ReadingPlanDayScreen from '../screens/ReadingPlanDayScreen';
 import ReadingPlanSettingsScreen from '../screens/ReadingPlanSettingsScreen';
@@ -133,6 +135,8 @@ export default function AppNavigator() {
       <RootStack.Screen name="ContactSupport" component={ContactSupportScreen} />
       <RootStack.Screen name="Timeline" component={TimelineScreen} />
       <RootStack.Screen name="TimelineEventDetail" component={TimelineEventDetailScreen} />
+      <RootStack.Screen name="Prophecy2300" component={Prophecy2300Screen} />
+      <RootStack.Screen name="Prophecy1260" component={Prophecy1260Screen} />
       <RootStack.Screen name="ReadingPlan" component={ReadingPlanScreen} />
       <RootStack.Screen name="ReadingPlanDay" component={ReadingPlanDayScreen} />
       <RootStack.Screen name="ReadingPlanSettings" component={ReadingPlanSettingsScreen} />

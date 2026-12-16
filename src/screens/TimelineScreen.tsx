@@ -7,6 +7,7 @@ import {
   TouchableOpacity,
   TextInput,
   Share,
+  Image,
 } from 'react-native';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -540,6 +541,59 @@ const TimelineScreen: React.FC<TimelineScreenProps> = ({ navigation }) => {
             </View>
           )}
         </View>
+        {/* Líneas de tiempo proféticas (adventistas) — acceso desde Cronología */}
+        <View style={styles.prophecySection}>
+          <Text style={styles.prophecySectionTitle}>Líneas proféticas</Text>
+          <Text style={styles.prophecySectionSub}>
+            Dos cadenas de fechas que la profecía marcó y la historia cumplió.
+          </Text>
+          <TouchableOpacity
+            style={styles.prophecyCard}
+            onPress={() => navigation.navigate('Prophecy2300')}
+            activeOpacity={0.85}
+          >
+            <Image
+              source={require('../../assets/prophecy/2300/gran-chasco-1844.jpg')}
+              style={styles.prophecyCardImage}
+              resizeMode="cover"
+            />
+            <LinearGradient
+              colors={['transparent', 'rgba(24,14,2,0.85)']}
+              style={styles.prophecyCardShade}
+            />
+            <View style={styles.prophecyCardText}>
+              <Text style={styles.prophecyCardYears}>457 a.C. → 1844</Text>
+              <Text style={styles.prophecyCardTitle}>Los 2,300 días — Daniel 8:14</Text>
+              <Text style={styles.prophecyCardSub}>
+                Del decreto de Artajerjes al 22 de octubre de 1844 · 9 eventos con imagen y texto
+              </Text>
+            </View>
+            <Ionicons name="chevron-forward-circle" size={28} color="#ffe9b0" style={styles.prophecyCardArrow} />
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.prophecyCard}
+            onPress={() => navigation.navigate('Prophecy1260')}
+            activeOpacity={0.85}
+          >
+            <Image
+              source={require('../../assets/prophecy/1260/fin-1260-1798.jpg')}
+              style={styles.prophecyCardImage}
+              resizeMode="cover"
+            />
+            <LinearGradient
+              colors={['transparent', 'rgba(24,14,2,0.85)']}
+              style={styles.prophecyCardShade}
+            />
+            <View style={styles.prophecyCardText}>
+              <Text style={styles.prophecyCardYears}>538 → 1798</Text>
+              <Text style={styles.prophecyCardTitle}>Los 1,260 años — Daniel 7 · Apocalipsis</Text>
+              <Text style={styles.prophecyCardSub}>
+                Supremacía papal, iglesia en el desierto y la herida mortal · 6 eventos con imagen y texto
+              </Text>
+            </View>
+            <Ionicons name="chevron-forward-circle" size={28} color="#ffe9b0" style={styles.prophecyCardArrow} />
+          </TouchableOpacity>
+        </View>
         <Text style={styles.footerNote}>
           Cada era se abre con sus eventos · tu avance se guarda solo
         </Text>
@@ -880,6 +934,77 @@ const styles = StyleSheet.create({
     fontSize: 15,
     color: INK_MUTED,
     marginTop: 14,
+  },
+  prophecySection: {
+    marginHorizontal: 16,
+    marginTop: 20,
+  },
+  prophecySectionTitle: {
+    fontSize: 19,
+    fontWeight: '800',
+    color: INK,
+    fontFamily: 'serif',
+  },
+  prophecySectionSub: {
+    fontSize: 12,
+    color: INK_MUTED,
+    marginTop: 3,
+    marginBottom: 12,
+  },
+  prophecyCard: {
+    height: 158,
+    borderRadius: 18,
+    overflow: 'hidden',
+    marginBottom: 14,
+    borderWidth: 1,
+    borderColor: '#e0aa4e',
+    position: 'relative',
+  },
+  prophecyCardImage: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    width: '100%',
+    height: '100%',
+  },
+  prophecyCardShade: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    height: 118,
+  },
+  prophecyCardText: {
+    position: 'absolute',
+    left: 14,
+    right: 52,
+    bottom: 12,
+  },
+  prophecyCardYears: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: '#ffe9b0',
+    letterSpacing: 0.6,
+  },
+  prophecyCardTitle: {
+    fontSize: 17,
+    fontWeight: '800',
+    color: '#fff',
+    fontFamily: 'serif',
+    marginTop: 2,
+  },
+  prophecyCardSub: {
+    fontSize: 11.5,
+    color: 'rgba(255,255,255,0.88)',
+    marginTop: 3,
+    lineHeight: 15,
+  },
+  prophecyCardArrow: {
+    position: 'absolute',
+    right: 12,
+    bottom: 14,
   },
   footerNote: {
     textAlign: 'center',
