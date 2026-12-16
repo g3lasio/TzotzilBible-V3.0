@@ -1,5 +1,5 @@
 /**
- * LOS 2,300 DÍAS — Daniel 8:14 (interpretación adventista).
+ * LOS 2,300 DÍAS — Daniel 8:14 (interpretación historicista).
  *
  * Cadena: 457 a.C. (decreto de Artajerjes, Esdras 7) + 2,300 años
  * (día por año) = otoño de 1844. Las 70 semanas de Daniel 9 son la
@@ -9,7 +9,7 @@
 import type { ProphecyEvent } from './prophecy';
 
 export const PROPHECY_2300_INTRO =
-  'Según la interpretación adventista, los 2,300 días de Daniel 8:14 son 2,300 años: comienzan en el 457 a.C. con el decreto de Artajerjes y terminan el 22 de octubre de 1844, cuando Cristo pasó al lugar santísimo del santuario celestial y comenzó el juicio investigador.';
+  'Según la interpretación historicista de la profecía, los 2,300 días de Daniel 8:14 son 2,300 años: comienzan en el 457 a.C. con el decreto de Artajerjes y terminan el 22 de octubre de 1844, cuando Cristo pasó al lugar santísimo del santuario celestial y comenzó el juicio investigador.';
 
 export const PROPHECY_2300_PRINCIPLE =
   'Principio día por año: «día por año, día por año te lo he dado» (Ezequiel 4:6).';

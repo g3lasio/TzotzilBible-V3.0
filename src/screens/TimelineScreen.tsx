@@ -8,6 +8,7 @@ import {
   TextInput,
   Share,
   Image,
+  ImageSourcePropType,
 } from 'react-native';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -46,6 +47,8 @@ const GOLD_DEEP = '#7a4a16';
 interface MacroMoment {
   label: string;
   reference: string;
+  /** Fotografía cinematográfica del momento (assets/timeline/). */
+  image: ImageSourcePropType;
 }
 
 interface MacroEra {
@@ -58,12 +61,15 @@ interface MacroEra {
   testament: 'OT' | 'NT';
   bookNumbers: number[];
   sourceEras: string[];
+  /** Banner cinematográfico de la era (assets/timeline/). */
+  image: ImageSourcePropType;
   moments: MacroMoment[];
 }
 
 const MACRO_ERAS: MacroEra[] = [
   {
     id: 'patriarcas',
+    image: require('../../assets/timeline/era-patriarcas.jpg'),
     name: 'Creación y Patriarcas',
     icon: 'weather-sunset-up',
     color: '#d9a441',
@@ -73,14 +79,19 @@ const MACRO_ERAS: MacroEra[] = [
     bookNumbers: [1, 18],
     sourceEras: ['Prehistoria Bíblica', 'Era Antediluviana', 'Era Postdiluviana', 'Era Patriarcal'],
     moments: [
-      { label: 'La Creación', reference: 'Génesis 1' },
-      { label: 'El Diluvio', reference: 'Génesis 7' },
-      { label: 'El pacto con Abraham', reference: 'Génesis 15' },
-      { label: 'José en Egipto', reference: 'Génesis 41' },
+      { label: 'La Creación',
+        image: require('../../assets/timeline/creacion.jpg'), reference: 'Génesis 1' },
+      { label: 'El Diluvio',
+        image: require('../../assets/timeline/diluvio.jpg'), reference: 'Génesis 7' },
+      { label: 'El pacto con Abraham',
+        image: require('../../assets/timeline/pacto-abraham.jpg'), reference: 'Génesis 15' },
+      { label: 'José en Egipto',
+        image: require('../../assets/timeline/jose-egipto.jpg'), reference: 'Génesis 41' },
     ],
   },
   {
     id: 'exodo',
+    image: require('../../assets/timeline/era-exodo.jpg'),
     name: 'El Éxodo y la Ley',
     icon: 'fire',
     color: '#c97b4a',
@@ -90,14 +101,19 @@ const MACRO_ERAS: MacroEra[] = [
     bookNumbers: [2, 3, 4, 5, 6],
     sourceEras: ['Esclavitud en Egipto', 'Preparación de Moisés', 'Preparación del Éxodo', 'El Éxodo', 'Peregrinación', 'Conquista'],
     moments: [
-      { label: 'Las plagas', reference: 'Éxodo 12' },
-      { label: 'El Mar Rojo', reference: 'Éxodo 14' },
-      { label: 'Los Diez Mandamientos', reference: 'Éxodo 20' },
-      { label: 'La tierra prometida', reference: 'Josué 1' },
+      { label: 'Las plagas',
+        image: require('../../assets/timeline/plagas.jpg'), reference: 'Éxodo 12' },
+      { label: 'El Mar Rojo',
+        image: require('../../assets/timeline/mar-rojo.jpg'), reference: 'Éxodo 14' },
+      { label: 'Los Diez Mandamientos',
+        image: require('../../assets/timeline/diez-mandamientos.jpg'), reference: 'Éxodo 20' },
+      { label: 'La tierra prometida',
+        image: require('../../assets/timeline/tierra-prometida.jpg'), reference: 'Josué 1' },
     ],
   },
   {
     id: 'reyes',
+    image: require('../../assets/timeline/era-reyes.jpg'),
     name: 'Reyes y Profetas',
     icon: 'crown',
     color: '#8a5a2b',
@@ -107,14 +123,19 @@ const MACRO_ERAS: MacroEra[] = [
     bookNumbers: [7, 8, 9, 10, 11, 12, 13, 14, 19, 20, 21, 22, 23, 24, 25, 26, 28, 29, 30, 31, 32, 33, 34, 35, 36],
     sourceEras: ['Jueces', 'Transición', 'Reino Unido', 'Reinos Divididos', 'Reino del Sur Solo'],
     moments: [
-      { label: 'David y Goliat', reference: '1 Samuel 17' },
-      { label: 'El templo de Salomón', reference: '1 Reyes 8' },
-      { label: 'Elías en el Carmelo', reference: '1 Reyes 18' },
-      { label: 'La caída de Jerusalén', reference: '2 Reyes 25' },
+      { label: 'David y Goliat',
+        image: require('../../assets/timeline/david-goliat.jpg'), reference: '1 Samuel 17' },
+      { label: 'El templo de Salomón',
+        image: require('../../assets/timeline/templo-salomon.jpg'), reference: '1 Reyes 8' },
+      { label: 'Elías en el Carmelo',
+        image: require('../../assets/timeline/elias-carmelo.jpg'), reference: '1 Reyes 18' },
+      { label: 'La caída de Jerusalén',
+        image: require('../../assets/timeline/caida-jerusalen.jpg'), reference: '2 Reyes 25' },
     ],
   },
   {
     id: 'exilio',
+    image: require('../../assets/timeline/era-exilio.jpg'),
     name: 'Exilio y Regreso',
     icon: 'castle',
     color: '#5f7a3a',
@@ -124,14 +145,19 @@ const MACRO_ERAS: MacroEra[] = [
     bookNumbers: [15, 16, 17, 27, 37, 38, 39],
     sourceEras: ['Exilio Babilónico', 'Restauración', 'Silencio'],
     moments: [
-      { label: 'Daniel en el foso', reference: 'Daniel 6' },
-      { label: 'El decreto de Ciro', reference: 'Esdras 1' },
-      { label: 'Ester ante el rey', reference: 'Ester 5' },
-      { label: 'Los muros de Nehemías', reference: 'Nehemías 6' },
+      { label: 'Daniel en el foso',
+        image: require('../../assets/timeline/daniel-foso.jpg'), reference: 'Daniel 6' },
+      { label: 'El decreto de Ciro',
+        image: require('../../assets/timeline/decreto-ciro.jpg'), reference: 'Esdras 1' },
+      { label: 'Ester ante el rey',
+        image: require('../../assets/timeline/ester-rey.jpg'), reference: 'Ester 5' },
+      { label: 'Los muros de Nehemías',
+        image: require('../../assets/timeline/muros-nehemias.jpg'), reference: 'Nehemías 6' },
     ],
   },
   {
     id: 'jesus',
+    image: require('../../assets/timeline/era-jesus.jpg'),
     name: 'Jesús y la Iglesia',
     icon: 'cross',
     color: '#3a5a8c',
@@ -141,10 +167,14 @@ const MACRO_ERAS: MacroEra[] = [
     bookNumbers: Array.from({ length: 27 }, (_, i) => 40 + i),
     sourceEras: ['Vida de Cristo', 'Resurrección', 'Iglesia Primitiva', 'Ministerio de Pablo', 'Escritura del NT', 'Persecución', 'Cumplimiento Profético', 'Fin de la Era Apostólica'],
     moments: [
-      { label: 'El nacimiento', reference: 'Lucas 2' },
-      { label: 'El Sermón del Monte', reference: 'Mateo 5' },
-      { label: 'La crucifixión', reference: 'Juan 19' },
-      { label: 'Pentecostés', reference: 'Hechos 2' },
+      { label: 'El nacimiento',
+        image: require('../../assets/timeline/nacimiento.jpg'), reference: 'Lucas 2' },
+      { label: 'El Sermón del Monte',
+        image: require('../../assets/timeline/sermon-monte.jpg'), reference: 'Mateo 5' },
+      { label: 'La crucifixión',
+        image: require('../../assets/timeline/crucifixion.jpg'), reference: 'Juan 19' },
+      { label: 'Pentecostés',
+        image: require('../../assets/timeline/pentecostes.jpg'), reference: 'Hechos 2' },
     ],
   },
 ];
@@ -317,6 +347,15 @@ const TimelineScreen: React.FC<TimelineScreenProps> = ({ navigation }) => {
             isCurrent && styles.eraCardCurrent,
           ]}
         >
+          {/* Banner cinematográfico de la era */}
+          <View style={styles.eraBannerWrap}>
+            <Image source={era.image} style={styles.eraBanner} resizeMode="cover" />
+            <LinearGradient
+              colors={['transparent', 'rgba(46,32,10,0.38)']}
+              style={styles.eraBannerShade}
+            />
+            <View style={[styles.eraBannerBar, { backgroundColor: era.color }]} />
+          </View>
           <TouchableOpacity
             style={styles.eraHeader}
             onPress={() => toggleEra(era.id)}
@@ -371,6 +410,7 @@ const TimelineScreen: React.FC<TimelineScreenProps> = ({ navigation }) => {
                     onPress={() => openBibleReference(navigation, moment.reference)}
                     activeOpacity={0.75}
                   >
+                    <Image source={moment.image} style={styles.momentThumb} resizeMode="cover" />
                     <Text style={styles.momentChipText}>
                       {idx === 0 ? '▶ ' : ''}{moment.label}
                     </Text>
@@ -541,7 +581,7 @@ const TimelineScreen: React.FC<TimelineScreenProps> = ({ navigation }) => {
             </View>
           )}
         </View>
-        {/* Líneas de tiempo proféticas (adventistas) — acceso desde Cronología */}
+        {/* Líneas de tiempo proféticas (interpretación historicista) — acceso desde Cronología */}
         <View style={styles.prophecySection}>
           <Text style={styles.prophecySectionTitle}>Líneas proféticas</Text>
           <Text style={styles.prophecySectionSub}>
@@ -846,12 +886,43 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   momentChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
     backgroundColor: '#fff',
     borderWidth: 1,
     borderColor: '#e8d5a8',
     borderRadius: 10,
-    paddingHorizontal: 8,
+    paddingLeft: 4,
+    paddingRight: 8,
     paddingVertical: 4,
+  },
+  momentThumb: {
+    width: 34,
+    height: 34,
+    borderRadius: 7,
+  },
+  eraBannerWrap: {
+    height: 104,
+    position: 'relative',
+  },
+  eraBanner: {
+    width: '100%',
+    height: '100%',
+  },
+  eraBannerShade: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    height: 46,
+  },
+  eraBannerBar: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    height: 3,
   },
   momentChipText: {
     fontSize: 11,

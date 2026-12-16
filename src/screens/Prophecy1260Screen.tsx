@@ -8,7 +8,7 @@ import {
 
 /**
  * Los 1,260 años (Daniel 7:25; Apocalipsis 11–13) — 538 → 1798.
- * Interpretación historicista adventista; citas RVR1960 verificadas
+ * Interpretación historicista de la profecía; citas RVR1960 verificadas
  * contra assets/bible.db.
  */
 const Prophecy1260Screen: React.FC<{ navigation: any }> = ({ navigation }) => (
@@ -20,6 +20,15 @@ const Prophecy1260Screen: React.FC<{ navigation: any }> = ({ navigation }) => (
     intro={PROPHECY_1260_INTRO}
     principle={PROPHECY_1260_PRINCIPLE}
     events={PROPHECY_1260_EVENTS}
+    arcs={[
+      {
+        label: 'Los 1,260 años · 42 meses',
+        detail: '538 → 1798 · Daniel 7:25 · Apocalipsis 13:5',
+        fromIndex: 0,
+        toIndex: 5,
+        color: '#8a5a2b',
+      },
+    ]}
     spineColors={['#8a5a2b', '#a03d2d', '#5f4a7a', '#3a5a8c']}
     accent="#8a5a2b"
     closingNote="La cadena completa: 538 + 1,260 años = 1798. En medio del periodo, la verdad sobrevivió en el desierto —valdenses, Reforma— y los dos testigos fueron atacados en Francia y levantados de nuevo. La herida de 1798, dice Apocalipsis 13:3, sería sanada: por eso esta línea sigue viva en la profecía."

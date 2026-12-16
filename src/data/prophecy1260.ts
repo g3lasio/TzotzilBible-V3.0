@@ -1,13 +1,13 @@
 /**
  * LOS 1,260 AÑOS — Daniel 7:25; 12:7; Apocalipsis 11:2-3; 12:6,14;
- * 13:5 (interpretación adventista). 42 meses = 1,260 días = 1,260
+ * 13:5 (interpretación historicista). 42 meses = 1,260 días = 1,260
  * años por el principio día por año: 538 d.C. → 1798 d.C.
  * Citas textuales RVR1960, verificadas contra assets/bible.db.
  */
 import type { ProphecyEvent } from './prophecy';
 
 export const PROPHECY_1260_INTRO =
-  'Según la interpretación adventista, los 1,260 días de la profecía son 1,260 años de supremacía papal: comienzan en el 538 d.C., cuando el obispo de Roma queda libre del dominio ostrogodo, y terminan en 1798, cuando el papa es hecho prisionero y el papado recibe su «herida mortal».';
+  'Según la interpretación historicista de la profecía, los 1,260 días son 1,260 años de supremacía papal: comienzan en el 538 d.C., cuando el obispo de Roma queda libre del dominio ostrogodo, y terminan en 1798, cuando el papa es hecho prisionero y el papado recibe su «herida mortal».';
 
 export const PROPHECY_1260_PRINCIPLE =
   '42 meses = 1,260 días = 1,260 años: «tiempo, y tiempos, y medio tiempo» (Daniel 7:25).';

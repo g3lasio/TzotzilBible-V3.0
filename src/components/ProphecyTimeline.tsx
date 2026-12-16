@@ -7,13 +7,15 @@ import {
   TouchableOpacity,
   Image,
   LayoutAnimation,
+  Modal,
   NativeSyntheticEvent,
   NativeScrollEvent,
 } from 'react-native';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import type { ProphecyEvent } from '../data/prophecy';
+import type { ProphecyArc, ProphecyEvent } from '../data/prophecy';
+import ProphecyHorizontal from './ProphecyHorizontal';
 import { openBibleReference } from '../utils/openBibleReference';
 
 /**
@@ -42,6 +44,8 @@ export interface ProphecyTimelineProps {
   intro: string;
   principle: string;
   events: ProphecyEvent[];
+  /** Arcos del mapa horizontal (cadenas inicio → fin y sus señales). */
+  arcs: ProphecyArc[];
   spineColors: readonly [string, string, ...string[]];
   accent: string;
   closingNote: string;
@@ -55,12 +59,15 @@ const ProphecyTimeline: React.FC<ProphecyTimelineProps> = ({
   intro,
   principle,
   events,
+  arcs,
   spineColors,
   accent,
   closingNote,
 }) => {
   const insets = useSafeAreaInsets();
   const [expandedId, setExpandedId] = useState<string | null>(events[0]?.id ?? null);
+  const [mode, setMode] = useState<'vertical' | 'horizontal'>('vertical');
+  const [detailEvent, setDetailEvent] = useState<ProphecyEvent | null>(null);
   const [scrollPct, setScrollPct] = useState(0);
   const contentH = useRef(0);
   const viewportH = useRef(0);
@@ -78,13 +85,19 @@ const ProphecyTimeline: React.FC<ProphecyTimelineProps> = ({
     setExpandedId(expandedId === id ? null : id);
   };
 
-  const renderVerses = (event: ProphecyEvent) => (
+  const openVerse = (reference: string, inModal: boolean) => {
+    // Dentro del modal primero se cierra: la navegación ocurre debajo.
+    if (inModal) setDetailEvent(null);
+    openBibleReference(navigation, reference);
+  };
+
+  const renderVerses = (event: ProphecyEvent, inModal = false) => (
     <View style={styles.versesWrap}>
       {event.verses.map((v) => (
         <TouchableOpacity
           key={v.reference}
           style={styles.verseCard}
-          onPress={() => openBibleReference(navigation, v.reference)}
+          onPress={() => openVerse(v.reference, inModal)}
           activeOpacity={0.75}
         >
           <View style={styles.verseHead}>
@@ -96,6 +109,53 @@ const ProphecyTimeline: React.FC<ProphecyTimelineProps> = ({
         </TouchableOpacity>
       ))}
     </View>
+  );
+
+  /**
+   * Cuerpo completo de un evento (textos RVR1960, explicación,
+   * sub-evento y nota de cálculo). Lo comparten la tarjeta expandida
+   * del modo vertical y el modal que abre el mapa horizontal.
+   */
+  const renderEventDetail = (event: ProphecyEvent, inModal = false) => (
+    <>
+            {renderVerses(event)}
+            <Text style={styles.explanation}>{event.explanation}</Text>
+
+            {event.subEvent && (
+              <View style={styles.subEvent}>
+                <View style={styles.subEventHead}>
+                  <MaterialCommunityIcons name="timeline-clock" size={16} color={GOLD_DEEP} />
+                  <Text style={styles.subEventYear}>{event.subEvent.yearLabel}</Text>
+                  <Text style={styles.subEventTitle} numberOfLines={2}>
+                    {event.subEvent.title}
+                  </Text>
+                </View>
+                {event.subEvent.verses.map((v) => (
+                  <TouchableOpacity
+                    key={v.reference}
+                    style={styles.verseCard}
+                    onPress={() => openVerse(v.reference, inModal)}
+                    activeOpacity={0.75}
+                  >
+                    <View style={styles.verseHead}>
+                      <Ionicons name="book" size={13} color={GOLD} />
+                      <Text style={styles.verseRef}>{v.reference} · RVR1960</Text>
+                      <Ionicons name="chevron-forward" size={13} color={INK_MUTED} />
+                    </View>
+                    <Text style={styles.verseQuote}>«{v.quote}»</Text>
+                  </TouchableOpacity>
+                ))}
+                <Text style={styles.explanation}>{event.subEvent.explanation}</Text>
+              </View>
+            )}
+
+            {event.mathNote && (
+              <View style={styles.mathChip}>
+                <MaterialCommunityIcons name="calculator-variant" size={15} color="#fff" />
+                <Text style={styles.mathText}>{event.mathNote}</Text>
+              </View>
+            )}
+    </>
   );
 
   const renderEvent = (event: ProphecyEvent, index: number) => {
@@ -144,45 +204,7 @@ const ProphecyTimeline: React.FC<ProphecyTimelineProps> = ({
           </TouchableOpacity>
 
           {expanded && (
-            <View style={styles.cardBody}>
-              {renderVerses(event)}
-              <Text style={styles.explanation}>{event.explanation}</Text>
-
-              {event.subEvent && (
-                <View style={styles.subEvent}>
-                  <View style={styles.subEventHead}>
-                    <MaterialCommunityIcons name="timeline-clock" size={16} color={GOLD_DEEP} />
-                    <Text style={styles.subEventYear}>{event.subEvent.yearLabel}</Text>
-                    <Text style={styles.subEventTitle} numberOfLines={2}>
-                      {event.subEvent.title}
-                    </Text>
-                  </View>
-                  {event.subEvent.verses.map((v) => (
-                    <TouchableOpacity
-                      key={v.reference}
-                      style={styles.verseCard}
-                      onPress={() => openBibleReference(navigation, v.reference)}
-                      activeOpacity={0.75}
-                    >
-                      <View style={styles.verseHead}>
-                        <Ionicons name="book" size={13} color={GOLD} />
-                        <Text style={styles.verseRef}>{v.reference} · RVR1960</Text>
-                        <Ionicons name="chevron-forward" size={13} color={INK_MUTED} />
-                      </View>
-                      <Text style={styles.verseQuote}>«{v.quote}»</Text>
-                    </TouchableOpacity>
-                  ))}
-                  <Text style={styles.explanation}>{event.subEvent.explanation}</Text>
-                </View>
-              )}
-
-              {event.mathNote && (
-                <View style={styles.mathChip}>
-                  <MaterialCommunityIcons name="calculator-variant" size={15} color="#fff" />
-                  <Text style={styles.mathText}>{event.mathNote}</Text>
-                </View>
-              )}
-            </View>
+            <View style={styles.cardBody}>{renderEventDetail(event)}</View>
           )}
         </View>
       </View>
@@ -217,8 +239,35 @@ const ProphecyTimeline: React.FC<ProphecyTimelineProps> = ({
         <Text style={styles.heroProgressText}>
           Tu recorrido: {Math.round(scrollPct * 100)}%
         </Text>
+        <View style={styles.modeToggle}>
+          <TouchableOpacity
+            style={[styles.modeBtn, mode === 'vertical' && styles.modeBtnActive]}
+            onPress={() => { setMode('vertical'); setScrollPct(0); }}
+            activeOpacity={0.8}
+          >
+            <Ionicons name="list" size={14} color={mode === 'vertical' ? '#fff' : GOLD_DEEP} />
+            <Text style={[styles.modeBtnText, mode === 'vertical' && styles.modeBtnTextActive]}>
+              Vertical
+            </Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={[styles.modeBtn, mode === 'horizontal' && styles.modeBtnActive]}
+            onPress={() => { setMode('horizontal'); setScrollPct(0); }}
+            activeOpacity={0.8}
+          >
+            <Ionicons
+              name="swap-horizontal"
+              size={15}
+              color={mode === 'horizontal' ? '#fff' : GOLD_DEEP}
+            />
+            <Text style={[styles.modeBtnText, mode === 'horizontal' && styles.modeBtnTextActive]}>
+              Horizontal · Mapa
+            </Text>
+          </TouchableOpacity>
+        </View>
       </LinearGradient>
 
+      {mode === 'vertical' ? (
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={[styles.scrollContent, { paddingBottom: 44 + insets.bottom }]}
@@ -251,6 +300,88 @@ const ProphecyTimeline: React.FC<ProphecyTimelineProps> = ({
           <Text style={styles.closingText}>{closingNote}</Text>
         </View>
       </ScrollView>
+      ) : (
+      <View style={styles.horizontalWrap}>
+        <View style={styles.principleBar}>
+          <MaterialCommunityIcons name="timeline-clock-outline" size={15} color={GOLD_DEEP} />
+          <Text style={styles.principleBarText}>{principle}</Text>
+        </View>
+        <ProphecyHorizontal
+          events={events}
+          arcs={arcs}
+          spineColors={spineColors}
+          accent={accent}
+          onSelect={(event) => setDetailEvent(event)}
+          onProgress={setScrollPct}
+        />
+        <View style={[styles.closingCard, styles.closingCardHorizontal]}>
+          <MaterialCommunityIcons name="church" size={18} color={GOLD_DEEP} />
+          <Text style={styles.closingText}>{closingNote}</Text>
+        </View>
+      </View>
+      )}
+
+      {/* Evento completo desde el mapa horizontal */}
+      <Modal
+        visible={detailEvent !== null}
+        animationType="slide"
+        onRequestClose={() => setDetailEvent(null)}
+      >
+        <View style={styles.modalRoot}>
+          <LinearGradient
+            colors={['#f7e3c0', '#eec27f', '#c97b4a']}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={[styles.modalHero, { paddingTop: insets.top + 10 }]}
+          >
+            <View style={styles.heroTopRow}>
+              <TouchableOpacity
+                style={styles.backButton}
+                onPress={() => setDetailEvent(null)}
+                activeOpacity={0.7}
+                accessibilityLabel="Cerrar y volver al mapa"
+              >
+                <Ionicons name="close" size={22} color={GOLD_DEEP} />
+              </TouchableOpacity>
+              <Text style={styles.heroEyebrow}>{eyebrow} · EVENTO COMPLETO</Text>
+              <View style={styles.backSpacer} />
+            </View>
+          </LinearGradient>
+          {detailEvent && (
+            <ScrollView
+              style={styles.scroll}
+              contentContainerStyle={[styles.scrollContent, { paddingBottom: 44 + insets.bottom }]}
+              showsVerticalScrollIndicator={false}
+            >
+              <View style={styles.modalCard}>
+                <View style={styles.imageWrap}>
+                  <Image source={detailEvent.image} style={styles.image} resizeMode="cover" />
+                  <LinearGradient
+                    colors={['transparent', 'rgba(24,14,2,0.82)']}
+                    style={styles.imageShade}
+                  />
+                  <View style={styles.yearBlock}>
+                    <Text style={styles.yearLabel}>{detailEvent.yearLabel}</Text>
+                    <Text style={styles.periodLabel}>{detailEvent.period}</Text>
+                  </View>
+                </View>
+                <View style={styles.cardHead}>
+                  <Text style={styles.cardTitle}>{detailEvent.title}</Text>
+                </View>
+                <View style={styles.cardBody}>{renderEventDetail(detailEvent, true)}</View>
+              </View>
+              <TouchableOpacity
+                style={styles.modalBackBtn}
+                onPress={() => setDetailEvent(null)}
+                activeOpacity={0.8}
+              >
+                <Ionicons name="map" size={16} color="#fff" />
+                <Text style={styles.modalBackText}>Volver al mapa</Text>
+              </TouchableOpacity>
+            </ScrollView>
+          )}
+        </View>
+      </Modal>
     </View>
   );
 };
@@ -358,6 +489,41 @@ const styles = StyleSheet.create({
     padding: 15, alignItems: 'flex-start', gap: 7,
   },
   closingText: { fontSize: 13, color: INK, lineHeight: 19 },
+  modeToggle: {
+    flexDirection: 'row', gap: 8, marginTop: 10,
+    backgroundColor: 'rgba(255,255,255,0.45)', borderRadius: 13, padding: 4,
+  },
+  modeBtn: {
+    flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
+    gap: 6, borderRadius: 10, paddingVertical: 7,
+  },
+  modeBtnActive: { backgroundColor: GOLD_DEEP },
+  modeBtnText: { fontSize: 12, fontWeight: '800', color: GOLD_DEEP },
+  modeBtnTextActive: { color: '#fff' },
+  horizontalWrap: { flex: 1 },
+  principleBar: {
+    flexDirection: 'row', alignItems: 'center', gap: 7,
+    marginHorizontal: 16, marginTop: 12,
+    backgroundColor: '#fdf3da', borderRadius: 11,
+    borderWidth: 1, borderColor: '#e8d5a8',
+    paddingHorizontal: 11, paddingVertical: 8,
+  },
+  principleBarText: { flex: 1, fontSize: 11.5, fontWeight: '700', color: GOLD_DEEP },
+  closingCardHorizontal: { marginTop: 0, marginBottom: 14 },
+  modalRoot: { flex: 1, backgroundColor: CREAM },
+  modalHero: { paddingHorizontal: 16, paddingBottom: 12 },
+  modalCard: {
+    marginHorizontal: 16, backgroundColor: CARD, borderRadius: 18, overflow: 'hidden',
+    borderWidth: 1.5, borderColor: '#e0aa4e',
+    shadowColor: '#7a4a16', shadowOpacity: 0.1, shadowRadius: 8,
+    shadowOffset: { width: 0, height: 3 }, elevation: 3,
+  },
+  modalBackBtn: {
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7,
+    marginHorizontal: 16, marginTop: 14, backgroundColor: GOLD_DEEP,
+    borderRadius: 13, paddingVertical: 12,
+  },
+  modalBackText: { fontSize: 13.5, fontWeight: '800', color: '#fff' },
 });
 
 export default ProphecyTimeline;
