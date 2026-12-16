@@ -4,8 +4,12 @@
  * Tarjeta completa a pantalla entera servida por el backend (con caché
  * del mes para trabajar sin internet). Días pasados navegables; los días
  * futuros están BLOQUEADOS. Acciones: «Leer el pasaje» abre el capítulo
- * exacto en el lector; «Compartir» y «Fondo» comparten la tarjeta como
- * IMAGEN renderizada a la resolución del teléfono (view-shot).
+ * exacto en el lector; «Compartir» comparte la tarjeta como IMAGEN
+ * (view-shot); «Guardar imagen» la guarda EN FOTOS (7.1.4 — antes el
+ * botón «Fondo» abría el share y se sentía roto: iOS no permite a
+ * ninguna app fijar el fondo directamente, así que al guardar se
+ * muestran los 3 pasos manuales, sin prometer magia). El devocional de
+ * hoy también alimenta el widget de MAYORDOMO (WidgetSyncService).
  * Abajo vive el mismo dock de la barra inferior (Opción A refinada).
  */
 import React, { useCallback, useEffect, useRef, useState } from 'react';
@@ -19,6 +23,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { captureRef } from 'react-native-view-shot';
 import * as Sharing from 'expo-sharing';
+import * as MediaLibrary from 'expo-media-library';
+import { syncWidgetDevotional } from '../services/WidgetSyncService';
 import DevocionalService, {
   DevocionalCard, addDaysISO, DEVOCIONAL_FIRST_DATE,
 } from '../services/DevocionalService';
@@ -44,6 +50,8 @@ export default function MayordomoScreen({ route, navigation }: Props) {
   const [listOpen, setListOpen] = useState(false);
   const [monthCards, setMonthCards] = useState<DevocionalCard[]>([]);
   const [sharing, setSharing] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [showWallpaperSteps, setShowWallpaperSteps] = useState(false);
   const shotRef = useRef<View>(null);
 
   // Fecha inicial: la pedida por parámetro o la de hoy según el servidor.
@@ -66,6 +74,10 @@ export default function MayordomoScreen({ route, navigation }: Props) {
     setCard(c);
     if (c && f <= t) {
       await DevocionalService.markRead(f);
+    }
+    if (c && f === t) {
+      // El widget de MAYORDOMO se alimenta de la tarjeta de hoy.
+      syncWidgetDevotional().catch(() => {});
     }
     setStreak(await DevocionalService.getStreak());
     setLoading(false);
@@ -102,8 +114,8 @@ export default function MayordomoScreen({ route, navigation }: Props) {
     }
   };
 
-  /** Captura la tarjeta como imagen y la comparte (Compartir / Fondo). */
-  const handleShareImage = async (asWallpaper: boolean) => {
+  /** Captura la tarjeta como imagen y la comparte. */
+  const handleShareImage = async () => {
     if (!card || sharing) return;
     setSharing(true);
     try {
@@ -111,7 +123,7 @@ export default function MayordomoScreen({ route, navigation }: Props) {
       if (await Sharing.isAvailableAsync()) {
         await Sharing.shareAsync(uri, {
           mimeType: 'image/png',
-          dialogTitle: asWallpaper ? 'Guardar como fondo de pantalla' : 'Compartir devocional',
+          dialogTitle: 'Compartir devocional',
         });
       } else {
         throw new Error('sharing unavailable');
@@ -125,6 +137,37 @@ export default function MayordomoScreen({ route, navigation }: Props) {
       } catch { /* el usuario canceló */ }
     } finally {
       setSharing(false);
+    }
+  };
+
+  /**
+   * «Guardar imagen»: guarda la tarjeta EN FOTOS de verdad (7.1.4).
+   * iOS no deja que una app fije el fondo de pantalla por sí sola —
+   * por eso, al terminar, se muestran los 3 pasos manuales en pantalla
+   * en vez de abrir el menú de compartir disfrazado de «Fondo».
+   */
+  const handleSaveImage = async () => {
+    if (!card || saving) return;
+    setSaving(true);
+    try {
+      const permission = await MediaLibrary.requestPermissionsAsync(true);
+      if (!permission.granted) {
+        Alert.alert(
+          'Guardar imagen',
+          'Para guardar la imagen del devocional, permite el acceso a Fotos en Ajustes → Tzotzil Bible → Fotos.'
+        );
+        return;
+      }
+      const uri = await captureRef(shotRef, { format: 'png', quality: 1, result: 'tmpfile' });
+      await MediaLibrary.saveToLibraryAsync(uri);
+      setShowWallpaperSteps(true);
+    } catch {
+      Alert.alert(
+        'Guardar imagen',
+        'No se pudo guardar la imagen. Inténtalo de nuevo.'
+      );
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -235,18 +278,40 @@ export default function MayordomoScreen({ route, navigation }: Props) {
           </TouchableOpacity>
           <TouchableOpacity
             style={[styles.actionGhost, { borderColor: 'rgba(212,175,55,0.7)' }]}
-            onPress={() => handleShareImage(false)}
+            onPress={handleShareImage}
             activeOpacity={0.85}
           >
             <Text style={styles.actionGhostText}>{sharing ? 'Preparando…' : 'Compartir'}</Text>
           </TouchableOpacity>
           <TouchableOpacity
             style={[styles.actionGhost, { borderColor: 'rgba(212,175,55,0.7)' }]}
-            onPress={() => handleShareImage(true)}
+            onPress={handleSaveImage}
             activeOpacity={0.85}
           >
-            <Text style={styles.actionGhostText}>Fondo</Text>
+            <Text style={styles.actionGhostText}>{saving ? 'Guardando…' : 'Guardar imagen'}</Text>
           </TouchableOpacity>
+        </View>
+      )}
+
+      {/* Tras guardar en Fotos: los 3 pasos honestos para fijar el fondo
+          (iOS no permite hacerlo automáticamente desde ninguna app). */}
+      {showWallpaperSteps && (
+        <View style={[styles.stepsBox, { width: columnWidth }]}>
+          <View style={styles.stepsHeader}>
+            <Text style={styles.stepsTitle}>✓ Imagen guardada en Fotos</Text>
+            <TouchableOpacity onPress={() => setShowWallpaperSteps(false)} accessibilityLabel="Cerrar aviso">
+              <MaterialCommunityIcons name="close" size={18} color={GOLD} />
+            </TouchableOpacity>
+          </View>
+          <Text style={styles.stepsText}>
+            Para ponerla como fondo de pantalla:{'\n'}
+            1. Abre Fotos y elige la imagen que acabas de guardar.{'\n'}
+            2. Toca Compartir → «Usar como fondo de pantalla».{'\n'}
+            3. Ajusta la imagen y toca «Añadir».
+          </Text>
+          <Text style={styles.stepsHint}>
+            Tip: el widget de MAYORDOMO pone el versículo del día en tu pantalla de inicio sin pasos — mantén presionada la pantalla, toca «+» y busca MAYORDOMO.
+          </Text>
         </View>
       )}
 
@@ -348,6 +413,16 @@ const styles = StyleSheet.create({
     alignItems: 'center', paddingVertical: 12, backgroundColor: 'rgba(8,12,18,0.06)',
   },
   actionGhostText: { color: GOLD, fontWeight: '600', fontSize: 14 },
+  stepsBox: {
+    alignSelf: 'center', marginTop: 8,
+    borderWidth: 1, borderColor: 'rgba(212,175,55,0.55)', borderRadius: 12,
+    backgroundColor: 'rgba(212,175,55,0.08)',
+    paddingHorizontal: 14, paddingVertical: 11,
+  },
+  stepsHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  stepsTitle: { color: GOLD, fontWeight: '700', fontSize: 13.5 },
+  stepsText: { fontSize: 12.5, lineHeight: 18, marginTop: 6, opacity: 0.9 },
+  stepsHint: { fontSize: 12, lineHeight: 17, marginTop: 7, opacity: 0.75 },
   modalOverlay: {
     flex: 1, backgroundColor: 'rgba(0,0,0,0.6)',
     justifyContent: 'center', alignItems: 'center', padding: 22,

@@ -1,25 +1,30 @@
 /**
- * VersionManager — Descarga de versiones bajo demanda (Fase 1).
+ * VersionManager — Versiones INCLUIDAS en la app (7.1.4).
  *
- * Modelo nuevo (pipeline único): cada versión extra es un PAQUETE SQLite
- * (<version>.db) generado por scripts/data/build_data.py desde los JSON
- * maestros. La app incluida trae solo Tzotzil + RV1960 en bible.db; al
- * descargar un paquete, sus textos se importan a bible.db (columna de la
- * versión + índice FTS5) y el paquete temporal se borra.
+ * Hasta 7.1.3 cada versión extra era un paquete SQLite que se DESCARGABA
+ * de un servidor (EXPO_PUBLIC_BIBLE_PACK_URL); en el dispositivo del
+ * dueño TODAS las descargas fallaron. Decisión del dueño (15-dic-2026):
+ * empaquetar todo — los paquetes .db viajan como assets dentro de la
+ * app (src/services/bundledPacks.ts) y «instalar» una versión es copiar
+ * el asset al directorio de SQLite, validarlo e importarlo a bible.db
+ * con el ATTACH de DatabaseService.importPackFile, como antes.
  *
- * La URL base de los paquetes se configura con la variable de entorno
- * EXPO_PUBLIC_BIBLE_PACK_URL (carpeta pública con los .db generados).
- * Sin esa variable, la descarga queda deshabilitada con un aviso claro:
- * el alojamiento de los paquetes es decisión de infraestructura del dueño.
- *
- * En web no hay descargas: la vista web usa el backend (WebBibleService).
+ * - Sin red: ninguna ruta de este servicio toca internet.
+ * - `ensureBundledVersions()` corre en el arranque (App.tsx) e instala
+ *   en silencio todas las versiones que falten; la primera vez tarda
+ *   unos segundos y después es un no-op (marca en AsyncStorage).
+ * - Las versiones ya importadas por descargas viejas se respetan: su
+ *   meta guardada sigue valiendo y no se reimportan.
+ * - En web no hay paquetes: la vista web usa el backend (WebBibleService).
  */
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
 import * as FileSystem from 'expo-file-system/legacy';
+import { Asset } from 'expo-asset';
 import { databaseService } from './DatabaseService';
 import { SECONDARY_VERSIONS } from '../constants/bibleVersions';
+import { BUNDLED_PACK_MODULES } from './bundledPacks';
 
 let SQLite: typeof import('expo-sqlite') | null = null;
 if (Platform.OS !== 'web') {
@@ -27,9 +32,7 @@ if (Platform.OS !== 'web') {
 }
 
 const VERSION_META_KEY = 'downloaded_versions_meta';
-
-export const PACK_BASE_URL: string =
-  (process.env.EXPO_PUBLIC_BIBLE_PACK_URL || '').replace(/\/$/, '');
+const BUNDLED_INSTALL_KEY = 'bundled_versions_installed_v1';
 
 export interface VersionInfo {
   id: string;
@@ -55,9 +58,13 @@ export interface VersionDownloadProgress {
   error?: string;
 }
 
+/** Ids de versiones que viajan como paquete dentro de la app. */
+export const BUNDLED_PACK_IDS: string[] = Object.keys(BUNDLED_PACK_MODULES);
+
 class VersionManagerService {
-  private downloadedVersions: Map<string, DownloadedVersionMeta> = new Map();
+  private installedVersions: Map<string, DownloadedVersionMeta> = new Map();
   private initialized = false;
+  private ensurePromise: Promise<void> | null = null;
 
   async initialize(): Promise<void> {
     if (this.initialized) return;
@@ -66,7 +73,7 @@ class VersionManagerService {
       if (metaJson) {
         const meta = JSON.parse(metaJson) as Record<string, DownloadedVersionMeta>;
         for (const [id, info] of Object.entries(meta)) {
-          this.downloadedVersions.set(id, info);
+          this.installedVersions.set(id, info);
         }
       }
     } catch (error) {
@@ -77,26 +84,37 @@ class VersionManagerService {
 
   private async persistMeta(): Promise<void> {
     const obj: Record<string, DownloadedVersionMeta> = {};
-    this.downloadedVersions.forEach((info, id) => { obj[id] = info; });
+    this.installedVersions.forEach((info, id) => { obj[id] = info; });
     await AsyncStorage.setItem(VERSION_META_KEY, JSON.stringify(obj));
   }
 
+  /**
+   * ¿La versión ya está en bible.db y lista para leer? Las versiones
+   * sin paquete (tzotzil y RV1960) nacen dentro de bible.db: siempre
+   * están listas. Las de paquete cuentan cuando su importación terminó.
+   */
   isVersionDownloaded(versionId: string): boolean {
-    return this.downloadedVersions.has(versionId);
+    if (!BUNDLED_PACK_MODULES[versionId]) return true;
+    return this.installedVersions.has(versionId);
+  }
+
+  /** Alias con el lenguaje nuevo: incluida e instalada. */
+  isVersionInstalled(versionId: string): boolean {
+    return this.isVersionDownloaded(versionId);
   }
 
   getDownloadedVersions(): DownloadedVersionMeta[] {
-    return Array.from(this.downloadedVersions.values());
+    return Array.from(this.installedVersions.values());
   }
 
   getTotalStorageMB(): number {
     let total = 0;
-    this.downloadedVersions.forEach((info) => { total += info.file_size_mb || 0; });
+    this.installedVersions.forEach((info) => { total += info.file_size_mb || 0; });
     return Math.round(total * 10) / 10;
   }
 
   async getAvailableVersions(): Promise<VersionInfo[]> {
-    return SECONDARY_VERSIONS.filter((v) => v.isDownloadable).map((v) => ({
+    return SECONDARY_VERSIONS.filter((v) => v.isBundled).map((v) => ({
       id: v.id,
       name: v.name,
       language: v.language,
@@ -107,10 +125,57 @@ class VersionManagerService {
   }
 
   /**
-   * Descarga el paquete de una versión y lo importa a bible.db.
-   * Devuelve true si la versión quedó lista para leer y buscar.
+   * Instala TODAS las versiones incluidas que falten. Idempotente y
+   * seguro de llamar en cada arranque: con la marca puesta y la meta
+   * completa, regresa de inmediato. Los fallos individuales se
+   * registran y se reintentan en el siguiente arranque (la marca solo
+   * se pone cuando el catálogo completo quedó instalado).
+   */
+  async ensureBundledVersions(
+    onProgress?: (done: number, total: number, versionId: string) => void
+  ): Promise<void> {
+    if (Platform.OS === 'web' || !SQLite) return;
+    if (this.ensurePromise) return this.ensurePromise;
+    this.ensurePromise = (async () => {
+      try {
+        await this.initialize();
+        const pending = BUNDLED_PACK_IDS.filter((id) => !this.installedVersions.has(id));
+        if (pending.length === 0) return;
+        const total = pending.length;
+        let done = 0;
+        for (const id of pending) {
+          const ok = await this.installBundledVersion(id).catch((e) => {
+            console.error(`[VersionManager] install ${id} failed:`, e);
+            return false;
+          });
+          if (ok) done++;
+          onProgress?.(done, total, id);
+        }
+        if (done === total) {
+          await AsyncStorage.setItem(BUNDLED_INSTALL_KEY, new Date().toISOString()).catch(() => {});
+        }
+      } finally {
+        this.ensurePromise = null;
+      }
+    })();
+    return this.ensurePromise;
+  }
+
+  /**
+   * Instala UNA versión desde su asset incluido: copia el .db al
+   * directorio de SQLite, valida meta + conteo contra el archivo real
+   * e importa con ATTACH. Devuelve true si la versión quedó lista.
+   * (Nombre histórico `downloadVersion` conservado por compatibilidad
+   * con las pantallas; ya no descarga nada.)
    */
   async downloadVersion(
+    versionId: string,
+    onProgress?: (progress: VersionDownloadProgress) => void
+  ): Promise<boolean> {
+    return this.installBundledVersion(versionId, onProgress);
+  }
+
+  async installBundledVersion(
     versionId: string,
     onProgress?: (progress: VersionDownloadProgress) => void
   ): Promise<boolean> {
@@ -118,47 +183,33 @@ class VersionManagerService {
       onProgress?.({ versionId, progress, status, error });
     };
     if (Platform.OS === 'web' || !SQLite) {
-      report(0, 'error', 'Las descargas están disponibles en la app de Android/iOS.');
-      return false;
-    }
-    if (!PACK_BASE_URL) {
-      report(0, 'error', 'El servidor de descargas aún no está configurado.');
+      report(0, 'error', 'Las versiones incluidas se instalan en la app de Android/iOS.');
       return false;
     }
     const version = SECONDARY_VERSIONS.find((v) => v.id === versionId);
-    if (!version) {
+    const moduleId = BUNDLED_PACK_MODULES[versionId];
+    if (!version || !moduleId) {
       report(0, 'error', `Versión desconocida: ${versionId}`);
       return false;
     }
-    // Dos formas de la MISMA carpeta, cada una para su API: expo-file-system
-    // trabaja con la URI file:// de documentDirectory; expo-sqlite trabaja
-    // con su directorio propio (ruta plana, sin esquema). Mezclarlas (pasar
-    // la URI file:// como `directory` de openDatabaseAsync) deja la apertura
-    // del paquete a merced del parseo de URLs de cada plataforma.
+    if (this.installedVersions.has(versionId)) {
+      report(100, 'complete');
+      return true;
+    }
     const sqliteDirUri = `${FileSystem.documentDirectory}SQLite/`;
     const packName = `pack_${versionId}.db`;
     const packPath = `${sqliteDirUri}${packName}`;
     try {
       await FileSystem.makeDirectoryAsync(sqliteDirUri, { intermediates: true }).catch(() => {});
-      report(1, 'downloading');
-      const resumable = FileSystem.createDownloadResumable(
-        `${PACK_BASE_URL}/${versionId}.db`,
-        packPath,
-        {},
-        (p) => {
-          if (p.totalBytesExpectedToWrite > 0) {
-            report(Math.round((p.totalBytesWritten / p.totalBytesExpectedToWrite) * 70), 'downloading');
-          }
-        }
-      );
-      const result = await resumable.downloadAsync();
-      if (!result || result.status !== 200) {
-        throw new Error(`Descarga fallida (HTTP ${result?.status ?? 'sin respuesta'})`);
-      }
+      report(5, 'downloading');
+      // El asset incluido se materializa en caché y se copia al
+      // directorio de SQLite con el nombre que openDatabaseAsync espera.
+      const asset = Asset.fromModule(moduleId);
+      await asset.downloadAsync();
+      if (!asset.localUri) throw new Error('El paquete incluido no se pudo preparar.');
+      await FileSystem.copyAsync({ from: asset.localUri, to: packPath });
+      report(40, 'processing');
 
-      report(72, 'processing');
-      // Se abre con el directorio por defecto de expo-sqlite (ruta plana):
-      // packDb.databasePath queda listo para el ATTACH de la importación.
       const packDb = await SQLite.openDatabaseAsync(
         packName, undefined, SQLite.defaultDatabaseDirectory
       );
@@ -169,22 +220,18 @@ class VersionManagerService {
           "SELECT value FROM meta WHERE key = 'version_id'"
         ) as { value: string } | null;
         if (!metaRow || metaRow.value !== versionId) {
-          throw new Error('El paquete descargado no corresponde a la versión pedida.');
+          throw new Error('El paquete incluido no corresponde a la versión pedida.');
         }
         const countRow = await packDb.getFirstAsync(
           'SELECT COUNT(*) AS n FROM pack_verses'
         ) as { n: number };
         total = countRow.n;
         if (!total) {
-          throw new Error('El paquete descargado llegó vacío.');
+          throw new Error('El paquete incluido llegó vacío.');
         }
       } finally {
         await packDb.closeAsync().catch(() => {});
       }
-      // Importación en UNA transacción exclusiva y en SQL puro (ATTACH del
-      // paquete): sin miles de llamadas fila a fila ni transacciones no
-      // exclusivas que cualquier otra consulta pudiera romper a mitad de
-      // camino («database is locked» / «no transaction is active»).
       if (packFsPath.startsWith('file://')) {
         packFsPath = packFsPath.replace('file://', '');
       }
@@ -192,7 +239,7 @@ class VersionManagerService {
       if (imported !== total) {
         throw new Error(`Importación incompleta: ${imported} de ${total} versículos.`);
       }
-      this.downloadedVersions.set(versionId, {
+      this.installedVersions.set(versionId, {
         id: versionId,
         name: version.name,
         downloadedAt: new Date().toISOString(),
@@ -204,26 +251,14 @@ class VersionManagerService {
       report(100, 'complete');
       return true;
     } catch (error) {
-      console.error('[VersionManager] downloadVersion error:', error);
+      console.error('[VersionManager] installBundledVersion error:', error);
       await FileSystem.deleteAsync(packPath, { idempotent: true }).catch(() => {});
       report(0, 'error', (error as Error).message);
       return false;
     }
   }
 
-  async deleteVersion(versionId: string): Promise<boolean> {
-    try {
-      await databaseService.removePack(versionId);
-      this.downloadedVersions.delete(versionId);
-      await this.persistMeta();
-      return true;
-    } catch (error) {
-      console.error('[VersionManager] deleteVersion error:', error);
-      return false;
-    }
-  }
-
-  /** Capítulo de una versión descargada (lo usa la vista web/compat). */
+  /** Capítulo de una versión instalada (lo usa la vista web/compat). */
   async getChapterVerses(
     versionId: string, bookName: string, chapter: number
   ): Promise<Map<number, string>> {

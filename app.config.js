@@ -19,7 +19,7 @@ export default {
   expo: {
     name: "Tzotzil Bible",
     slug: "tzotzil-bible",
-    version: "7.1.3",
+    version: "7.1.4",
     scheme: "com.chyrris.tzotzilbible",
     orientation: "portrait",
     icon: "./assets/icon.png",
@@ -44,6 +44,9 @@ export default {
       "assets/bible_books.json",
       "assets/timeline_data/**/*",
       "assets/reading_plans/**/*",
+      // 7.1.4: los paquetes de versiones viajan DENTRO de la app (ya no
+      // se descarga nada). Son los .db que antes servía el backend.
+      "assets/server-packs/*.db",
     ],
     platforms: ["ios", "android", "web"],
     ios: {
@@ -58,6 +61,14 @@ export default {
       },
       config: {
         usesNonExemptEncryption: false,
+      },
+      // App Group compartido con el widget de MAYORDOMO (la app escribe
+      // el devocional de hoy; el widget lo lee). @bacons/apple-targets
+      // refleja este mismo grupo en el target del widget.
+      entitlements: {
+        'com.apple.security.application-groups': [
+          'group.com.chyrris.tzotzilbible',
+        ],
       },
     },
     android: {
@@ -122,6 +133,17 @@ export default {
         {
           configureAndroidBackup: true,
           faceIDPermission: "Allow $(PRODUCT_NAME) to access your Face ID biometric data.",
+        },
+      ],
+      // Widget iOS de MAYORDOMO (targets/mayordomo-widget): target
+      // WidgetKit nativo generado en prebuild por @bacons/apple-targets.
+      "@bacons/apple-targets",
+      [
+        "expo-media-library",
+        {
+          photosPermission: "Permite guardar la imagen de tu devocional en Fotos para ponerla como fondo de pantalla.",
+          savePhotosPermission: "Permite guardar la imagen de tu devocional en Fotos para ponerla como fondo de pantalla.",
+          isAccessMediaLocationEnabled: false,
         },
       ],
       // expo-clipboard does NOT have an app.plugin.js — no plugin entry needed.

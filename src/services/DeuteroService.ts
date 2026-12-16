@@ -1,22 +1,23 @@
 /**
- * DeuteroService — Módulo de libros deuterocanónicos (corrección de
- * fidelidad, bloque E).
+ * DeuteroService — Módulo de libros deuterocanónicos (bloque E).
  *
  * Los deuterocanónicos NO forman parte del canon de 66 ni de bible.db:
- * cada versión cuya edición los incluye (DHH en su edición con
- * deuterocanónicos, TLA en la suya) tiene un paquete SQLite separado
- * (<versión>-deutero.db, generado por scripts/data/build_data.py) que se
- * descarga bajo demanda y se CONSERVA como archivo propio. Este servicio
- * lo abre y lo lee directamente; nada se importa a la tabla de los 66.
+ * cada versión cuya edición los incluye (DHH y TLA en las suyas) trae un
+ * paquete SQLite separado (<versión>-deutero.db, generado por
+ * scripts/data/build_data.py) que se CONSERVA como archivo propio. Este
+ * servicio lo abre y lo lee directamente; nada se importa a la tabla
+ * de los 66.
  *
- * La URL base es la misma de los paquetes de versiones
- * (EXPO_PUBLIC_BIBLE_PACK_URL). Sin servidor configurado, el módulo se
- * ofrece con el mismo aviso que las descargas de versiones.
+ * 7.1.4: el paquete viaja INCLUIDO en la app (antes se descargaba y las
+ * descargas fallaban). `ensureBundled(versionId)` copia el asset al
+ * directorio de SQLite la primera vez y lo valida; sin red en ninguna
+ * ruta.
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
 import * as FileSystem from 'expo-file-system/legacy';
-import { PACK_BASE_URL } from './VersionManager';
+import { Asset } from 'expo-asset';
+import { BUNDLED_DEUTERO_MODULES } from './bundledPacks';
 
 let SQLite: typeof import('expo-sqlite') | null = null;
 if (Platform.OS !== 'web') {
@@ -67,8 +68,14 @@ class DeuteroServiceClass {
     await AsyncStorage.setItem(META_KEY, JSON.stringify(obj));
   }
 
+  /** ¿El módulo de esta versión ya está copiado y validado en el dispositivo? */
   isDownloaded(versionId: string): boolean {
     return this.meta.has(versionId);
+  }
+
+  /** ¿La edición de la versión incluye deuterocanónicos empaquetados? */
+  hasBundledPack(versionId: string): boolean {
+    return !!BUNDLED_DEUTERO_MODULES[versionId];
   }
 
   private packName(versionId: string): string {
@@ -87,38 +94,51 @@ class DeuteroServiceClass {
     return db;
   }
 
-  /** Descarga el paquete deuterocanónico de una versión y lo conserva. */
+  /**
+   * Prepara el módulo deuterocanónico INCLUIDO de una versión: copia el
+   * asset al directorio de SQLite (si aún no está) y lo valida contra
+   * su meta. Nombre histórico `download` conservado por compatibilidad;
+   * ya no descarga nada.
+   */
   async download(
     versionId: string,
     onProgress?: (progress: number, error?: string) => void
   ): Promise<boolean> {
+    return this.ensureBundled(versionId, onProgress);
+  }
+
+  async ensureBundled(
+    versionId: string,
+    onProgress?: (progress: number, error?: string) => void
+  ): Promise<boolean> {
     if (Platform.OS === 'web' || !SQLite) {
-      onProgress?.(0, 'Las descargas están disponibles en la app de Android/iOS.');
+      onProgress?.(0, 'El módulo incluido se prepara en la app de Android/iOS.');
       return false;
     }
-    if (!PACK_BASE_URL) {
-      onProgress?.(0, 'El servidor de descargas aún no está configurado.');
+    const moduleId = BUNDLED_DEUTERO_MODULES[versionId];
+    if (!moduleId) {
+      onProgress?.(0, 'Esta versión no incluye libros deuterocanónicos.');
       return false;
+    }
+    await this.initialize();
+    if (this.meta.has(versionId)) {
+      onProgress?.(100);
+      return true;
     }
     const sqliteDir = `${FileSystem.documentDirectory}SQLite/`;
     const packPath = `${sqliteDir}${this.packName(versionId)}`;
     try {
       await FileSystem.makeDirectoryAsync(sqliteDir, { intermediates: true }).catch(() => {});
-      const resumable = FileSystem.createDownloadResumable(
-        `${PACK_BASE_URL}/${versionId}-deutero.db`,
-        packPath,
-        {},
-        (p) => {
-          if (p.totalBytesExpectedToWrite > 0) {
-            onProgress?.(Math.round((p.totalBytesWritten / p.totalBytesExpectedToWrite) * 100));
-          }
-        }
-      );
-      const result = await resumable.downloadAsync();
-      if (!result || result.status !== 200) {
-        throw new Error(`Descarga fallida (HTTP ${result?.status ?? 'sin respuesta'})`);
+      const info = await FileSystem.getInfoAsync(packPath);
+      if (!info.exists) {
+        const asset = Asset.fromModule(moduleId);
+        await asset.downloadAsync();
+        if (!asset.localUri) throw new Error('El módulo incluido no se pudo preparar.');
+        await FileSystem.copyAsync({ from: asset.localUri, to: packPath });
       }
+      onProgress?.(60);
       const db = await this.openDb(versionId);
+      if (!db) throw new Error('No se pudo abrir el módulo deuterocanónico.');
       const kind = await db.getFirstAsync(
         "SELECT value FROM meta WHERE key = 'kind'"
       ) as { value: string } | null;
@@ -126,7 +146,7 @@ class DeuteroServiceClass {
         "SELECT value FROM meta WHERE key = 'version_id'"
       ) as { value: string } | null;
       if (!kind || kind.value !== 'deutero' || !owner || owner.value !== versionId) {
-        throw new Error('El paquete descargado no es el módulo deuterocanónico de esta versión.');
+        throw new Error('El módulo incluido no es el deuterocanónico de esta versión.');
       }
       const books = await db.getFirstAsync(
         'SELECT COUNT(*) AS n FROM deutero_books'
@@ -143,23 +163,10 @@ class DeuteroServiceClass {
       onProgress?.(100);
       return true;
     } catch (error) {
-      console.error('[DeuteroService] download error:', error);
-      await FileSystem.deleteAsync(packPath, { idempotent: true }).catch(() => {});
+      console.error('[DeuteroService] ensureBundled error:', error);
       onProgress?.(0, (error as Error).message);
       return false;
     }
-  }
-
-  async remove(versionId: string): Promise<void> {
-    const db = this.dbs.get(versionId);
-    if (db) {
-      await db.closeAsync().catch(() => {});
-      this.dbs.delete(versionId);
-    }
-    const packPath = `${FileSystem.documentDirectory}SQLite/${this.packName(versionId)}`;
-    await FileSystem.deleteAsync(packPath, { idempotent: true }).catch(() => {});
-    this.meta.delete(versionId);
-    await this.persist();
   }
 
   async getBooks(versionId: string): Promise<DeuteroBook[]> {

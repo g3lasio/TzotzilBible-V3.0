@@ -1,8 +1,8 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { View, Modal, TouchableOpacity, StyleSheet, Platform, ActivityIndicator, Alert, ScrollView } from 'react-native';
+import { View, Modal, TouchableOpacity, StyleSheet, ActivityIndicator, ScrollView } from 'react-native';
 import { Text } from 'react-native-paper';
 import { SECONDARY_VERSIONS, BibleVersion } from '../constants/bibleVersions';
-import { versionManager, VersionDownloadProgress } from '../services/VersionManager';
+import { versionManager } from '../services/VersionManager';
 import { useTheme, ThemeColors } from '../theme/ThemeContext';
 
 interface VersionPickerModalProps {
@@ -12,178 +12,70 @@ interface VersionPickerModalProps {
   onClose: () => void;
 }
 
+/**
+ * Selector de versiones (7.1.4): TODAS las versiones viajan incluidas
+ * en la app y se instalan localmente en el primer arranque — ya no hay
+ * descargas, estados de error de red ni eliminar versiones. Tocar una
+ * versión la selecciona; si por alguna razón aún no estuviera instalada
+ * (primer arranque en curso), se instala en el momento desde el paquete
+ * incluido, sin internet.
+ */
 export default function VersionPickerModal({ visible, selectedVersion, onSelect, onClose }: VersionPickerModalProps) {
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
-  const [downloadStates, setDownloadStates] = useState<Record<string, VersionDownloadProgress>>({});
-  const [downloadedVersions, setDownloadedVersions] = useState<Set<string>>(new Set());
+  const [installedVersions, setInstalledVersions] = useState<Set<string>>(new Set());
+  const [installingId, setInstallingId] = useState<string | null>(null);
 
   useEffect(() => {
     if (visible) {
-      versionManager.initialize().then(refreshDownloadStatus);
+      versionManager.initialize().then(refreshStatus);
     }
   }, [visible]);
 
-  const refreshDownloadStatus = () => {
-    const downloaded = new Set<string>();
+  const refreshStatus = () => {
+    const ready = new Set<string>();
     for (const version of SECONDARY_VERSIONS) {
-      if (version.isBundled || versionManager.isVersionDownloaded(version.id)) {
-        downloaded.add(version.id);
+      if (versionManager.isVersionInstalled(version.id)) {
+        ready.add(version.id);
       }
     }
-    setDownloadedVersions(downloaded);
+    setInstalledVersions(ready);
   };
 
-  const handleSelect = (version: BibleVersion) => {
-    if (version.isBundled) {
-      onSelect(version.id);
-      onClose();
+  const handleSelect = async (version: BibleVersion) => {
+    if (installedVersions.has(version.id) || installingId) {
+      if (installedVersions.has(version.id)) {
+        onSelect(version.id);
+        onClose();
+      }
       return;
     }
-
-    if (downloadedVersions.has(version.id)) {
+    // Instalación local desde el paquete incluido (sin red).
+    setInstallingId(version.id);
+    const ok = await versionManager.installBundledVersion(version.id);
+    setInstallingId(null);
+    refreshStatus();
+    if (ok) {
       onSelect(version.id);
       onClose();
-      return;
-    }
-
-    handleDownload(version);
-  };
-
-  const handleDownload = async (version: BibleVersion) => {
-    setDownloadStates(prev => ({
-      ...prev,
-      [version.id]: { versionId: version.id, progress: 0, status: 'downloading' }
-    }));
-
-    let downloadError: string | undefined;
-    const success = await versionManager.downloadVersion(version.id, (progress) => {
-      if (progress.error) downloadError = progress.error;
-      setDownloadStates(prev => ({
-        ...prev,
-        [version.id]: progress
-      }));
-    });
-
-    if (success) {
-      refreshDownloadStatus();
-      onSelect(version.id);
-      onClose();
-    } else {
-      // La causa real viaja en el detalle: culpar siempre a la conexión
-      // escondía el fallo verdadero y lo hacía indiagnosticable.
-      const detail = downloadError
-        ? `\n\nDetalle: ${downloadError}`
-        : ' Verifica tu conexión a internet e intenta de nuevo.';
-      if (Platform.OS === 'web') {
-        alert(`Error al descargar ${version.name}.${detail}`);
-      } else {
-        Alert.alert(
-          'Error de Descarga',
-          `No se pudo descargar ${version.name}.${detail}`,
-          [{ text: 'OK' }]
-        );
-      }
     }
   };
-
-  const handleDelete = async (version: BibleVersion) => {
-    if (Platform.OS === 'web') {
-      if (confirm(`¿Eliminar ${version.name}?`)) {
-        await versionManager.deleteVersion(version.id);
-        refreshDownloadStatus();
-      }
-    } else {
-      Alert.alert(
-        'Eliminar Versión',
-        `¿Deseas eliminar ${version.name} del dispositivo?`,
-        [
-          { text: 'Cancelar', style: 'cancel' },
-          { 
-            text: 'Eliminar', 
-            style: 'destructive',
-            onPress: async () => {
-              await versionManager.deleteVersion(version.id);
-              refreshDownloadStatus();
-            }
-          }
-        ]
-      );
-    }
-  };
-
-  const getVersionStatus = (version: BibleVersion): 'bundled' | 'downloaded' | 'downloading' | 'available' | 'error' => {
-    if (version.isBundled) return 'bundled';
-    
-    const downloadState = downloadStates[version.id];
-    if (downloadState) {
-      if (downloadState.status === 'downloading' || downloadState.status === 'processing') return 'downloading';
-      if (downloadState.status === 'error') return 'error';
-    }
-    
-    if (downloadedVersions.has(version.id)) return 'downloaded';
-    return 'available';
-  };
-
-  const renderStatusBadge = (version: BibleVersion) => {
-    const status = getVersionStatus(version);
-    const downloadState = downloadStates[version.id];
-
-    switch (status) {
-      case 'bundled':
-        return <Text style={styles.badgeBundled}>Incluida</Text>;
-      case 'downloaded':
-        return (
-          <View style={styles.badgeRow}>
-            <Text style={styles.badgeDownloaded}>✓</Text>
-            <TouchableOpacity 
-              onPress={(e) => { e.stopPropagation(); handleDelete(version); }}
-              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-            >
-              <Text style={styles.deleteBtn}>✕</Text>
-            </TouchableOpacity>
-          </View>
-        );
-      case 'downloading':
-        return (
-          <View style={styles.badgeRow}>
-            <ActivityIndicator size="small" color={colors.system} />
-            <Text style={styles.badgeDownloading}>
-              {downloadState?.progress || 0}%
-            </Text>
-          </View>
-        );
-      case 'error':
-        return <Text style={styles.badgeError}>Error - Reintentar</Text>;
-      case 'available':
-        return (
-          <Text style={styles.badgeDownload}>
-            ↓ {version.downloadSizeMB || '~5'}MB
-          </Text>
-        );
-    }
-  };
-
-  // Group versions by language
-  const spanishVersions = SECONDARY_VERSIONS.filter(v => v.language === 'es');
-  const englishVersions = SECONDARY_VERSIONS.filter(v => v.language === 'en');
 
   const renderVersionItem = (version: BibleVersion) => {
     const isSelected = version.id === selectedVersion;
-    const status = getVersionStatus(version);
-    const isDownloading = status === 'downloading';
-    
+    const isInstalling = installingId === version.id;
+    const isReady = installedVersions.has(version.id);
+
     return (
       <TouchableOpacity
         key={version.id}
         style={[
           styles.option,
           isSelected && styles.optionSelected,
-          isDownloading && styles.optionDownloading,
         ]}
-        onPress={() => !isDownloading && handleSelect(version)}
-        activeOpacity={isDownloading ? 1 : 0.7}
-        disabled={isDownloading}
+        onPress={() => handleSelect(version)}
+        activeOpacity={0.7}
+        disabled={isInstalling}
       >
         <View style={styles.optionContent}>
           <View style={styles.optionLeft}>
@@ -214,14 +106,25 @@ export default function VersionPickerModal({ visible, selectedVersion, onSelect,
             </View>
           </View>
           <View style={styles.optionRight}>
-            {renderStatusBadge(version)}
+            {isInstalling ? (
+              <View style={styles.badgeRow}>
+                <ActivityIndicator size="small" color={colors.system} />
+                <Text style={styles.badgeInstalling}>Preparando…</Text>
+              </View>
+            ) : isReady ? (
+              <Text style={styles.badgeBundled}>Incluida ✓</Text>
+            ) : (
+              <Text style={styles.badgeBundled}>Incluida</Text>
+            )}
           </View>
         </View>
       </TouchableOpacity>
     );
   };
 
-  const downloadedCount = downloadedVersions.size;
+  // Group versions by language
+  const spanishVersions = SECONDARY_VERSIONS.filter(v => v.language === 'es');
+  const englishVersions = SECONDARY_VERSIONS.filter(v => v.language === 'en');
   const totalVersions = SECONDARY_VERSIONS.length;
 
   return (
@@ -231,7 +134,7 @@ export default function VersionPickerModal({ visible, selectedVersion, onSelect,
       animationType="fade"
       onRequestClose={onClose}
     >
-      <TouchableOpacity 
+      <TouchableOpacity
         style={styles.overlay}
         activeOpacity={1}
         onPress={onClose}
@@ -240,10 +143,10 @@ export default function VersionPickerModal({ visible, selectedVersion, onSelect,
           <View style={styles.header}>
             <Text style={styles.headerText}>Versiones de la Biblia</Text>
             <Text style={styles.headerSubtext}>
-              {downloadedCount} de {totalVersions} disponibles
+              Las {totalVersions} versiones vienen incluidas en la app
             </Text>
           </View>
-          
+
           <ScrollView style={styles.scrollArea} showsVerticalScrollIndicator={true}>
             {/* Spanish Versions Section */}
             <View style={styles.sectionHeader}>
@@ -266,9 +169,7 @@ export default function VersionPickerModal({ visible, selectedVersion, onSelect,
 
           <View style={styles.footer}>
             <Text style={styles.footerText}>
-              {versionManager.getTotalStorageMB() > 0 
-                ? `Almacenamiento: ${versionManager.getTotalStorageMB()} MB`
-                : 'Toca una versión para descargarla'}
+              Sin descargas: todo el texto bíblico ya vive en tu teléfono.
             </Text>
           </View>
         </View>
@@ -346,10 +247,6 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
   optionSelected: {
     backgroundColor: colors.accentSoft,
   },
-  optionDownloading: {
-    backgroundColor: colors.accentSoft,
-    opacity: 0.8,
-  },
   optionContent: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -385,11 +282,6 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     alignItems: 'flex-end',
     minWidth: 70,
   },
-  optionText: {
-    color: colors.text,
-    fontSize: 16,
-    textAlign: 'center',
-  },
   optionTextSelected: {
     fontWeight: 'bold',
   },
@@ -398,35 +290,15 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     fontSize: 11,
     fontWeight: '600',
   },
-  badgeDownloaded: {
-    color: colors.system,
-    fontSize: 14,
-    fontWeight: 'bold',
-  },
-  badgeDownload: {
-    color: colors.system,
-    fontSize: 11,
-    fontWeight: '600',
-  },
-  badgeDownloading: {
+  badgeInstalling: {
     color: colors.system,
     fontSize: 11,
     marginLeft: 6,
-  },
-  badgeError: {
-    color: colors.danger,
-    fontSize: 11,
-    fontWeight: '600',
   },
   badgeRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-  },
-  deleteBtn: {
-    color: colors.textMuted,
-    fontSize: 14,
-    padding: 4,
   },
   footer: {
     paddingVertical: 10,

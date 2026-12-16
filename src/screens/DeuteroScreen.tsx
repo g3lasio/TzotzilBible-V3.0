@@ -102,7 +102,7 @@ export default function DeuteroScreen() {
             ))}
             {verses.length === 0 && (
               <Text style={[styles.empty, { color: colors.textMuted }]}>
-                Este capítulo no está en el paquete descargado.
+                Este capítulo no está en el módulo incluido de esta versión.
               </Text>
             )}
           </ScrollView>

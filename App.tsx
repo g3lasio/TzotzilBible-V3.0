@@ -8,6 +8,8 @@ import { navigationRef } from './src/navigation/navigationRef';
 import { StatusBar } from 'expo-status-bar';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { databaseService } from './src/services/DatabaseService';
+import { versionManager } from './src/services/VersionManager';
+import { syncWidgetDevotional } from './src/services/WidgetSyncService';
 import { fetchRemoteConfig } from './src/config';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useFonts, Quantico_400Regular, Quantico_700Bold } from '@expo-google-fonts/quantico';
@@ -131,6 +133,15 @@ function InnerApp() {
 
       if (status === 'ready' || status === 'web_fallback') {
         setAppState('ready');
+        // 7.1.4: TODAS las versiones viajan incluidas. En segundo plano
+        // (sin bloquear la entrada) se instalan localmente las que
+        // falten en bible.db; la primera vez tarda unos segundos y en
+        // los arranques siguientes es un no-op. Sin red.
+        if (status === 'ready') {
+          versionManager.ensureBundledVersions().catch(() => {});
+          // El widget de MAYORDOMO se alimenta del devocional de hoy.
+          syncWidgetDevotional().catch(() => {});
+        }
       } else {
         setErrorMessage('Estado de inicialización desconocido.');
         setAppState('error');
@@ -177,7 +188,15 @@ function InnerApp() {
   return (
     <QueryClientProvider client={queryClient}>
       <PaperProvider theme={paperTheme}>
-        <NavigationContainer ref={navigationRef}>
+        <NavigationContainer
+          ref={navigationRef}
+          linking={{
+            // El widget grande de MAYORDOMO enlaza a
+            // com.chyrris.tzotzilbible://mayordomo → devocional de hoy.
+            prefixes: ['com.chyrris.tzotzilbible://'],
+            config: { screens: { Mayordomo: 'mayordomo' } },
+          }}
+        >
           <AppNavigator />
           <StatusBar style={themeName === 'oscuro' ? 'light' : 'dark'} />
         </NavigationContainer>

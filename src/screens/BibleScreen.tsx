@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { View, StyleSheet, SectionList, Dimensions, TouchableOpacity } from 'react-native';
-import { Text, Searchbar, ActivityIndicator, Chip, Button } from 'react-native-paper';
+import { Text, Searchbar, ActivityIndicator, Chip } from 'react-native-paper';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -40,12 +40,9 @@ export default function BibleScreen() {
   const [deuteroVersionName, setDeuteroVersionName] = useState('');
   const [deuteroBooks, setDeuteroBooks] = useState<DeuteroBook[]>([]);
   const [deuteroDownloaded, setDeuteroDownloaded] = useState(false);
-  const [deuteroBusy, setDeuteroBusy] = useState(false);
   // Selector de versión visible en el encabezado (misma llave compartida).
   const { versionId: activeVersionId, version: activeVersion, selectVersion } = useActiveSecondaryVersion();
   const [versionPickerVisible, setVersionPickerVisible] = useState(false);
-  const [deuteroProgress, setDeuteroProgress] = useState(0);
-  const [deuteroError, setDeuteroError] = useState('');
 
   useEffect(() => {
     loadBooks();
@@ -63,30 +60,19 @@ export default function BibleScreen() {
       await deuteroService.initialize();
       setDeuteroVersionId(vid);
       setDeuteroVersionName(version.name);
-      const downloaded = deuteroService.isDownloaded(vid);
-      setDeuteroDownloaded(downloaded);
-      setDeuteroBooks(downloaded ? await deuteroService.getBooks(vid) : []);
+      // 7.1.4: el módulo viaja incluido — se prepara solo, sin descargas
+      // ni botones. Si la preparación falla, la sección simplemente no
+      // aparece (nunca un error de red frente al lector).
+      const ready = deuteroService.isDownloaded(vid)
+        || (deuteroService.hasBundledPack(vid) && await deuteroService.ensureBundled(vid));
+      setDeuteroDownloaded(ready);
+      setDeuteroBooks(ready ? await deuteroService.getBooks(vid) : []);
     } catch (error) {
       console.error('Error loading deuterocanon:', error);
     }
   }, []);
 
   useFocusEffect(useCallback(() => { loadDeutero(); }, [loadDeutero]));
-
-  const handleDownloadDeutero = async () => {
-    if (!deuteroVersionId) return;
-    setDeuteroBusy(true);
-    setDeuteroError('');
-    const ok = await deuteroService.download(deuteroVersionId, (p, err) => {
-      setDeuteroProgress(p);
-      if (err) setDeuteroError(err);
-    });
-    setDeuteroBusy(false);
-    if (ok) {
-      setDeuteroDownloaded(true);
-      setDeuteroBooks(await deuteroService.getBooks(deuteroVersionId));
-    }
-  };
 
   const loadBooks = async () => {
     try {
@@ -262,31 +248,6 @@ export default function BibleScreen() {
             NT ({newTestamentBooks.length})
           </Chip>
         </View>
-
-        {deuteroVersionId && !deuteroDownloaded && (
-          <View style={styles.deuteroCard}>
-            <Text style={styles.deuteroTitle}>Libros deuterocanónicos</Text>
-            <Text style={styles.deuteroText}>
-              La edición de {deuteroVersionName} los incluye (Tobías, Judit,
-              Sabiduría, Eclesiástico, Baruc, Macabeos…). Se descargan como
-              módulo separado; no forman parte de los 66 libros.
-            </Text>
-            {deuteroError ? (
-              <Text style={styles.deuteroError}>{deuteroError}</Text>
-            ) : null}
-            <Button
-              mode="contained"
-              onPress={handleDownloadDeutero}
-              loading={deuteroBusy}
-              disabled={deuteroBusy}
-              style={styles.deuteroButton}
-            >
-              {deuteroBusy
-                ? `Descargando… ${deuteroProgress}%`
-                : 'Descargar deuterocanónicos'}
-            </Button>
-          </View>
-        )}
 
         <SectionList
           sections={getSections()}

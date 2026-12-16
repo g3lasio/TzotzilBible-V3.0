@@ -25,7 +25,9 @@ interface PlanSummary {
 /**
  * Inicio — Propuesta B «Sigue donde ibas»:
  * 1) Continuar leyendo (protagonista) · 2) Año Bíblico (día, % y racha) ·
- * 3) MAYORDOMO (o el versículo del día de siempre) · 4) Mi progreso y accesos.
+ * 3) MAYORDOMO (o el versículo del día de siempre) · 4) Mi progreso.
+ * (7.1.4: sin «Accesos rápidos» — los tabs inferiores ya cubren esas
+ * rutas; el dueño pidió quitar la duplicación.)
  * (Sin audio en esta compilación: el audio llega en una compilación futura.)
  */
 export default function HomeScreen() {
@@ -263,26 +265,9 @@ export default function HomeScreen() {
           </View>
         </View>
 
-        {/* ACCESOS */}
-        <Text style={[styles.sectionTitle, { color: colors.textMuted }]}>Accesos rápidos</Text>
-        <View style={styles.quickGrid}>
-          {[
-            { icon: 'book-open-page-variant', label: 'Leer', onPress: () => navigation.navigate('MainTabs', { screen: 'BibleTab' } as any) },
-            { icon: 'creation', label: 'Preguntar a Nevin', onPress: () => navigation.navigate('MainTabs', { screen: 'BibleTab', params: { screen: 'Nevin' } } as any) },
-            { icon: 'book-clock', label: 'Plan de lectura', onPress: () => navigation.navigate('ReadingPlan') },
-            { icon: 'timeline-text', label: 'Cronología', onPress: () => navigation.navigate('Timeline') },
-          ].map((action) => (
-            <TouchableOpacity
-              key={action.label}
-              style={[styles.quickCard, { backgroundColor: colors.surface, borderColor: colors.border }]}
-              activeOpacity={0.8}
-              onPress={action.onPress}
-            >
-              <MaterialCommunityIcons name={action.icon as any} size={28} color={colors.system} />
-              <Text style={[styles.quickLabel, { color: colors.text }]}>{action.label}</Text>
-            </TouchableOpacity>
-          ))}
-        </View>
+        {/* 7.1.4: la sección «Accesos rápidos» se eliminó por orden del
+            dueño — los tabs inferiores ya cubren esas rutas y la
+            duplicación sobraba. El Inicio cierra con «Mi progreso». */}
       </ScrollView>
     </MainLayout>
   );
@@ -364,18 +349,4 @@ const styles = StyleSheet.create({
   statNumber: { fontSize: 26, fontWeight: '800' },
   statLabel: { fontSize: 11, marginTop: 4, textTransform: 'uppercase', textAlign: 'center' },
   statDivider: { width: 1, height: 40 },
-  sectionTitle: { fontSize: 13, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 1.5, marginBottom: 12, marginLeft: 4 },
-  quickGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' },
-  quickCard: {
-    width: '48%',
-    borderRadius: 16,
-    borderWidth: 1,
-    paddingVertical: 18,
-    paddingHorizontal: 14,
-    marginBottom: 12,
-    alignItems: 'center',
-    minHeight: 96,
-    justifyContent: 'center',
-  },
-  quickLabel: { fontSize: 13, fontWeight: '600', textAlign: 'center', marginTop: 10 },
 });

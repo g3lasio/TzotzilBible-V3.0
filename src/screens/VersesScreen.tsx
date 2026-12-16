@@ -367,12 +367,11 @@ export default function VersesScreen() {
         setDisplayMode(effectiveMode);
       }
       savePreferences(versionId, effectiveMode);
-      // If this is a downloadable version, reload verses so the
-      // enrichment runs with the freshly downloaded data in cache.
-      // This fixes the fallback-to-RV1960 bug on web after download.
       // Recarga SILENCIOSA (sin spinner de pantalla completa) para no
-      // desmontar el ScrollView y conservar la posición de lectura.
-      if (version.isDownloadable) {
+      // desmontar el ScrollView y conservar la posición de lectura: al
+      // cambiar de versión, los versículos se releen de la base local
+      // (desde 7.1.4 todas las versiones viven en el aparato).
+      if (version.isBundled) {
         await loadVerses(true);
         setTimeout(() => {
           scrollViewRef.current?.scrollTo({ y: savedOffset, animated: false });
@@ -436,8 +435,9 @@ export default function VersesScreen() {
    * Texto de un versículo en una versión, SIN sustituciones silenciosas
    * (Fase 0): si la versión no trae el versículo, el estado lo dice —
    * 'omitted' (la traducción no lo incluye) o 'not-downloaded' (la
-   * versión aún no está en el aparato) — y la pantalla muestra «—»
-   * con su nota, nunca el texto de otra versión disfrazado.
+   * versión incluida aún se está preparando en el primer arranque) —
+   * y la pantalla muestra «—» con su nota, nunca el texto de otra
+   * versión disfrazado.
    */
   const getVerseText = (
     verse: BibleVerse,
@@ -447,7 +447,7 @@ export default function VersesScreen() {
     if (text && text.trim()) {
       return { text, state: 'ok' };
     }
-    if (!version.isBundled && !versionManager.isVersionDownloaded(version.id)) {
+    if (!versionManager.isVersionDownloaded(version.id)) {
       return { state: 'not-downloaded' };
     }
     return { state: 'omitted' };
@@ -491,7 +491,7 @@ export default function VersesScreen() {
       <Text style={[styles.omittedDash, { color: colors.textMuted }, small && styles.omittedDashSmall]}>—</Text>
       <Text style={[styles.omittedText, { color: colors.textMuted }, small && styles.omittedTextSmall]}>
         {state === 'not-downloaded'
-          ? `La versión ${currentSecondaryVersion.shortName} aún no está descargada. Ábrela desde el selector de versiones.`
+          ? `La versión ${currentSecondaryVersion.shortName} viene incluida y se está preparando. Espera unos segundos y vuelve a abrir el capítulo.`
           : `Este versículo no aparece en ${currentSecondaryVersion.shortName}.`}
       </Text>
     </View>

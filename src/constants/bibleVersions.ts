@@ -3,8 +3,11 @@
  *
  * Coberturas = salida de la puerta de validación
  * (scripts/data/validate_data.py, ajustadas por omisiones propias de
- * cada traducción). Incluidas en la app: SOLO tzotzil + RV1960.
- * Todas las demás se descargan como paquetes (VersionManager).
+ * cada traducción). Desde 7.1.4 TODAS las versiones viajan incluidas:
+ * tzotzil + RV1960 viven en bible.db y las demás como paquetes .db
+ * empaquetados que VersionManager instala localmente en el primer
+ * arranque. Ya no existe ninguna descarga (decisión del dueño,
+ * 15-dic-2026, tras fallar todas las descargas en su iPhone).
  *
  * `licenseHold`: versiones detenidas (Fase 1.0 por licencias; tras la
  * corrección de fidelidad de dic-2026, PDDPT y BES quedan detenidas por
@@ -16,7 +19,7 @@
  * edición verificada antes de rellenar; detalle en
  * scripts/data/expected_inventory.json y el reporte de la corrección).
  * `hasDeuterocanon`: la edición de la versión incluye deuterocanónicos,
- * disponibles como módulo descargable separado (bloque E).
+ * disponibles como módulo incluido separado (bloque E).
  */
 export type BibleVersion = {
   id: string;
@@ -80,8 +83,8 @@ export const SECONDARY_VERSIONS: BibleVersion[] = [
     textField: 'text_spanish_nvi',
     isAvailable: true,
     coverage: 100,
-    isBundled: false,
-    isDownloadable: true,
+    isBundled: true,
+    isDownloadable: false,
     downloadSizeMB: 5.0,
   },
   {
@@ -93,8 +96,8 @@ export const SECONDARY_VERSIONS: BibleVersion[] = [
     textField: 'text_spanish_lbla',
     isAvailable: true,
     coverage: 100,
-    isBundled: false,
-    isDownloadable: true,
+    isBundled: true,
+    isDownloadable: false,
     downloadSizeMB: 5.0,
     dataNote: 'Salmos completado desde el texto público de la misma traducción.',
   },
@@ -107,8 +110,8 @@ export const SECONDARY_VERSIONS: BibleVersion[] = [
     textField: 'text_spanish_ntv',
     isAvailable: true,
     coverage: 100,
-    isBundled: false,
-    isDownloadable: true,
+    isBundled: true,
+    isDownloadable: false,
     downloadSizeMB: 5.4,
     dataNote: 'Cantares y Hechos realineados a una sola impresión de la NTV (la de BibleGateway, la misma que domina en el resto del texto).',
   },
@@ -121,8 +124,8 @@ export const SECONDARY_VERSIONS: BibleVersion[] = [
     textField: 'text_spanish_rva2015',
     isAvailable: true,
     coverage: 99.93,
-    isBundled: false,
-    isDownloadable: true,
+    isBundled: true,
+    isDownloadable: false,
     downloadSizeMB: 5.0,
     dataNote: 'Casi completa: quedan 2 huecos conocidos (Salmos 71:1 y 134:1) sin fuente verificada de su edición.',
   },
@@ -135,8 +138,8 @@ export const SECONDARY_VERSIONS: BibleVersion[] = [
     textField: 'text_spanish_tlai',
     isAvailable: true,
     coverage: 99.99,
-    isBundled: false,
-    isDownloadable: true,
+    isBundled: true,
+    isDownloadable: false,
     downloadSizeMB: 7.5,
   },
   {
@@ -148,8 +151,8 @@ export const SECONDARY_VERSIONS: BibleVersion[] = [
     textField: 'text_spanish_bes',
     isAvailable: true,
     coverage: 99.85,
-    isBundled: false,
-    isDownloadable: true,
+    isBundled: true,
+    isDownloadable: false,
     downloadSizeMB: 5.2,
     dataNote: 'Tiene 49 versículos con huecos conocidos de su fuente digital.',
   },
@@ -162,8 +165,8 @@ export const SECONDARY_VERSIONS: BibleVersion[] = [
     textField: 'text_english_nkjv',
     isAvailable: true,
     coverage: 100,
-    isBundled: false,
-    isDownloadable: true,
+    isBundled: true,
+    isDownloadable: false,
     downloadSizeMB: 5.0,
   },
 
@@ -179,8 +182,8 @@ export const SECONDARY_VERSIONS: BibleVersion[] = [
     textField: 'text_spanish_dhh',
     isAvailable: true,
     coverage: 99.94,
-    isBundled: false,
-    isDownloadable: true,
+    isBundled: true,
+    isDownloadable: false,
     downloadSizeMB: 4.9,
     dataNote: 'Completa según su edición: Salmos y Evangelios completados desde la misma edición (texto público). Los 16 versículos del texto crítico que la DHH no imprime se muestran como omisión. Su edición con deuterocanónicos está disponible como módulo aparte.',
     hasDeuterocanon: true,
@@ -195,8 +198,8 @@ export const SECONDARY_VERSIONS: BibleVersion[] = [
     textField: 'text_spanish_tla',
     isAvailable: true,
     coverage: 99.99,
-    isBundled: false,
-    isDownloadable: true,
+    isBundled: true,
+    isDownloadable: false,
     downloadSizeMB: 7.2,
     dataNote: 'Completa según su edición: Salmos completado desde la misma edición (texto público). Su edición con deuterocanónicos está disponible como módulo aparte.',
     hasDeuterocanon: true,
@@ -211,8 +214,8 @@ export const SECONDARY_VERSIONS: BibleVersion[] = [
     textField: 'text_spanish_nbla',
     isAvailable: true,
     coverage: 99.99,
-    isBundled: false,
-    isDownloadable: true,
+    isBundled: true,
+    isDownloadable: false,
     downloadSizeMB: 4.8,
     dataNote: 'Completa según su edición: Salmos completado desde la misma edición (texto público).',
   },
@@ -225,8 +228,8 @@ export const SECONDARY_VERSIONS: BibleVersion[] = [
     textField: 'text_spanish_rvc',
     isAvailable: true,
     coverage: 100,
-    isBundled: false,
-    isDownloadable: true,
+    isBundled: true,
+    isDownloadable: false,
     downloadSizeMB: 4.8,
     dataNote: 'Completa según su edición: los Evangelios se completaron desde la misma edición (texto público). La RVC sí incluye versículos que otras versiones modernas omiten.',
   },
@@ -239,8 +242,8 @@ export const SECONDARY_VERSIONS: BibleVersion[] = [
     textField: 'text_spanish_vbl',
     isAvailable: true,
     coverage: 99.94,
-    isBundled: false,
-    isDownloadable: true,
+    isBundled: true,
+    isDownloadable: false,
     downloadSizeMB: 5.0,
     dataNote: 'Completa según su edición: Salmos, Lamentaciones y los huecos dispersos se completaron desde el texto público de la misma edición (VPL). Texto © Free Bible Ministry (Jonathan Gallagher), distribuido bajo licencia Creative Commons Atribución-CompartirIgual 4.0 Internacional (CC BY-SA 4.0).',
   },
@@ -255,8 +258,8 @@ export const SECONDARY_VERSIONS: BibleVersion[] = [
     textField: 'text_spanish_pddpt',
     isAvailable: true,
     coverage: 81.48,
-    isBundled: false,
-    isDownloadable: true,
+    isBundled: true,
+    isDownloadable: false,
     downloadSizeMB: 4.0,
     licenseHold: true,
     dataNote: 'Incompleta y detenida: faltan Salmos, Proverbios, Eclesiastés, Cantares y Lamentaciones, y hay huecos en muchos otros libros. Las fuentes públicas disponibles traen OTRA edición de la PDT (la huella no coincide), así que no se rellenó para no mezclar ediciones.',
