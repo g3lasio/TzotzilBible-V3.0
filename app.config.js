@@ -52,6 +52,7 @@ export default {
     ios: {
       supportsTablet: true,
       requireFullScreen: false,
+      appleTeamId: "UW276ZH5Q7",
       bundleIdentifier: "com.chyrris.tzotzilbible",
       buildNumber: BUILD_NUMBER,
       infoPlist: {
