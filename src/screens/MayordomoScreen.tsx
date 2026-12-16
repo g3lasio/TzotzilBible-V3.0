@@ -9,7 +9,10 @@
  * botón «Fondo» abría el share y se sentía roto: iOS no permite a
  * ninguna app fijar el fondo directamente, así que al guardar se
  * muestran los 3 pasos manuales, sin prometer magia). El devocional de
- * hoy también alimenta el widget de MAYORDOMO (WidgetSyncService).
+ * hoy también alimenta el widget de MAYORDOMO (WidgetSyncService), y
+ * sobre las acciones vive la tarjeta «Pon MAYORDOMO en tu pantalla»
+ * (7.1.5): iOS no deja instalar el widget desde la app, así que la
+ * guía de activación manual — inicio y pantalla bloqueada — va ahí.
  * Abajo vive el mismo dock de la barra inferior (Opción A refinada).
  */
 import React, { useCallback, useEffect, useRef, useState } from 'react';
@@ -52,6 +55,7 @@ export default function MayordomoScreen({ route, navigation }: Props) {
   const [sharing, setSharing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [showWallpaperSteps, setShowWallpaperSteps] = useState(false);
+  const [showWidgetGuide, setShowWidgetGuide] = useState(true);
   const shotRef = useRef<View>(null);
 
   // Fecha inicial: la pedida por parámetro o la de hoy según el servidor.
@@ -270,6 +274,51 @@ export default function MayordomoScreen({ route, navigation }: Props) {
         </View>
       )}
 
+      {/* Guía de activación del widget (7.1.5): iOS no permite que
+          ninguna app instale su widget ni lo encienda con un switch —
+          el dueño lo agrega UNA vez a mano. Esta tarjeta le da los
+          pasos exactos, en su idioma, sin salir de MAYORDOMO. */}
+      {card && !isFuture && (
+        <View style={[styles.widgetGuideOuter, { width: columnWidth }]}>
+          <View style={styles.widgetGuide}>
+            <TouchableOpacity
+              style={styles.widgetGuideHeader}
+              onPress={() => setShowWidgetGuide((v) => !v)}
+              accessibilityLabel="Pon MAYORDOMO en tu pantalla"
+            >
+              <MaterialCommunityIcons name="widgets" size={20} color={GOLD} />
+              <Text style={styles.widgetGuideTitle}>Pon MAYORDOMO en tu pantalla</Text>
+              <MaterialCommunityIcons
+                name={showWidgetGuide ? 'chevron-up' : 'chevron-down'}
+                size={20}
+                color={GOLD}
+              />
+            </TouchableOpacity>
+            {showWidgetGuide && (
+              <>
+                <Text style={styles.widgetGuideSection}>Pantalla de inicio</Text>
+                <Text style={styles.widgetGuideSteps}>
+                  1. Mantén presionada la pantalla de inicio.{'\n'}
+                  2. Toca «+» arriba.{'\n'}
+                  3. Busca «Tzotzil Bible».{'\n'}
+                  4. Elige el widget MAYORDOMO (mediano) → «Añadir widget».
+                </Text>
+                <Text style={styles.widgetGuideSection}>Pantalla bloqueada</Text>
+                <Text style={styles.widgetGuideSteps}>
+                  1. Mantén presionada la pantalla bloqueada.{'\n'}
+                  2. Toca «Personalizar» → «Pantalla bloqueada».{'\n'}
+                  3. Toca la franja de widgets.{'\n'}
+                  4. Elige MAYORDOMO → Listo.
+                </Text>
+                <Text style={styles.widgetGuideHonest}>
+                  iOS pide agregarlo una sola vez a mano; después el versículo cambia solo cada día, sin abrir la app.
+                </Text>
+              </>
+            )}
+          </View>
+        </View>
+      )}
+
       {/* Acciones */}
       {card && !isFuture && (
         <View style={[styles.actions, { width: columnWidth }]}>
@@ -423,6 +472,20 @@ const styles = StyleSheet.create({
   stepsTitle: { color: GOLD, fontWeight: '700', fontSize: 13.5 },
   stepsText: { fontSize: 12.5, lineHeight: 18, marginTop: 6, opacity: 0.9 },
   stepsHint: { fontSize: 12, lineHeight: 17, marginTop: 7, opacity: 0.75 },
+  widgetGuideOuter: { alignSelf: 'center', paddingHorizontal: 14, paddingTop: 10 },
+  widgetGuide: {
+    borderWidth: 1, borderColor: 'rgba(212,175,55,0.65)', borderRadius: 14,
+    backgroundColor: '#171208',
+    paddingHorizontal: 14, paddingVertical: 12,
+  },
+  widgetGuideHeader: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  widgetGuideTitle: { flex: 1, color: GOLD, fontWeight: '800', fontSize: 15, letterSpacing: 0.3 },
+  widgetGuideSection: {
+    color: '#e9cf8a', fontWeight: '700', fontSize: 12,
+    letterSpacing: 1, textTransform: 'uppercase', marginTop: 11,
+  },
+  widgetGuideSteps: { color: '#f0e7d3', fontSize: 13, lineHeight: 19, marginTop: 4 },
+  widgetGuideHonest: { color: '#cbbd97', fontSize: 12, lineHeight: 17, marginTop: 10, fontStyle: 'italic' },
   modalOverlay: {
     flex: 1, backgroundColor: 'rgba(0,0,0,0.6)',
     justifyContent: 'center', alignItems: 'center', padding: 22,

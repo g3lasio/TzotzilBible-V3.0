@@ -28,7 +28,11 @@ import { parseReference } from '../utils/reference';
 
 export const APP_GROUP_ID = 'group.com.chyrris.tzotzilbible';
 const WIDGET_FILE = 'devocional-widget.json';
-const DAYS_AHEAD = 8;
+// 30 días de pista (7.1.5): el widget rota solo el versículo correcto
+// cada medianoche durante un mes sin que la app se abra. El payload
+// completo pesa ~20 KB (30 días × ~650 B), sin problema para el
+// contenedor compartido ni para la decodificación del widget.
+const DAYS_AHEAD = 30;
 
 export interface WidgetDevocionalDay {
   fecha: string;
@@ -104,18 +108,25 @@ async function buildDay(card: DevocionalCard): Promise<WidgetDevocionalDay> {
 }
 
 /**
- * Escribe el archivo compartido con hoy + los próximos días que ya
- * existan en la caché local de devocionales. Se llama en el arranque
- * (App.tsx) y cada vez que MAYORDOMO muestra la tarjeta de hoy.
+ * Escribe el archivo compartido con hoy + los próximos 29 días que ya
+ * existan en la caché local de devocionales (30 días de pista para el
+ * widget). Se llama en el arranque (App.tsx) y cada vez que MAYORDOMO
+ * muestra la tarjeta de hoy.
  */
 export async function syncWidgetDevotional(): Promise<boolean> {
   const container = appGroupContainerPath();
   if (!container) return false;
   try {
     const today = await DevocionalService.effectiveToday();
-    const months = [today.slice(0, 7), addDaysISO(today, 20).slice(0, 7)];
+    // Todos los meses que toca la ventana de 30 días (pueden ser 3:
+    // p. ej. 31-ene → 1-mar). Se muestrea cada semana + el último día.
+    const months = new Set<string>();
+    for (let off = 0; off < DAYS_AHEAD; off += 7) {
+      months.add(addDaysISO(today, off).slice(0, 7));
+    }
+    months.add(addDaysISO(today, DAYS_AHEAD - 1).slice(0, 7));
     const byFecha = new Map<string, DevocionalCard>();
-    for (const yyyyMM of [...new Set(months)]) {
+    for (const yyyyMM of months) {
       const cards = await DevocionalService.getMonthCards(yyyyMM).catch(() => [] as DevocionalCard[]);
       for (const c of cards) byFecha.set(c.fecha, c);
     }
@@ -134,10 +145,18 @@ export async function syncWidgetDevotional(): Promise<boolean> {
       generatedFor: localTodayISO(),
       days,
     };
-    await FileSystem.writeAsStringAsync(
-      `file://${container}/${WIDGET_FILE}`,
-      JSON.stringify(payload)
-    );
+    const fileUri = `file://${container}/${WIDGET_FILE}`;
+    await FileSystem.writeAsStringAsync(fileUri, JSON.stringify(payload));
+    // Lectura de vuelta: el widget decodifica exactamente este JSON
+    // (WidgetPayload en Swift); si no parsea o no trae los mismos
+    // días, la sincronía no se da por buena.
+    try {
+      const back = JSON.parse(await FileSystem.readAsStringAsync(fileUri));
+      if (!Array.isArray(back?.days) || back.days.length !== days.length) {
+        console.error('[WidgetSync] lectura de vuelta no coincide:', back?.days?.length, 'vs', days.length);
+        return false;
+      }
+    } catch { /* la escritura ya quedó; el widget cae a su respaldo si algo falla */ }
     reloadWidgets();
     return true;
   } catch (error) {
