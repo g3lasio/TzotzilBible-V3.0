@@ -184,6 +184,42 @@ export class DatabaseService {
   }
 
   // ============================================================
+  // VERDAD DE VERSIONES (7.1.5) — la base manda, no AsyncStorage
+  // ============================================================
+
+  /**
+   * Conteo REAL de versículos con texto por versión: filas de `verses`
+   * cuya columna de la versión no es NULL ni vacía. Es LA fuente de
+   * verdad del estado de cada versión (VersionManager lo usa para
+   * decidir ready/partial/missing); ningún meta guardado sustituye
+   * esta consulta. Devuelve {} si la base aún no está lista.
+   */
+  async getVersionVerseCounts(): Promise<Record<string, number>> {
+    if (!this.db || this.initStatus !== 'ready') return {};
+    const entries = Object.entries(VERSION_FIELDS);
+    const projections = entries
+      .map(([id, field]) =>
+        `COUNT(CASE WHEN ${field} IS NOT NULL AND trim(${field}) <> '' THEN 1 END) AS "${id}"`)
+      .join(', ');
+    const row = await this.db.getFirstAsync(
+      `SELECT ${projections} FROM verses`
+    ) as Record<string, number> | null;
+    const out: Record<string, number> = {};
+    for (const [id] of entries) out[id] = row?.[id] ?? 0;
+    return out;
+  }
+
+  /** Conteo real de UNA versión (misma regla que getVersionVerseCounts). */
+  async getVersionVerseCount(versionId: string): Promise<number> {
+    const field = VERSION_FIELDS[versionId];
+    if (!field || !this.db || this.initStatus !== 'ready') return 0;
+    const row = await this.db.getFirstAsync(
+      `SELECT COUNT(*) AS n FROM verses WHERE ${field} IS NOT NULL AND trim(${field}) <> ''`
+    ) as { n: number } | null;
+    return row?.n ?? 0;
+  }
+
+  // ============================================================
   // LECTURA
   // ============================================================
 

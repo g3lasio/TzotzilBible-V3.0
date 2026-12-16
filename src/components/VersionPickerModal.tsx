@@ -1,8 +1,8 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { View, Modal, TouchableOpacity, StyleSheet, ActivityIndicator, ScrollView } from 'react-native';
 import { Text } from 'react-native-paper';
 import { SECONDARY_VERSIONS, BibleVersion } from '../constants/bibleVersions';
-import { versionManager } from '../services/VersionManager';
+import { versionManager, VersionReality } from '../services/VersionManager';
 import { useTheme, ThemeColors } from '../theme/ThemeContext';
 
 interface VersionPickerModalProps {
@@ -13,48 +13,57 @@ interface VersionPickerModalProps {
 }
 
 /**
- * Selector de versiones (7.1.4): TODAS las versiones viajan incluidas
- * en la app y se instalan localmente en el primer arranque — ya no hay
- * descargas, estados de error de red ni eliminar versiones. Tocar una
- * versión la selecciona; si por alguna razón aún no estuviera instalada
- * (primer arranque en curso), se instala en el momento desde el paquete
- * incluido, sin internet.
+ * Selector de versiones (7.1.5): el estado de cada versión sale del
+ * CONTEO REAL en bible.db (VersionManager.refreshRealStatus), nunca
+ * de banderas fijas ni del meta guardado. Una versión solo se ofrece
+ * como lista cuando su texto está en la base; si falta o está
+ * incompleta, la fila lo dice («Toca para preparar» / «Incompleta»)
+ * y tocarla la prepara, espera la verificación y recién entonces la
+ * selecciona. Tzotzil/RV1960 viven en bible.db: siempre listas.
  */
 export default function VersionPickerModal({ visible, selectedVersion, onSelect, onClose }: VersionPickerModalProps) {
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
-  const [installedVersions, setInstalledVersions] = useState<Set<string>>(new Set());
+  const [realities, setRealities] = useState<Map<string, VersionReality>>(new Map());
   const [installingId, setInstallingId] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (visible) {
-      versionManager.initialize().then(refreshStatus);
+  const refreshStatus = useCallback(async () => {
+    const map = await versionManager.refreshRealStatus().catch(() => null);
+    if (map) setRealities(new Map(map));
+    else {
+      const fallback = new Map<string, VersionReality>();
+      for (const v of SECONDARY_VERSIONS) fallback.set(v.id, versionManager.getVersionStatus(v.id));
+      setRealities(fallback);
     }
-  }, [visible]);
+  }, []);
 
-  const refreshStatus = () => {
-    const ready = new Set<string>();
-    for (const version of SECONDARY_VERSIONS) {
-      if (versionManager.isVersionInstalled(version.id)) {
-        ready.add(version.id);
-      }
-    }
-    setInstalledVersions(ready);
-  };
+  useEffect(() => {
+    if (!visible) return;
+    versionManager.initialize().then(refreshStatus);
+    // Mientras el modal está abierto, la reconciliación del arranque
+    // puede terminar versiones: la lista se actualiza sola.
+    const unsub = versionManager.subscribe(() => {
+      const next = new Map<string, VersionReality>();
+      for (const v of SECONDARY_VERSIONS) next.set(v.id, versionManager.getVersionStatus(v.id));
+      setRealities(next);
+    });
+    return unsub;
+  }, [visible, refreshStatus]);
 
   const handleSelect = async (version: BibleVersion) => {
-    if (installedVersions.has(version.id) || installingId) {
-      if (installedVersions.has(version.id)) {
-        onSelect(version.id);
-        onClose();
-      }
+    if (installingId) return;
+    const reality = realities.get(version.id) ?? versionManager.getVersionStatus(version.id);
+    if (reality.status === 'ready') {
+      onSelect(version.id);
+      onClose();
       return;
     }
-    // Instalación local desde el paquete incluido (sin red).
+    // No está lista de verdad: prepararla ahora (instala + verifica
+    // por conteo) y solo seleccionar cuando la base la confirme.
     setInstallingId(version.id);
-    const ok = await versionManager.installBundledVersion(version.id);
+    const ok = await versionManager.prepareVersion(version.id);
     setInstallingId(null);
-    refreshStatus();
+    await refreshStatus();
     if (ok) {
       onSelect(version.id);
       onClose();
@@ -64,7 +73,33 @@ export default function VersionPickerModal({ visible, selectedVersion, onSelect,
   const renderVersionItem = (version: BibleVersion) => {
     const isSelected = version.id === selectedVersion;
     const isInstalling = installingId === version.id;
-    const isReady = installedVersions.has(version.id);
+    const reality = realities.get(version.id);
+    const status = reality?.status ?? 'unknown';
+    const isReady = status === 'ready';
+
+    let badge: React.ReactNode;
+    if (isInstalling || status === 'installing') {
+      badge = (
+        <View style={styles.badgeRow}>
+          <ActivityIndicator size="small" color={colors.system} />
+          <Text style={styles.badgeInstalling}>Preparando…</Text>
+        </View>
+      );
+    } else if (isReady) {
+      badge = (
+        <Text style={styles.badgeBundled}>
+          Lista ✓{reality ? ` ${reality.realCount.toLocaleString('es-MX')}` : ''}
+        </Text>
+      );
+    } else if (status === 'partial') {
+      badge = (
+        <Text style={styles.badgePrepare}>
+          Incompleta{reality ? ` ${reality.realCount.toLocaleString('es-MX')}/${reality.expected.toLocaleString('es-MX')}` : ''} · toca para reparar
+        </Text>
+      );
+    } else {
+      badge = <Text style={styles.badgePrepare}>Toca para preparar</Text>;
+    }
 
     return (
       <TouchableOpacity
@@ -105,18 +140,7 @@ export default function VersionPickerModal({ visible, selectedVersion, onSelect,
               )}
             </View>
           </View>
-          <View style={styles.optionRight}>
-            {isInstalling ? (
-              <View style={styles.badgeRow}>
-                <ActivityIndicator size="small" color={colors.system} />
-                <Text style={styles.badgeInstalling}>Preparando…</Text>
-              </View>
-            ) : isReady ? (
-              <Text style={styles.badgeBundled}>Incluida ✓</Text>
-            ) : (
-              <Text style={styles.badgeBundled}>Incluida</Text>
-            )}
-          </View>
+          <View style={styles.optionRight}>{badge}</View>
         </View>
       </TouchableOpacity>
     );
@@ -126,6 +150,9 @@ export default function VersionPickerModal({ visible, selectedVersion, onSelect,
   const spanishVersions = SECONDARY_VERSIONS.filter(v => v.language === 'es');
   const englishVersions = SECONDARY_VERSIONS.filter(v => v.language === 'en');
   const totalVersions = SECONDARY_VERSIONS.length;
+  const readyCount = SECONDARY_VERSIONS.filter(
+    (v) => (realities.get(v.id)?.status ?? 'unknown') === 'ready'
+  ).length;
 
   return (
     <Modal
@@ -143,7 +170,7 @@ export default function VersionPickerModal({ visible, selectedVersion, onSelect,
           <View style={styles.header}>
             <Text style={styles.headerText}>Versiones de la Biblia</Text>
             <Text style={styles.headerSubtext}>
-              Las {totalVersions} versiones vienen incluidas en la app
+              {readyCount} de {totalVersions} listas en tu teléfono · las demás se preparan al tocarlas
             </Text>
           </View>
 
@@ -289,6 +316,12 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     color: colors.system,
     fontSize: 11,
     fontWeight: '600',
+  },
+  badgePrepare: {
+    color: colors.textMuted,
+    fontSize: 11,
+    fontWeight: '600',
+    textAlign: 'right',
   },
   badgeInstalling: {
     color: colors.system,

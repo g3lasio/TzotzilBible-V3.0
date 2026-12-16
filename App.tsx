@@ -9,6 +9,7 @@ import { StatusBar } from 'expo-status-bar';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { databaseService } from './src/services/DatabaseService';
 import { versionManager } from './src/services/VersionManager';
+import BundledVersionsBanner from './src/components/BundledVersionsBanner';
 import { syncWidgetDevotional } from './src/services/WidgetSyncService';
 import { fetchRemoteConfig } from './src/config';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -133,12 +134,13 @@ function InnerApp() {
 
       if (status === 'ready' || status === 'web_fallback') {
         setAppState('ready');
-        // 7.1.4: TODAS las versiones viajan incluidas. En segundo plano
-        // (sin bloquear la entrada) se instalan localmente las que
-        // falten en bible.db; la primera vez tarda unos segundos y en
-        // los arranques siguientes es un no-op. Sin red.
+        // 7.1.5: la preparación de versiones incluidas ya NO es un
+        // proceso silencioso: BundledVersionsBanner (bajo el navegador)
+        // arranca la reconciliación contra la base y muestra el avance
+        // real, sin bloquear la lectura de Tzotzil/RV1960. Aquí solo se
+        // mide el estado real para que el lector nazca con la verdad.
         if (status === 'ready') {
-          versionManager.ensureBundledVersions().catch(() => {});
+          versionManager.refreshRealStatus().catch(() => {});
           // El widget de MAYORDOMO se alimenta del devocional de hoy.
           syncWidgetDevotional().catch(() => {});
         }
@@ -198,6 +200,7 @@ function InnerApp() {
           }}
         >
           <AppNavigator />
+          <BundledVersionsBanner />
           <StatusBar style={themeName === 'oscuro' ? 'light' : 'dark'} />
         </NavigationContainer>
       </PaperProvider>

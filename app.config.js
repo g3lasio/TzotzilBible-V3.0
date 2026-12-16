@@ -19,7 +19,7 @@ export default {
   expo: {
     name: "Tzotzil Bible",
     slug: "tzotzil-bible",
-    version: "7.1.4",
+    version: "7.1.5",
     scheme: "com.chyrris.tzotzilbible",
     orientation: "portrait",
     icon: "./assets/icon.png",

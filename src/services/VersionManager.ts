@@ -1,21 +1,36 @@
 /**
- * VersionManager — Versiones INCLUIDAS en la app (7.1.4).
+ * VersionManager — Versiones INCLUIDAS en la app (7.1.5).
  *
- * Hasta 7.1.3 cada versión extra era un paquete SQLite que se DESCARGABA
- * de un servidor (EXPO_PUBLIC_BIBLE_PACK_URL); en el dispositivo del
- * dueño TODAS las descargas fallaron. Decisión del dueño (15-dic-2026):
- * empaquetar todo — los paquetes .db viajan como assets dentro de la
- * app (src/services/bundledPacks.ts) y «instalar» una versión es copiar
- * el asset al directorio de SQLite, validarlo e importarlo a bible.db
- * con el ATTACH de DatabaseService.importPackFile, como antes.
+ * Corrección 7.1.5 (reporte del dueño en su iPhone, 16-dic-2026):
+ * en 7.1.4 el selector decía «Incluida ✓» para las 15 versiones, pero
+ * al cambiar a NVI/LBLA/etc. no había contenido. Causas confirmadas:
+ *  1. `isVersionDownloaded()` confiaba SOLO en el meta de AsyncStorage
+ *     (incluido el meta heredado del sistema de descargas de ≤7.1.3,
+ *     cuyas descargas fallaron todas) y nunca miraba la base.
+ *  2. `ensureBundledVersions()` corría en segundo plano sin UI ni
+ *     compuerta: si fallaba o se interrumpía, nada reintentaba a la
+ *     vista ni avisaba.
+ *  3. `installBundledVersion()` decidía el éxito por `upd.changes`
+ *     de la importación, sin leer de vuelta el conteo real.
  *
- * - Sin red: ninguna ruta de este servicio toca internet.
- * - `ensureBundledVersions()` corre en el arranque (App.tsx) e instala
- *   en silencio todas las versiones que falten; la primera vez tarda
- *   unos segundos y después es un no-op (marca en AsyncStorage).
- * - Las versiones ya importadas por descargas viejas se respetan: su
- *   meta guardada sigue valiendo y no se reimportan.
- * - En web no hay paquetes: la vista web usa el backend (WebBibleService).
+ * Regla nueva — LA BASE ES LA FUENTE DE VERDAD:
+ *  - El estado de cada versión se deriva de
+ *    DatabaseService.getVersionVerseCounts() comparado contra
+ *    EXPECTED_VERSES (assets/data-manifest.json): ready / partial /
+ *    missing. AsyncStorage queda como CACHÉ de metadatos (fecha,
+ *    tamaño), nunca como prueba de instalación.
+ *  - Al arrancar, `ensureBundledVersions()` RECONCILIA: toda versión
+ *    cuyo conteo real esté bajo lo esperado se (re)instala, tenga el
+ *    meta que tenga (caso «meta envenenado»: meta dice instalada y la
+ *    columna está vacía → se reinstala igual).
+ *  - Tras cada importación se VERIFICA con la consulta de conteo;
+ *    solo entonces la versión se marca lista.
+ *  - El estado es observable (subscribe): la franja de preparación de
+ *    App.tsx y el selector muestran el avance real y VersesScreen
+ *    recarga el capítulo abierto cuando su versión queda lista.
+ *
+ * Sin red en ninguna ruta. En web no hay paquetes: la vista web usa el
+ * backend (WebBibleService).
  */
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -24,6 +39,7 @@ import * as FileSystem from 'expo-file-system/legacy';
 import { Asset } from 'expo-asset';
 import { databaseService } from './DatabaseService';
 import { SECONDARY_VERSIONS } from '../constants/bibleVersions';
+import { EXPECTED_VERSES, expectedVersesFor } from '../constants/expectedVersions';
 import { BUNDLED_PACK_MODULES } from './bundledPacks';
 
 let SQLite: typeof import('expo-sqlite') | null = null;
@@ -58,13 +74,73 @@ export interface VersionDownloadProgress {
   error?: string;
 }
 
+/** Estado REAL de una versión, derivado del conteo en bible.db. */
+export type RealVersionStatus = 'ready' | 'partial' | 'missing' | 'installing' | 'unknown';
+
+export interface VersionReality {
+  id: string;
+  status: RealVersionStatus;
+  /** Versículos con texto real en la columna de la versión. */
+  realCount: number;
+  /** Versículos esperados según el manifiesto de datos. */
+  expected: number;
+}
+
+export type InstallPhase = 'idle' | 'checking' | 'installing' | 'done' | 'incomplete';
+
+export interface BundledInstallState {
+  phase: InstallPhase;
+  /** Versiones de paquete ya listas (conteo real verificado). */
+  done: number;
+  /** Total de versiones de paquete incluidas. */
+  total: number;
+  /** Versión que se está preparando ahora mismo, si alguna. */
+  currentId: string | null;
+  /** Última versión verificada como lista (para «NVI ✓ 31,087»). */
+  lastReadyId: string | null;
+  lastReadyCount: number;
+}
+
 /** Ids de versiones que viajan como paquete dentro de la app. */
 export const BUNDLED_PACK_IDS: string[] = Object.keys(BUNDLED_PACK_MODULES);
+
+/** Ids que viven dentro de bible.db (siempre listas si la base abrió). */
+const BASE_VERSION_IDS = ['tzotzil', 'rv1960'];
 
 class VersionManagerService {
   private installedVersions: Map<string, DownloadedVersionMeta> = new Map();
   private initialized = false;
   private ensurePromise: Promise<void> | null = null;
+  /** Conteo real por versión (de la base); null = aún no medido. */
+  private realCounts: Map<string, number> | null = null;
+  private installingIds = new Set<string>();
+  private installState: BundledInstallState = {
+    phase: 'idle', done: 0, total: BUNDLED_PACK_IDS.length,
+    currentId: null, lastReadyId: null, lastReadyCount: 0,
+  };
+  private listeners = new Set<() => void>();
+
+  // ---------- observabilidad (franja de preparación, selector, lector) ----------
+
+  subscribe(listener: () => void): () => void {
+    this.listeners.add(listener);
+    return () => { this.listeners.delete(listener); };
+  }
+
+  private notify(): void {
+    this.listeners.forEach((fn) => { try { fn(); } catch { /* oyente roto no tumba el servicio */ } });
+  }
+
+  getInstallState(): BundledInstallState {
+    return { ...this.installState };
+  }
+
+  private setInstallState(patch: Partial<BundledInstallState>): void {
+    this.installState = { ...this.installState, ...patch };
+    this.notify();
+  }
+
+  // ---------- meta (caché, NUNCA prueba) ----------
 
   async initialize(): Promise<void> {
     if (this.initialized) return;
@@ -88,48 +164,129 @@ class VersionManagerService {
     await AsyncStorage.setItem(VERSION_META_KEY, JSON.stringify(obj));
   }
 
+  // ---------- verdad desde la base ----------
+
   /**
-   * ¿La versión ya está en bible.db y lista para leer? Las versiones
-   * sin paquete (tzotzil y RV1960) nacen dentro de bible.db: siempre
-   * están listas. Las de paquete cuentan cuando su importación terminó.
+   * Mide la base y actualiza el estado real de TODAS las versiones.
+   * También reconcilia el caché: el meta de una versión que la base
+   * no confirma se retira; el de una lista se conserva/crea.
+   */
+  async refreshRealStatus(): Promise<Map<string, VersionReality>> {
+    const out = new Map<string, VersionReality>();
+    if (Platform.OS === 'web' || !databaseService.isReady()) {
+      for (const id of Object.keys(EXPECTED_VERSES)) {
+        out.set(id, { id, status: 'unknown', realCount: 0, expected: expectedVersesFor(id) });
+      }
+      return out;
+    }
+    const counts = await databaseService.getVersionVerseCounts();
+    this.realCounts = new Map(Object.entries(counts));
+    let metaChanged = false;
+    for (const id of Object.keys(EXPECTED_VERSES)) {
+      const reality = this.realityFor(id);
+      out.set(id, reality);
+      if (BUNDLED_PACK_MODULES[id]) {
+        if (reality.status === 'ready' && !this.installedVersions.has(id)) {
+          const version = SECONDARY_VERSIONS.find((v) => v.id === id);
+          this.installedVersions.set(id, {
+            id, name: version?.name || id, downloadedAt: new Date().toISOString(),
+            verses_count: reality.realCount, file_size_mb: version?.downloadSizeMB || 5,
+          });
+          metaChanged = true;
+        }
+        if (reality.status !== 'ready' && this.installedVersions.has(id)) {
+          // Meta envenenado (≤7.1.3 o instalación interrumpida): la base
+          // no lo confirma → fuera del caché; la reconciliación reinstala.
+          this.installedVersions.delete(id);
+          metaChanged = true;
+        }
+      }
+    }
+    if (metaChanged) await this.persistMeta().catch(() => {});
+    const readyPacks = BUNDLED_PACK_IDS.filter((id) => this.realityFor(id).status === 'ready').length;
+    if (this.installState.phase !== 'installing' && this.installState.phase !== 'checking') {
+      this.installState = { ...this.installState, done: readyPacks, total: BUNDLED_PACK_IDS.length };
+    }
+    this.notify();
+    return out;
+  }
+
+  private realityFor(versionId: string): VersionReality {
+    const expected = expectedVersesFor(versionId);
+    if (this.installingIds.has(versionId)) {
+      return { id: versionId, status: 'installing', realCount: this.realCounts?.get(versionId) ?? 0, expected };
+    }
+    if (!this.realCounts) {
+      // Aún sin medir la base: nada se afirma. Las de bible.db se dan
+      // por listas solo si la base abrió; los paquetes, «unknown».
+      if (BASE_VERSION_IDS.includes(versionId) && databaseService.isReady()) {
+        return { id: versionId, status: 'ready', realCount: expected, expected };
+      }
+      return { id: versionId, status: 'unknown', realCount: 0, expected };
+    }
+    const realCount = this.realCounts.get(versionId) ?? 0;
+    const status: RealVersionStatus =
+      expected > 0 && realCount >= expected ? 'ready' : realCount > 0 ? 'partial' : 'missing';
+    return { id: versionId, status, realCount, expected };
+  }
+
+  /** Estado real (síncrono, desde la última medición de la base). */
+  getVersionStatus(versionId: string): VersionReality {
+    return this.realityFor(versionId);
+  }
+
+  /**
+   * ¿La versión está REALMENTE en bible.db y lista para leer?
+   * Desde 7.1.5 esto se responde con el conteo de la base, no con el
+   * meta: tzotzil/RV1960 siempre (viven en bible.db); los paquetes,
+   * solo cuando su columna alcanza el conteo esperado.
    */
   isVersionDownloaded(versionId: string): boolean {
     if (!BUNDLED_PACK_MODULES[versionId]) return true;
-    return this.installedVersions.has(versionId);
+    return this.realityFor(versionId).status === 'ready';
   }
 
-  /** Alias con el lenguaje nuevo: incluida e instalada. */
+  /** Alias con el lenguaje nuevo: incluida e instalada de verdad. */
   isVersionInstalled(versionId: string): boolean {
     return this.isVersionDownloaded(versionId);
   }
 
   getDownloadedVersions(): DownloadedVersionMeta[] {
+    // Solo versiones confirmadas por la base (tras la primera medición).
+    if (this.realCounts) {
+      return Array.from(this.installedVersions.values())
+        .filter((m) => this.realityFor(m.id).status === 'ready');
+    }
     return Array.from(this.installedVersions.values());
   }
 
   getTotalStorageMB(): number {
     let total = 0;
-    this.installedVersions.forEach((info) => { total += info.file_size_mb || 0; });
+    this.getDownloadedVersions().forEach((info) => { total += info.file_size_mb || 0; });
     return Math.round(total * 10) / 10;
   }
 
   async getAvailableVersions(): Promise<VersionInfo[]> {
+    await this.refreshRealStatus().catch(() => {});
     return SECONDARY_VERSIONS.filter((v) => v.isBundled).map((v) => ({
       id: v.id,
       name: v.name,
       language: v.language,
-      verses_count: 31105,
+      verses_count: this.realityFor(v.id).realCount || expectedVersesFor(v.id),
       file_size: Math.round((v.downloadSizeMB || 5) * 1e6),
       file_size_mb: v.downloadSizeMB || 5,
     }));
   }
 
+  // ---------- reconciliación / instalación ----------
+
   /**
-   * Instala TODAS las versiones incluidas que falten. Idempotente y
-   * seguro de llamar en cada arranque: con la marca puesta y la meta
-   * completa, regresa de inmediato. Los fallos individuales se
-   * registran y se reintentan en el siguiente arranque (la marca solo
-   * se pone cuando el catálogo completo quedó instalado).
+   * Reconcilia TODAS las versiones incluidas contra la base: mide el
+   * conteo real de cada paquete y (re)instala los que estén bajo lo
+   * esperado, sin importar el meta guardado. Idempotente; si la app
+   * se cierra a mitad, el siguiente arranque reanuda (la medición se
+   * repite y solo falta lo que la base no tenga). Observable vía
+   * subscribe()/getInstallState() para la franja de preparación.
    */
   async ensureBundledVersions(
     onProgress?: (done: number, total: number, versionId: string) => void
@@ -139,34 +296,63 @@ class VersionManagerService {
     this.ensurePromise = (async () => {
       try {
         await this.initialize();
-        const pending = BUNDLED_PACK_IDS.filter((id) => !this.installedVersions.has(id));
-        if (pending.length === 0) return;
-        const total = pending.length;
-        let done = 0;
+        this.setInstallState({ phase: 'checking', currentId: null });
+        await this.refreshRealStatus();
+        const pending = BUNDLED_PACK_IDS.filter(
+          (id) => this.realityFor(id).status !== 'ready'
+        );
+        const total = BUNDLED_PACK_IDS.length;
+        let done = total - pending.length;
+        this.setInstallState({ phase: pending.length ? 'installing' : 'done', done, total });
         for (const id of pending) {
+          this.setInstallState({ currentId: id });
           const ok = await this.installBundledVersion(id).catch((e) => {
             console.error(`[VersionManager] install ${id} failed:`, e);
             return false;
           });
-          if (ok) done++;
+          if (ok) {
+            done++;
+            const reality = this.realityFor(id);
+            this.setInstallState({ done, lastReadyId: id, lastReadyCount: reality.realCount });
+          }
           onProgress?.(done, total, id);
         }
-        if (done === total) {
+        await this.refreshRealStatus();
+        const stillPending = BUNDLED_PACK_IDS.filter(
+          (id) => this.realityFor(id).status !== 'ready'
+        );
+        if (stillPending.length === 0) {
           await AsyncStorage.setItem(BUNDLED_INSTALL_KEY, new Date().toISOString()).catch(() => {});
+          this.setInstallState({ phase: 'done', done: total, currentId: null });
+        } else {
+          // Sin callejón: la franja queda visible con «Reintentar».
+          this.setInstallState({ phase: 'incomplete', currentId: null });
         }
       } finally {
         this.ensurePromise = null;
+        this.notify();
       }
     })();
     return this.ensurePromise;
   }
 
   /**
-   * Instala UNA versión desde su asset incluido: copia el .db al
-   * directorio de SQLite, valida meta + conteo contra el archivo real
-   * e importa con ATTACH. Devuelve true si la versión quedó lista.
-   * (Nombre histórico `downloadVersion` conservado por compatibilidad
-   * con las pantallas; ya no descarga nada.)
+   * Prepara UNA versión a petición del usuario (selector): si la base
+   * ya la confirma, regresa al instante; si no, la instala, verifica
+   * por conteo y refresca el estado antes de devolver true.
+   */
+  async prepareVersion(versionId: string): Promise<boolean> {
+    await this.initialize();
+    await this.refreshRealStatus().catch(() => {});
+    if (this.realityFor(versionId).status === 'ready') return true;
+    const ok = await this.installBundledVersion(versionId);
+    await this.refreshRealStatus().catch(() => {});
+    return ok && this.realityFor(versionId).status === 'ready';
+  }
+
+  /**
+   * Instala UNA versión desde su asset incluido (sin red). Nombre
+   * histórico `downloadVersion` conservado por compatibilidad.
    */
   async downloadVersion(
     versionId: string,
@@ -192,18 +378,19 @@ class VersionManagerService {
       report(0, 'error', `Versión desconocida: ${versionId}`);
       return false;
     }
-    if (this.installedVersions.has(versionId)) {
+    // Atajo SOLO si la base lo confirma (nunca por el meta guardado).
+    if (this.realCounts && this.realityFor(versionId).status === 'ready') {
       report(100, 'complete');
       return true;
     }
     const sqliteDirUri = `${FileSystem.documentDirectory}SQLite/`;
     const packName = `pack_${versionId}.db`;
     const packPath = `${sqliteDirUri}${packName}`;
+    this.installingIds.add(versionId);
+    this.notify();
     try {
       await FileSystem.makeDirectoryAsync(sqliteDirUri, { intermediates: true }).catch(() => {});
       report(5, 'downloading');
-      // El asset incluido se materializa en caché y se copia al
-      // directorio de SQLite con el nombre que openDatabaseAsync espera.
       const asset = Asset.fromModule(moduleId);
       await asset.downloadAsync();
       if (!asset.localUri) throw new Error('El paquete incluido no se pudo preparar.');
@@ -236,14 +423,27 @@ class VersionManagerService {
         packFsPath = packFsPath.replace('file://', '');
       }
       const imported = await databaseService.importPackFile(versionId, packFsPath);
-      if (imported !== total) {
-        throw new Error(`Importación incompleta: ${imported} de ${total} versículos.`);
+
+      // VERIFICACIÓN REAL (7.1.5): se lee de vuelta el conteo de la
+      // columna en bible.db; `upd.changes` solo se registra. La
+      // versión queda lista únicamente si la base alcanza lo esperado.
+      const realCount = await databaseService.getVersionVerseCount(versionId);
+      if (!this.realCounts) this.realCounts = new Map();
+      this.realCounts.set(versionId, realCount);
+      const expected = expectedVersesFor(versionId) || total;
+      console.log(
+        `[VersionManager] ${versionId}: importados=${imported} paquete=${total} realEnBase=${realCount} esperado=${expected}`
+      );
+      if (realCount < expected) {
+        throw new Error(
+          `Importación incompleta: la base tiene ${realCount} de ${expected} versículos de ${version.name}.`
+        );
       }
       this.installedVersions.set(versionId, {
         id: versionId,
         name: version.name,
         downloadedAt: new Date().toISOString(),
-        verses_count: imported,
+        verses_count: realCount,
         file_size_mb: version.downloadSizeMB || 5,
       });
       await this.persistMeta();
@@ -255,6 +455,9 @@ class VersionManagerService {
       await FileSystem.deleteAsync(packPath, { idempotent: true }).catch(() => {});
       report(0, 'error', (error as Error).message);
       return false;
+    } finally {
+      this.installingIds.delete(versionId);
+      this.notify();
     }
   }
 

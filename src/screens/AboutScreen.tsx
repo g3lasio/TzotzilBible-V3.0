@@ -1,15 +1,31 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useEffect, useState } from 'react';
 import { View, StyleSheet, ScrollView, Image } from 'react-native';
 import { Text } from 'react-native-paper';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import MainLayout from '../components/MainLayout';
 import { FONTS, APP_VERSION } from '../config';
 import { BIBLE_VERSIONS } from '../constants/bibleVersions';
+import { versionManager, VersionReality } from '../services/VersionManager';
 import { useTheme, ThemeColors } from '../theme/ThemeContext';
 
 export default function AboutScreen() {
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
+  // 7.1.5: estado REAL por versión (conteo en bible.db), no la bandera
+  // fija del catálogo: «Lista ✓ N» solo si la base lo confirma.
+  const [realities, setRealities] = useState<Map<string, VersionReality>>(new Map());
+  useEffect(() => {
+    let alive = true;
+    versionManager.refreshRealStatus()
+      .then((map) => { if (alive) setRealities(new Map(map)); })
+      .catch(() => {});
+    const unsub = versionManager.subscribe(() => {
+      const next = new Map<string, VersionReality>();
+      for (const v of BIBLE_VERSIONS) next.set(v.id, versionManager.getVersionStatus(v.id));
+      if (alive) setRealities(next);
+    });
+    return () => { alive = false; unsub(); };
+  }, []);
 
   const sections = [
     {
@@ -83,16 +99,28 @@ export default function AboutScreen() {
               <MaterialCommunityIcons name="bookshelf" size={24} color={colors.system} />
               <Text style={styles.sectionTitle}>Versiones y atribuciones</Text>
             </View>
-            {BIBLE_VERSIONS.map((v) => (
-              <View key={v.id} style={styles.versionRow}>
-                <Text style={styles.versionName}>
-                  {v.name} ({v.shortName})
-                  {typeof v.coverage === 'number' ? ` · ${v.coverage}%` : ''}
-                  {v.isBundled ? ' · Incluida en la app' : ''}
-                </Text>
-                {v.dataNote ? <Text style={styles.versionNote}>{v.dataNote}</Text> : null}
-              </View>
-            ))}
+            {BIBLE_VERSIONS.map((v) => {
+              const reality = realities.get(v.id);
+              const realLabel = !reality || reality.status === 'unknown'
+                ? ' · Revisando…'
+                : reality.status === 'ready'
+                  ? ` · Lista en tu teléfono ✓ ${reality.realCount.toLocaleString('es-MX')} versículos`
+                  : reality.status === 'installing'
+                    ? ' · Preparándose…'
+                    : reality.status === 'partial'
+                      ? ` · Incompleta (${reality.realCount.toLocaleString('es-MX')} de ${reality.expected.toLocaleString('es-MX')}) — se repara sola al abrir la app`
+                      : ' · Aún no preparada — se prepara al abrir la app o al tocarla en el selector';
+              return (
+                <View key={v.id} style={styles.versionRow}>
+                  <Text style={styles.versionName}>
+                    {v.name} ({v.shortName})
+                    {typeof v.coverage === 'number' ? ` · ${v.coverage}%` : ''}
+                    {realLabel}
+                  </Text>
+                  {v.dataNote ? <Text style={styles.versionNote}>{v.dataNote}</Text> : null}
+                </View>
+              );
+            })}
           </View>
         </View>
 

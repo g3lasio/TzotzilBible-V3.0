@@ -229,6 +229,38 @@ export default function VersesScreen() {
     VerseService.getAllHighlights().then(setHighlights).catch(() => {});
   }, [book, chapter]);
 
+  // 7.1.5: cuando la versión secundaria elegida queda LISTA en la base
+  // (terminó la preparación del arranque o la del selector), el capítulo
+  // abierto se recarga solo — el usuario ve el texto sin reiniciar.
+  const preparingVersionRef = useRef<string | null>(null);
+  useEffect(() => {
+    const check = () => {
+      const status = versionManager.getVersionStatus(selectedSecondaryVersion);
+      if (status.status === 'ready') {
+        loadVerses(true);
+      }
+    };
+    const unsub = versionManager.subscribe(check);
+    return unsub;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedSecondaryVersion, book, chapter]);
+
+  // 7.1.5: si la versión guardada de sesiones viejas no está de verdad
+  // en la base (meta heredado de ≤7.1.4), se prepara aquí mismo y al
+  // quedar lista el efecto de arriba recarga el capítulo.
+  useEffect(() => {
+    if (selectedSecondaryVersion === 'rv1960') return;
+    if (preparingVersionRef.current === selectedSecondaryVersion) return;
+    preparingVersionRef.current = selectedSecondaryVersion;
+    (async () => {
+      await versionManager.refreshRealStatus().catch(() => {});
+      const status = versionManager.getVersionStatus(selectedSecondaryVersion);
+      if (status.status !== 'ready') {
+        await versionManager.prepareVersion(selectedSecondaryVersion).catch(() => false);
+      }
+    })();
+  }, [selectedSecondaryVersion]);
+
   const verseKey = (verse: BibleVerse) => `${book}-${chapter}-${verse.verse}`;
 
   /** Aplica o quita el resaltado de color del versículo (persiste en AsyncStorage). */
@@ -447,7 +479,11 @@ export default function VersesScreen() {
     if (text && text.trim()) {
       return { text, state: 'ok' };
     }
-    if (!versionManager.isVersionDownloaded(version.id)) {
+    // 7.1.5: «omitido» solo se afirma cuando la base CONFIRMA que la
+    // versión está completa; en cualquier otro estado real (falta,
+    // incompleta, preparándose, sin medir) el versículo está en
+    // preparación, no omitido.
+    if (versionManager.getVersionStatus(version.id).status !== 'ready') {
       return { state: 'not-downloaded' };
     }
     return { state: 'omitted' };
@@ -491,7 +527,7 @@ export default function VersesScreen() {
       <Text style={[styles.omittedDash, { color: colors.textMuted }, small && styles.omittedDashSmall]}>—</Text>
       <Text style={[styles.omittedText, { color: colors.textMuted }, small && styles.omittedTextSmall]}>
         {state === 'not-downloaded'
-          ? `La versión ${currentSecondaryVersion.shortName} viene incluida y se está preparando. Espera unos segundos y vuelve a abrir el capítulo.`
+          ? `La versión ${currentSecondaryVersion.shortName} viene incluida y se está preparando. Cuando quede lista, este capítulo se actualiza solo; si sigue así, abre el selector de versión y tócala para prepararla.`
           : `Este versículo no aparece en ${currentSecondaryVersion.shortName}.`}
       </Text>
     </View>
