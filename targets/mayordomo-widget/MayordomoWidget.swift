@@ -343,6 +343,7 @@ struct MayordomoWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: kind, provider: Provider()) { entry in
             MayordomoWidgetEntryView(entry: entry)
+                .widgetURL(deepLinkURL)
         }
         .configurationDisplayName("MAYORDOMO")
         .description("El versículo y el devocional de hoy, cada mañana.")
@@ -351,7 +352,6 @@ struct MayordomoWidget: Widget {
             .accessoryRectangular, .accessoryInline,
         ])
         .contentMarginsDisabled()
-        .widgetURL(deepLinkURL)
     }
 }
 
