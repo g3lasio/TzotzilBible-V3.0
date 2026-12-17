@@ -1,0 +1,30 @@
+meta: data_version=4 libros=66 filas_verses=31105
+
+versión     en base manifiesto expected.ts  resultado
+--------------------------------------------------------------
+tzotzil       31105      31105       31105  ✔ completa según su edición
+rv1960        31104      31104       31104  ✔ completa según su edición
+nvi           31087      31087       31087  ✔ completa según su edición
+dhh           31087      31087       31087  ✔ completa según su edición
+tla           31103      31103       31103  ✔ completa según su edición
+lbla          31103      31103       31103  ✔ completa según su edición
+nbla          31103      31103       31103  ✔ completa según su edición
+ntv           31088      31088       31088  ✔ completa según su edición
+rva2015       31084      31084       31084  ✔ completa según su edición
+rvc           31104      31104       31104  ✔ completa según su edición
+tlai          31103      31103       31103  ✔ completa según su edición
+vbl           31086      31086       31086  ✔ completa según su edición
+bes           31056      31056       31056  ✔ completa según su edición
+pddpt         25327      25327       25327  ✔ completa según su edición
+nkjv          31102      31102       31102  ✔ completa según su edición
+
+deuterocanónicos (dentro de bible.db):
+  dhh      libros=11 (esp. 11) versículos=4523 (esp. 4523)  ✔
+  tla      libros=11 (esp. 11) versículos=4483 (esp. 4483)  ✔
+
+FTS: filas=460642 (esperado 460642) campos=15
+FTS MATCH 'amor': 25 filas, 25 decodifican a un texto que contiene «amor»
+
+assets/bible.db: 133.8 MB
+
+✅ VERIFICACIÓN OK: las 15 versiones completas según su edición, deuterocanónicos incluidos, FTS decodifica.

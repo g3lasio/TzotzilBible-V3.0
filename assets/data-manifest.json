@@ -43,9 +43,7 @@
    "column": "text_spanish_nvi",
    "verses": 31087,
    "coverage": 99.94,
-   "bundled": true,
-   "packFile": "nvi.db",
-   "packMB": 4.99
+   "bundled": true
   },
   "dhh": {
    "id": "dhh",
@@ -55,13 +53,9 @@
    "verses": 31087,
    "coverage": 99.94,
    "bundled": true,
-   "packFile": "dhh.db",
-   "packMB": 5.12,
    "deuterocanon": {
     "books": 11,
-    "verses": 4523,
-    "packFile": "dhh-deutero.db",
-    "packMB": 0.78
+    "verses": 4523
    }
   },
   "tla": {
@@ -72,13 +66,9 @@
    "verses": 31103,
    "coverage": 99.99,
    "bundled": true,
-   "packFile": "tla.db",
-   "packMB": 7.53,
    "deuterocanon": {
     "books": 11,
-    "verses": 4483,
-    "packFile": "tla-deutero.db",
-    "packMB": 0.89
+    "verses": 4483
    }
   },
   "lbla": {
@@ -88,9 +78,7 @@
    "column": "text_spanish_lbla",
    "verses": 31103,
    "coverage": 99.99,
-   "bundled": true,
-   "packFile": "lbla.db",
-   "packMB": 5.0
+   "bundled": true
   },
   "nbla": {
    "id": "nbla",
@@ -99,9 +87,7 @@
    "column": "text_spanish_nbla",
    "verses": 31103,
    "coverage": 99.99,
-   "bundled": true,
-   "packFile": "nbla.db",
-   "packMB": 5.01
+   "bundled": true
   },
   "ntv": {
    "id": "ntv",
@@ -110,9 +96,7 @@
    "column": "text_spanish_ntv",
    "verses": 31088,
    "coverage": 99.95,
-   "bundled": true,
-   "packFile": "ntv.db",
-   "packMB": 5.35
+   "bundled": true
   },
   "rva2015": {
    "id": "rva2015",
@@ -121,9 +105,7 @@
    "column": "text_spanish_rva2015",
    "verses": 31084,
    "coverage": 99.93,
-   "bundled": true,
-   "packFile": "rva2015.db",
-   "packMB": 5.03
+   "bundled": true
   },
   "rvc": {
    "id": "rvc",
@@ -132,9 +114,7 @@
    "column": "text_spanish_rvc",
    "verses": 31104,
    "coverage": 100.0,
-   "bundled": true,
-   "packFile": "rvc.db",
-   "packMB": 5.07
+   "bundled": true
   },
   "tlai": {
    "id": "tlai",
@@ -143,9 +123,7 @@
    "column": "text_spanish_tlai",
    "verses": 31103,
    "coverage": 99.99,
-   "bundled": true,
-   "packFile": "tlai.db",
-   "packMB": 7.54
+   "bundled": true
   },
   "vbl": {
    "id": "vbl",
@@ -154,9 +132,7 @@
    "column": "text_spanish_vbl",
    "verses": 31086,
    "coverage": 99.94,
-   "bundled": true,
-   "packFile": "vbl.db",
-   "packMB": 5.23
+   "bundled": true
   },
   "bes": {
    "id": "bes",
@@ -165,9 +141,7 @@
    "column": "text_spanish_bes",
    "verses": 31056,
    "coverage": 99.84,
-   "bundled": true,
-   "packFile": "bes.db",
-   "packMB": 5.19
+   "bundled": true
   },
   "pddpt": {
    "id": "pddpt",
@@ -176,9 +150,7 @@
    "column": "text_spanish_pddpt",
    "verses": 25327,
    "coverage": 81.42,
-   "bundled": true,
-   "packFile": "pddpt.db",
-   "packMB": 4.04
+   "bundled": true
   },
   "nkjv": {
    "id": "nkjv",
@@ -187,9 +159,7 @@
    "column": "text_english_nkjv",
    "verses": 31102,
    "coverage": 100.0,
-   "bundled": true,
-   "packFile": "nkjv.db",
-   "packMB": 4.99
+   "bundled": true
   }
  }
 }

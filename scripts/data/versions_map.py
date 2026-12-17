@@ -24,8 +24,8 @@ VERSIONS = {
     "nkjv": ("text_english_nkjv", "New King James Version", "en"),
 }
 
-# Versiones incluidas en la base liviana que viaja dentro de la app.
-BUNDLED_VERSIONS = ["tzotzil", "rv1960"]
+# Versiones del catálogo: TODAS viven dentro de bible.db (todo incluido).
+BUNDLED_VERSIONS = list(VERSIONS.keys())
 
 
 def load_books() -> list[dict]:
