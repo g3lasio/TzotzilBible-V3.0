@@ -75,7 +75,7 @@ export default {
     android: {
       adaptiveIcon: {
         foregroundImage: "./assets/adaptive-icon.png",
-        backgroundColor: "#0a0e14",
+        backgroundColor: "#010a27",
       },
       package: "com.chyrris.tzotzilbible",
       versionCode: VERSION_CODE,
