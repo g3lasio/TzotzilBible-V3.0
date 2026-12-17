@@ -9,7 +9,6 @@ import { StatusBar } from 'expo-status-bar';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { databaseService } from './src/services/DatabaseService';
 import { versionManager } from './src/services/VersionManager';
-import BundledVersionsBanner from './src/components/BundledVersionsBanner';
 import { syncWidgetDevotional } from './src/services/WidgetSyncService';
 import { fetchRemoteConfig } from './src/config';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -134,11 +133,10 @@ function InnerApp() {
 
       if (status === 'ready' || status === 'web_fallback') {
         setAppState('ready');
-        // 7.1.5: la preparación de versiones incluidas ya NO es un
-        // proceso silencioso: BundledVersionsBanner (bajo el navegador)
-        // arranca la reconciliación contra la base y muestra el avance
-        // real, sin bloquear la lectura de Tzotzil/RV1960. Aquí solo se
-        // mide el estado real para que el lector nazca con la verdad.
+        // TODO INCLUIDO: las 15 versiones ya vienen completas dentro
+        // de la base — no hay preparación ni reconciliación que
+        // arrancar. Solo se miden los conteos reales una vez para que
+        // el selector y «Acerca de» muestren la cifra de la base.
         if (status === 'ready') {
           versionManager.refreshRealStatus().catch(() => {});
           // El widget de MAYORDOMO se alimenta del devocional de hoy.
@@ -200,7 +198,6 @@ function InnerApp() {
           }}
         >
           <AppNavigator />
-          <BundledVersionsBanner />
           <StatusBar style={themeName === 'oscuro' ? 'light' : 'dark'} />
         </NavigationContainer>
       </PaperProvider>
@@ -218,11 +215,19 @@ function RootApp() {
   // On Android and iOS: SQLiteProvider copies bible.db from assets to the
   // SQLite documents directory before InnerApp runs. This is the ONLY reliable
   // method for local Gradle builds, EAS builds, and App Store submissions.
-  // forceOverwrite stays false on purpose: downloaded version packs are
-  // imported INTO bible.db and must survive app restarts.
+  // TODO INCLUIDO: la base es de SOLO LECTURA y nace completa, así que
+  // ya no hay importaciones que deban sobrevivir entre arranques. El
+  // nombre en disco es NUEVO (bible_full.db) a propósito: SQLiteProvider
+  // solo copia el asset si el destino no existe, y los teléfonos con
+  // ≤7.1.6 guardan una bible.db con versiones importadas a medias por
+  // el sistema de paquetes. Con nombre nuevo, la base completa llega
+  // tal cual a todos; la vieja queda huérfana y nunca se abre.
+  // CONVENCIÓN: si los datos cambian en una versión futura, el nombre
+  // en disco cambia otra vez (bible_full2.db, …), aquí y en
+  // DatabaseService.DB_NAME, a la par.
   return (
     <SQLiteProvider
-      databaseName="bible.db"
+      databaseName="bible_full.db"
       assetSource={{ assetId: require('./assets/bible.db'), forceOverwrite: false }}
       onError={(error: Error) => {
         console.error('[SQLiteProvider] Failed to open database from asset:', error);

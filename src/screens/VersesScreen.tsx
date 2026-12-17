@@ -21,7 +21,6 @@ import BibleWheelPicker from '../components/BibleWheelPicker';
 import { TZOTZIL_VERSION, SECONDARY_VERSIONS, BibleVersion, getVersionById } from '../constants/bibleVersions';
 import { useTheme, READING_FONT_FAMILY, ThemeColors, FontSizeName } from '../theme/ThemeContext';
 import { userDataService } from '../services/UserDataService';
-import { versionManager } from '../services/VersionManager';
 
 const DEFAULT_SECONDARY_VERSION = 'rv1960';
 
@@ -222,44 +221,11 @@ export default function VersesScreen() {
   };
 
   useEffect(() => {
-    versionManager.initialize();
     loadVerses();
     loadPreferences();
     loadFavorites();
     VerseService.getAllHighlights().then(setHighlights).catch(() => {});
   }, [book, chapter]);
-
-  // 7.1.5: cuando la versión secundaria elegida queda LISTA en la base
-  // (terminó la preparación del arranque o la del selector), el capítulo
-  // abierto se recarga solo — el usuario ve el texto sin reiniciar.
-  const preparingVersionRef = useRef<string | null>(null);
-  useEffect(() => {
-    const check = () => {
-      const status = versionManager.getVersionStatus(selectedSecondaryVersion);
-      if (status.status === 'ready') {
-        loadVerses(true);
-      }
-    };
-    const unsub = versionManager.subscribe(check);
-    return unsub;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedSecondaryVersion, book, chapter]);
-
-  // 7.1.5: si la versión guardada de sesiones viejas no está de verdad
-  // en la base (meta heredado de ≤7.1.4), se prepara aquí mismo y al
-  // quedar lista el efecto de arriba recarga el capítulo.
-  useEffect(() => {
-    if (selectedSecondaryVersion === 'rv1960') return;
-    if (preparingVersionRef.current === selectedSecondaryVersion) return;
-    preparingVersionRef.current = selectedSecondaryVersion;
-    (async () => {
-      await versionManager.refreshRealStatus().catch(() => {});
-      const status = versionManager.getVersionStatus(selectedSecondaryVersion);
-      if (status.status !== 'ready') {
-        await versionManager.prepareVersion(selectedSecondaryVersion).catch(() => false);
-      }
-    })();
-  }, [selectedSecondaryVersion]);
 
   const verseKey = (verse: BibleVerse) => `${book}-${chapter}-${verse.verse}`;
 
@@ -465,26 +431,18 @@ export default function VersesScreen() {
 
   /**
    * Texto de un versículo en una versión, SIN sustituciones silenciosas
-   * (Fase 0): si la versión no trae el versículo, el estado lo dice —
-   * 'omitted' (la traducción no lo incluye) o 'not-downloaded' (la
-   * versión incluida aún se está preparando en el primer arranque) —
-   * y la pantalla muestra «—» con su nota, nunca el texto de otra
-   * versión disfrazado.
+   * (Fase 0): si la versión no trae el versículo es porque su EDICIÓN
+   * lo omite — la base viene completa por construcción (todo incluido),
+   * así que no existe otro estado posible — y la pantalla muestra «—»
+   * con su nota, nunca el texto de otra versión disfrazado.
    */
   const getVerseText = (
     verse: BibleVerse,
     version: BibleVersion
-  ): { text?: string; state: 'ok' | 'omitted' | 'not-downloaded' } => {
+  ): { text?: string; state: 'ok' | 'omitted' } => {
     const text = verse[version.textField];
     if (text && text.trim()) {
       return { text, state: 'ok' };
-    }
-    // 7.1.5: «omitido» solo se afirma cuando la base CONFIRMA que la
-    // versión está completa; en cualquier otro estado real (falta,
-    // incompleta, preparándose, sin medir) el versículo está en
-    // preparación, no omitido.
-    if (versionManager.getVersionStatus(version.id).status !== 'ready') {
-      return { state: 'not-downloaded' };
     }
     return { state: 'omitted' };
   };
@@ -522,20 +480,18 @@ export default function VersesScreen() {
   };
 
   /** Nota visible cuando una versión no trae el versículo (Fase 0). */
-  const renderOmittedNote = (state: 'omitted' | 'not-downloaded', small = false) => (
+  const renderOmittedNote = (state: 'omitted', small = false) => (
     <View style={styles.omittedBlock}>
       <Text style={[styles.omittedDash, { color: colors.textMuted }, small && styles.omittedDashSmall]}>—</Text>
       <Text style={[styles.omittedText, { color: colors.textMuted }, small && styles.omittedTextSmall]}>
-        {state === 'not-downloaded'
-          ? `La versión ${currentSecondaryVersion.shortName} viene incluida y se está preparando. Cuando quede lista, este capítulo se actualiza solo; si sigue así, abre el selector de versión y tócala para prepararla.`
-          : `Este versículo no aparece en ${currentSecondaryVersion.shortName}.`}
+        {`Este versículo no aparece en ${currentSecondaryVersion.shortName}.`}
       </Text>
     </View>
   );
 
   const renderVerseSingle = (verse: BibleVerse, mode: 'tzotzil' | 'secondary', index = -1) => {
     let verseText: string | undefined;
-    let omittedState: 'omitted' | 'not-downloaded' | null = null;
+    let omittedState: 'omitted' | null = null;
 
     if (mode === 'tzotzil') {
       verseText = verse.text_tzotzil;

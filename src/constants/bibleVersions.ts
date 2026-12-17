@@ -3,11 +3,12 @@
  *
  * Coberturas = salida de la puerta de validación
  * (scripts/data/validate_data.py, ajustadas por omisiones propias de
- * cada traducción). Desde 7.1.4 TODAS las versiones viajan incluidas:
- * tzotzil + RV1960 viven en bible.db y las demás como paquetes .db
- * empaquetados que VersionManager instala localmente en el primer
- * arranque. Ya no existe ninguna descarga (decisión del dueño,
- * 15-dic-2026, tras fallar todas las descargas en su iPhone).
+ * cada traducción). TODAS las versiones viajan incluidas DENTRO de
+ * bible.db con su texto completo según su edición (decisión del
+ * dueño: 15-dic-2026 empaquetar todo; 17-dic-2026 eliminar también la
+ * importación del primer arranque — la base nace completa en tiempo
+ * de construcción y la app solo la abre). No existe ninguna descarga
+ * ni preparación en el teléfono.
  *
  * `licenseHold`: versiones detenidas (Fase 1.0 por licencias; tras la
  * corrección de fidelidad de dic-2026, PDDPT y BES quedan detenidas por
@@ -19,7 +20,7 @@
  * edición verificada antes de rellenar; detalle en
  * scripts/data/expected_inventory.json y el reporte de la corrección).
  * `hasDeuterocanon`: la edición de la versión incluye deuterocanónicos,
- * disponibles como módulo incluido separado (bloque E).
+ * disponibles en las tablas deutero_* de la misma bible.db (bloque E).
  */
 export type BibleVersion = {
   id: string;

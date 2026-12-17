@@ -60,11 +60,10 @@ export default function BibleScreen() {
       await deuteroService.initialize();
       setDeuteroVersionId(vid);
       setDeuteroVersionName(version.name);
-      // 7.1.4: el módulo viaja incluido — se prepara solo, sin descargas
-      // ni botones. Si la preparación falla, la sección simplemente no
-      // aparece (nunca un error de red frente al lector).
-      const ready = deuteroService.isDownloaded(vid)
-        || (deuteroService.hasBundledPack(vid) && await deuteroService.ensureBundled(vid));
+      // TODO INCLUIDO: los deuterocanónicos viven en la misma bible.db
+      // — no hay módulo que preparar ni descargar. Si la edición no
+      // los trae, la sección simplemente no aparece.
+      const ready = deuteroService.isDownloaded(vid);
       setDeuteroDownloaded(ready);
       setDeuteroBooks(ready ? await deuteroService.getBooks(vid) : []);
     } catch (error) {

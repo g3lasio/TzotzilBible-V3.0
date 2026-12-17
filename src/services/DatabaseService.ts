@@ -13,12 +13,17 @@ if (Platform.OS !== 'web') {
 // ============================================================
 // FASE 1 — Pipeline único de datos.
 // bible.db lo genera scripts/data/build_data.py desde los JSON maestros
-// (data/masters/) y viaja DENTRO de la app con solo dos versiones:
-// tzotzil + RV1960. Las demás versiones se descargan como paquetes
-// (.db) y VersionManager las importa a esta misma base.
-// La búsqueda usa el índice FTS5 `verses_fts` (unicode61 con
-// remove_diacritics: insensible a acentos; los apóstrofos tokenizan
-// como separadores, así que "juch' " y "juch" encuentran lo mismo).
+// (data/masters/) y viaja DENTRO de la app con TODO el catálogo: las
+// 15 versiones completas según su edición (una columna por versión en
+// la tabla ancha `verses`) y los deuterocanónicos de DHH/TLA en tablas
+// propias de la misma base. TODO INCLUIDO (decisión del dueño,
+// 17-dic-2026): no hay paquetes, descargas ni importaciones en tiempo
+// de ejecución — la base nace completa en tiempo de construcción
+// (verificada por scripts/data/verify_bundled_db.py) y aquí solo se
+// abre y se lee. La búsqueda usa el índice FTS5 `verses_fts`
+// («contentless»: solo tokens; unicode61 con remove_diacritics:
+// insensible a acentos; los apóstrofos tokenizan como separadores,
+// así que "juch' " y "juch" encuentran lo mismo).
 // ============================================================
 
 export interface BibleBook {
@@ -100,7 +105,20 @@ export { buildFtsQuery, ftsPhrase } from '../utils/search';
 export class DatabaseService {
   private static instance: DatabaseService;
   private db: any = null;
-  private static readonly DB_NAME = 'bible.db';
+  /**
+   * Nombre del archivo EN EL DISPOSITIVO (el asset sigue llamándose
+   * assets/bible.db). Es distinto del histórico a propósito: los
+   * teléfonos con ≤7.1.6 guardan una bible.db con columnas importadas
+   * a medias por el sistema de paquetes, y SQLiteProvider solo copia
+   * el asset si el archivo destino NO existe. Con nombre nuevo, la
+   * base completa y verificada llega tal cual a todos los teléfonos;
+   * la vieja queda huérfana y nunca se abre. CONVENCIÓN: si una
+   * versión futura trae datos nuevos, el nombre en disco cambia otra
+   * vez (bible_full2.db, …) en App.tsx y aquí, a la par.
+   */
+  private static readonly DB_NAME = 'bible_full.db';
+  /** Orden de versiones del índice FTS (meta 'fts_version_fields'). */
+  private ftsFields: string[] = Object.values(VERSION_FIELDS);
   private initStatus: InitializationStatus = 'pending';
   private initError: Error | null = null;
   private initPromise: Promise<boolean> | null = null;
@@ -136,12 +154,26 @@ export class DatabaseService {
         return true;
       }
       // SQLiteProvider (App.tsx) ya copió el asset bible.db al directorio
-      // de SQLite; aquí solo se abre.
+      // de SQLite con el nombre en disco vigente; aquí solo se abre.
       this.db = await SQLite.openDatabaseAsync(DatabaseService.DB_NAME);
       const ok = await this.validateDatabase();
       if (!ok) {
         throw new Error('La base de datos incluida no pasó la validación (libros/versículos).');
       }
+      // El orden de versiones del FTS lo declara la propia base
+      // (meta 'fts_version_fields', escrito por build_data.py); sin la
+      // fila se usa el orden canónico de VERSION_FIELDS.
+      try {
+        const metaRow = await this.db.getFirstAsync(
+          "SELECT value FROM meta WHERE key = 'fts_version_fields'"
+        ) as { value: string } | null;
+        if (metaRow?.value) {
+          const fields = metaRow.value.split(',').filter(Boolean);
+          if (fields.length === Object.keys(VERSION_FIELDS).length) {
+            this.ftsFields = fields;
+          }
+        }
+      } catch { /* meta ilegible: queda el orden canónico */ }
       this.initStatus = 'ready';
       return true;
     } catch (error) {
@@ -178,21 +210,21 @@ export class DatabaseService {
     return this.initError;
   }
 
-  /** Acceso de bajo nivel para VersionManager (importar paquetes). */
+  /** Acceso de bajo nivel a la base (lecturas especializadas). */
   getRawDb(): any {
     return this.db;
   }
 
   // ============================================================
-  // VERDAD DE VERSIONES (7.1.5) — la base manda, no AsyncStorage
+  // CONTEOS DE VERSIONES — la base manda, no AsyncStorage
   // ============================================================
 
   /**
    * Conteo REAL de versículos con texto por versión: filas de `verses`
    * cuya columna de la versión no es NULL ni vacía. Es LA fuente de
-   * verdad del estado de cada versión (VersionManager lo usa para
-   * decidir ready/partial/missing); ningún meta guardado sustituye
-   * esta consulta. Devuelve {} si la base aún no está lista.
+   * verdad del conteo que la app muestra por versión (VersionManager
+   * lo usa para la pantalla de versiones); ningún meta guardado
+   * sustituye esta consulta. Devuelve {} si la base aún no está lista.
    */
   async getVersionVerseCounts(): Promise<Record<string, number>> {
     if (!this.db || this.initStatus !== 'ready') return {};
@@ -332,8 +364,15 @@ export class DatabaseService {
   // ============================================================
 
   /**
-   * Búsqueda de texto completo en TODAS las versiones presentes en la
-   * base (incluidas + importadas), insensible a acentos y apóstrofos.
+   * Búsqueda de texto completo en TODAS las versiones del catálogo
+   * (todas viven en la base), insensible a acentos y apóstrofos.
+   *
+   * El índice es «contentless» (solo tokens, sin segunda copia del
+   * texto: duplicarlo costaba +90 MB). Cada fila del índice se
+   * identifica por rowid = id_del_versículo*100 + índice_de_la_versión
+   * (orden de meta 'fts_version_fields'); aquí se decodifica, se une
+   * con `verses` por id y el texto del resultado sale de la columna
+   * de la versión en la fila unida.
    */
   async searchFTS(query: string, limit = 100): Promise<SearchHit[]> {
     if (!this.db || this.initStatus !== 'ready') return [];
@@ -341,26 +380,29 @@ export class DatabaseService {
     if (!match) return [];
     try {
       const rows = await this.db.getAllAsync(
-        `SELECT f.text AS hit_text, f.version_field, f.book_id, f.chapter, f.verse, f.book_name,
-                v.id AS vid
+        `SELECT f.rowid AS frid, v.id AS vid, v.book_id, v.book_name,
+                v.chapter, v.verse, ${this.allColumns().split(', ').filter((c) => c.startsWith('text_')).join(', ')}
          FROM verses_fts f
-         JOIN verses v ON v.book_id = f.book_id AND v.chapter = f.chapter AND v.verse = f.verse
+         JOIN verses v ON v.id = f.rowid / 100
          WHERE verses_fts MATCH ?
-         ORDER BY f.book_id, f.chapter, f.verse
+         ORDER BY v.book_id, v.chapter, v.verse
          LIMIT ?`,
         [match, limit]
       ) as any[];
-      return rows.map((row: any) => ({
-        id: row.vid,
-        book_id: row.book_id,
-        book_name: row.book_name,
-        chapter: row.chapter,
-        verse: row.verse,
-        text: row.hit_text,
-        [row.version_field]: row.hit_text,
-        versionField: row.version_field,
-        versionId: FIELD_TO_VERSION[row.version_field] || '',
-      }));
+      return rows.map((row: any) => {
+        const field = this.ftsFields[row.frid % 100] || 'text_spanish_rv1960';
+        return {
+          id: row.vid,
+          book_id: row.book_id,
+          book_name: row.book_name,
+          chapter: row.chapter,
+          verse: row.verse,
+          text: row[field] || '',
+          [field]: row[field] || '',
+          versionField: field,
+          versionId: FIELD_TO_VERSION[field] || '',
+        };
+      });
     } catch (error) {
       console.error('[DatabaseService] searchFTS error:', error);
       return [];
@@ -380,6 +422,54 @@ export class DatabaseService {
       if (full) out.push(full);
     }
     return out;
+  }
+
+  // ============================================================
+  // DEUTEROCANÓNICOS (tablas deutero_* de la MISMA base)
+  // ============================================================
+
+  /** Libros deuterocanónicos que la edición de una versión incluye. */
+  async getDeuteroBooks(versionId: string): Promise<{ id: number; name: string; chapters_count: number }[]> {
+    if (!this.db || this.initStatus !== 'ready') return [];
+    try {
+      return await this.db.getAllAsync(
+        'SELECT id, name, chapters_count FROM deutero_books WHERE version_id = ? ORDER BY id',
+        [versionId]
+      ) as { id: number; name: string; chapters_count: number }[];
+    } catch (error) {
+      console.error('[DatabaseService] getDeuteroBooks error:', error);
+      return [];
+    }
+  }
+
+  /** Versículos deuterocanónicos de un capítulo. */
+  async getDeuteroVerses(
+    versionId: string, bookId: number, chapter: number
+  ): Promise<{ verse: number; text: string }[]> {
+    if (!this.db || this.initStatus !== 'ready') return [];
+    try {
+      return await this.db.getAllAsync(
+        'SELECT verse, text FROM deutero_verses WHERE version_id = ? AND book_id = ? AND chapter = ? ORDER BY verse',
+        [versionId, bookId, chapter]
+      ) as { verse: number; text: string }[];
+    } catch (error) {
+      console.error('[DatabaseService] getDeuteroVerses error:', error);
+      return [];
+    }
+  }
+
+  /** ¿La edición de la versión trae deuterocanónicos en la base? */
+  async hasDeutero(versionId: string): Promise<boolean> {
+    if (!this.db || this.initStatus !== 'ready') return false;
+    try {
+      const row = await this.db.getFirstAsync(
+        'SELECT COUNT(*) AS n FROM deutero_books WHERE version_id = ?',
+        [versionId]
+      ) as { n: number } | null;
+      return (row?.n ?? 0) > 0;
+    } catch {
+      return false;
+    }
   }
 
   // ============================================================
@@ -408,128 +498,6 @@ export class DatabaseService {
       console.error('[DatabaseService] getAllPromises error:', error);
       return [];
     }
-  }
-
-  // ============================================================
-  // IMPORTACIÓN DE PAQUETES (lo usa VersionManager)
-  // ============================================================
-
-  /**
-   * Importa las filas de un paquete de versión: rellena la columna de la
-   * versión en `verses` y agrega sus textos al índice FTS5.
-   * rows: [book_id, chapter, verse, text]
-   */
-  /** Carrera contra reloj: ninguna operación de importación cuelga para siempre. */
-  private static async withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
-    let timer: ReturnType<typeof setTimeout> | null = null;
-    const timeout = new Promise<never>((_, reject) => {
-      timer = setTimeout(
-        () => reject(new Error(`${label}: tiempo agotado tras ${Math.round(ms / 1000)} s`)),
-        ms
-      );
-    });
-    try {
-      return await Promise.race([promise, timeout]);
-    } finally {
-      if (timer) clearTimeout(timer);
-    }
-  }
-
-  /**
-   * Importa un paquete descargado (<versión>.db ya validado por
-   * VersionManager) a bible.db: ATTACH del archivo y volcado en SQL puro
-   * dentro de UNA transacción exclusiva.
-   *
-   * Reemplaza al volcado fila a fila por páginas (importPackRows): aquel
-   * hacía ~2 llamadas al puente por versículo en transacciones NO
-   * exclusivas — cualquier otra consulta sobre la misma conexión a mitad
-   * de la importación la rompía («database is locked» / «no transaction
-   * is active») — y borraba el índice FTS de la versión en CADA página,
-   * así que al final la búsqueda solo conservaba la última página.
-   * Devuelve los versículos importados (filas de `verses` actualizadas).
-   *
-   * CORRECCIÓN 7.1.6 (cuelgue reportado por el dueño en su iPhone,
-   * 16-dic-2026: «6 de 13 preparadas», la preparación nunca terminaba):
-   * la versión anterior hacía el ATTACH sobre la conexión principal y
-   * luego corría el volcado con `withExclusiveTransactionAsync`. En
-   * expo-sqlite 16 esa API ejecuta la transacción en una CONEXIÓN
-   * NUEVA (`Transaction.createAsync` abre con `useNewConnection: true`)
-   * y ATTACH es por conexión en SQLite: la transacción no veía
-   * `pack_import` y TODA importación fallaba en el dispositivo con
-   * «no such table: pack_import.pack_verses». (La simulación de
-   * escritorio no lo veía: node:sqlite usa una sola conexión, donde
-   * ATTACH y transacción sí comparten estado.) Las 6 «preparadas»
-   * eran columnas que ya traían texto de instalaciones anteriores;
-   * las 7 restantes rebotaban siempre, también con «Reintentar».
-   *
-   * Arreglo: ATTACH, transacción y DETACH corren sobre UNA MISMA
-   * conexión dedicada (useNewConnection), con BEGIN EXCLUSIVE manual,
-   * y todo el proceso va envuelto en un timeout duro: la importación
-   * termina en éxito o en error declarado, nunca en espera eterna.
-   */
-  async importPackFile(versionId: string, packFsPath: string): Promise<number> {
-    const field = VERSION_FIELDS[versionId];
-    if (!field || !this.db || !SQLite) throw new Error(`Versión desconocida: ${versionId}`);
-    // ATTACH no puede correr dentro de una transacción: va antes del
-    // BEGIN, y el DETACH después del COMMIT. La ruta es del sandbox
-    // propio de la app (directorio de SQLite); se escapa por duplicado
-    // de comillas.
-    const escapedPath = packFsPath.replace(/'/g, "''");
-    const work = (async (): Promise<number> => {
-      const conn = await SQLite.openDatabaseAsync(
-        DatabaseService.DB_NAME, { useNewConnection: true }
-      );
-      try {
-        await conn.execAsync(`ATTACH DATABASE '${escapedPath}' AS pack_import`);
-        try {
-          await conn.execAsync('BEGIN EXCLUSIVE');
-          try {
-            // El índice de la versión se limpia UNA vez, no por página.
-            await conn.runAsync('DELETE FROM verses_fts WHERE version_field = ?', [field]);
-            const upd = await conn.runAsync(
-              `UPDATE verses SET ${field} = (
-                 SELECT p.text FROM pack_import.pack_verses p
-                 WHERE p.book_id = verses.book_id AND p.chapter = verses.chapter AND p.verse = verses.verse
-               )
-               WHERE EXISTS (
-                 SELECT 1 FROM pack_import.pack_verses p
-                 WHERE p.book_id = verses.book_id AND p.chapter = verses.chapter AND p.verse = verses.verse
-               )`
-            );
-            // El índice guarda el texto sin apóstrofos, igual que el pipeline.
-            await conn.runAsync(
-              `INSERT INTO verses_fts (text, version_field, book_id, chapter, verse, book_name)
-               SELECT replace(replace(replace(p.text, '''', ''), '’', ''), 'ʼ', ''),
-                      ?, p.book_id, p.chapter, p.verse, COALESCE(b.name, '')
-               FROM pack_import.pack_verses p
-               LEFT JOIN books b ON b.id = p.book_id
-               WHERE p.text IS NOT NULL AND trim(p.text) <> ''`,
-              [field]
-            );
-            await conn.execAsync('COMMIT');
-            return upd.changes;
-          } catch (error) {
-            await conn.execAsync('ROLLBACK').catch(() => {});
-            throw error;
-          }
-        } finally {
-          await conn.execAsync('DETACH DATABASE pack_import').catch(() => {});
-        }
-      } finally {
-        await conn.closeAsync().catch(() => {});
-      }
-    })();
-    return DatabaseService.withTimeout(work, 120_000, `Importación de ${versionId}`);
-  }
-
-  /** Quita una versión importada: limpia su columna y su índice FTS5. */
-  async removePack(versionId: string): Promise<void> {
-    const field = VERSION_FIELDS[versionId];
-    if (!field || !this.db) return;
-    await this.db.withTransactionAsync(async () => {
-      await this.db.runAsync(`UPDATE verses SET ${field} = NULL`);
-      await this.db.runAsync('DELETE FROM verses_fts WHERE version_field = ?', [field]);
-    });
   }
 
   async forceUpdate(): Promise<void> {

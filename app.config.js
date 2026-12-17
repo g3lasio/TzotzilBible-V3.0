@@ -44,9 +44,6 @@ export default {
       "assets/bible_books.json",
       "assets/timeline_data/**/*",
       "assets/reading_plans/**/*",
-      // 7.1.4: los paquetes de versiones viajan DENTRO de la app (ya no
-      // se descarga nada). Son los .db que antes servía el backend.
-      "assets/server-packs/*.db",
     ],
     platforms: ["ios", "android", "web"],
     ios: {

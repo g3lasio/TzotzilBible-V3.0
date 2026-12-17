@@ -3,8 +3,9 @@
  *
  * Pantalla sencilla y temática (mismos temas cálidos y serif de lectura
  * que el resto de la app): selector de capítulos en pastillas grandes y
- * el capítulo en texto corrido por versículo. El texto sale del paquete
- * propio de la versión (DeuteroService), nunca de la base de los 66.
+ * el capítulo en texto corrido por versículo. El texto sale de las
+ * tablas deuterocanónicas de la misma bible.db (DeuteroService),
+ * nunca de la base de los 66.
  */
 import React, { useCallback, useEffect, useState } from 'react';
 import {

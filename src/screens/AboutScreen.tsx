@@ -11,8 +11,10 @@ import { useTheme, ThemeColors } from '../theme/ThemeContext';
 export default function AboutScreen() {
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
-  // 7.1.5: estado REAL por versión (conteo en bible.db), no la bandera
-  // fija del catálogo: «Lista ✓ N» solo si la base lo confirma.
+  // Conteo REAL por versión (medido en bible.db al abrir la
+  // pantalla): la etiqueta dice «Incluida en tu teléfono ✓ N
+  // versículos» con la cifra de la base, que viene completa por
+  // construcción (todo incluido).
   const [realities, setRealities] = useState<Map<string, VersionReality>>(new Map());
   useEffect(() => {
     let alive = true;
@@ -101,15 +103,9 @@ export default function AboutScreen() {
             </View>
             {BIBLE_VERSIONS.map((v) => {
               const reality = realities.get(v.id);
-              const realLabel = !reality || reality.status === 'unknown'
-                ? ' · Revisando…'
-                : reality.status === 'ready'
-                  ? ` · Lista en tu teléfono ✓ ${reality.realCount.toLocaleString('es-MX')} versículos`
-                  : reality.status === 'installing'
-                    ? ' · Preparándose…'
-                    : reality.status === 'partial'
-                      ? ` · Incompleta (${reality.realCount.toLocaleString('es-MX')} de ${reality.expected.toLocaleString('es-MX')}) — se repara sola al abrir la app`
-                      : ' · Aún no preparada — se prepara al abrir la app o al tocarla en el selector';
+              const realLabel = reality && reality.status === 'ready'
+                ? ` · Incluida en tu teléfono ✓ ${reality.realCount.toLocaleString('es-MX')} versículos`
+                : '';
               return (
                 <View key={v.id} style={styles.versionRow}>
                   <Text style={styles.versionName}>
