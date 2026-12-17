@@ -99,6 +99,31 @@ export interface BundledInstallState {
   /** Última versión verificada como lista (para «NVI ✓ 31,087»). */
   lastReadyId: string | null;
   lastReadyCount: number;
+  /** Versiones cuyo último intento terminó en fallo declarado (7.1.6). */
+  failedIds: string[];
+}
+
+/**
+ * Tope duro por instalación (7.1.6): si preparar una versión tarda más
+ * que esto, el intento se declara FALLIDO y la reconciliación sigue con
+ * la siguiente. Ninguna versión puede dejar el proceso «descargando»
+ * para siempre: toda instalación termina en lista o en fallo visible.
+ */
+const INSTALL_TIMEOUT_MS = 180_000;
+
+function withInstallTimeout<T>(promise: Promise<T>, versionId: string): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(
+      () => reject(new Error(
+        `Preparar ${versionId} tardó más de ${Math.round(INSTALL_TIMEOUT_MS / 1000)} s; se declara fallida.`
+      )),
+      INSTALL_TIMEOUT_MS
+    );
+  });
+  return Promise.race([promise, timeout]).finally(() => {
+    if (timer) clearTimeout(timer);
+  });
 }
 
 /** Ids de versiones que viajan como paquete dentro de la app. */
@@ -117,6 +142,7 @@ class VersionManagerService {
   private installState: BundledInstallState = {
     phase: 'idle', done: 0, total: BUNDLED_PACK_IDS.length,
     currentId: null, lastReadyId: null, lastReadyCount: 0,
+    failedIds: [],
   };
   private listeners = new Set<() => void>();
 
@@ -303,17 +329,27 @@ class VersionManagerService {
         );
         const total = BUNDLED_PACK_IDS.length;
         let done = total - pending.length;
-        this.setInstallState({ phase: pending.length ? 'installing' : 'done', done, total });
+        this.setInstallState({ phase: pending.length ? 'installing' : 'done', done, total, failedIds: [] });
+        const failed: string[] = [];
         for (const id of pending) {
           this.setInstallState({ currentId: id });
-          const ok = await this.installBundledVersion(id).catch((e) => {
+          // Timeout duro por versión (7.1.6): un intento colgado se
+          // declara fallido y la reconciliación CONTINÚA; el estado
+          // siempre llega a un desenlace (done / incomplete).
+          const ok = await withInstallTimeout(this.installBundledVersion(id), id).catch((e) => {
             console.error(`[VersionManager] install ${id} failed:`, e);
+            // Si el intento quedó colgado, su entrada en installingIds
+            // no debe sobrevivir: la versión pasa a fallo declarado.
+            this.installingIds.delete(id);
             return false;
           });
           if (ok) {
             done++;
             const reality = this.realityFor(id);
             this.setInstallState({ done, lastReadyId: id, lastReadyCount: reality.realCount });
+          } else {
+            failed.push(id);
+            this.setInstallState({ failedIds: [...failed] });
           }
           onProgress?.(done, total, id);
         }
@@ -323,10 +359,12 @@ class VersionManagerService {
         );
         if (stillPending.length === 0) {
           await AsyncStorage.setItem(BUNDLED_INSTALL_KEY, new Date().toISOString()).catch(() => {});
-          this.setInstallState({ phase: 'done', done: total, currentId: null });
+          this.setInstallState({ phase: 'done', done: total, currentId: null, failedIds: [] });
         } else {
-          // Sin callejón: la franja queda visible con «Reintentar».
-          this.setInstallState({ phase: 'incomplete', currentId: null });
+          // Sin callejón: la franja queda visible con «Reintentar» y
+          // nombra las versiones que fallaron (fallo declarado, no
+          // spinner eterno).
+          this.setInstallState({ phase: 'incomplete', currentId: null, failedIds: stillPending });
         }
       } finally {
         this.ensurePromise = null;
@@ -345,7 +383,14 @@ class VersionManagerService {
     await this.initialize();
     await this.refreshRealStatus().catch(() => {});
     if (this.realityFor(versionId).status === 'ready') return true;
-    const ok = await this.installBundledVersion(versionId);
+    // Mismo tope duro que la reconciliación (7.1.6): preparar desde el
+    // selector tampoco puede quedarse «Preparando…» para siempre.
+    const ok = await withInstallTimeout(this.installBundledVersion(versionId), versionId)
+      .catch((e) => {
+        console.error(`[VersionManager] prepare ${versionId} failed:`, e);
+        this.installingIds.delete(versionId);
+        return false;
+      });
     await this.refreshRealStatus().catch(() => {});
     return ok && this.realityFor(versionId).status === 'ready';
   }

@@ -62,6 +62,12 @@ export default function BundledVersionsBanner() {
   } else if (state.phase === 'incomplete') {
     title = 'Algunas versiones aún no están listas';
     detail = `${state.done} de ${state.total} preparadas. Puedes seguir leyendo Tzotzil y RV1960.`;
+    if (state.failedIds.length) {
+      const names = state.failedIds
+        .map((id) => getVersionById(id)?.shortName || id.toUpperCase())
+        .join(', ');
+      detail += ` Fallaron: ${names}.`;
+    }
   }
 
   return (
@@ -72,13 +78,18 @@ export default function BundledVersionsBanner() {
       <View style={styles.row}>
         {state.phase === 'done' ? (
           <Text style={[styles.check, { color: colors.accent }]}>✓</Text>
+        ) : state.phase === 'incomplete' ? (
+          // 7.1.6: en «incomplete» el proceso YA terminó (con fallos
+          // declarados); un spinner aquí se leía como «descargando
+          // para siempre». Signo de aviso + botón Reintentar, sin giro.
+          <Text style={[styles.check, { color: colors.system }]}>⚠</Text>
         ) : (
           <ActivityIndicator size="small" color={colors.system} />
         )}
         <View style={styles.texts}>
           <Text style={[styles.title, { color: colors.text }]}>{title}</Text>
           {!!detail && (
-            <Text style={[styles.detail, { color: colors.textMuted }]} numberOfLines={2}>
+            <Text style={[styles.detail, { color: colors.textMuted }]} numberOfLines={state.phase === 'incomplete' ? 3 : 2}>
               {detail}
             </Text>
           )}
