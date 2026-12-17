@@ -27,7 +27,7 @@ export default {
     splash: {
       image: "./assets/splash-icon.png",
       resizeMode: "contain",
-      backgroundColor: "#0a0e14",
+      backgroundColor: "#010a27",
     },
     // Solo lo que la app usa de verdad: con "**/*" viajaban ~300 MB de JSON
     // y bases viejas. La Biblia incluida es assets/bible.db (generada por
@@ -112,10 +112,10 @@ export default {
       [
         "expo-splash-screen",
         {
-          backgroundColor: "#0a0e14",
+          backgroundColor: "#010a27",
           image: "./assets/splash-icon.png",
           dark: {
-            backgroundColor: "#0a0e14",
+            backgroundColor: "#010a27",
             image: "./assets/splash-icon.png",
           },
           imageWidth: 200,
