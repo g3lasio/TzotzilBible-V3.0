@@ -59,3 +59,13 @@ assets/bible_slim.db
 
 # Paquetes de versiones generados por scripts/data/build_data.py (se sirven aparte)
 assets/server-packs/
+
+# La base completa TODO INCLUIDO (133.8 MB) supera el límite de
+# 100 MB por archivo de GitHub: es un ARTEFACTO GENERADO, no se
+# commitea. Se regenera desde data/masters/ (sí versionados) con:
+#   python3 scripts/data/build_data.py
+#   python3 scripts/data/verify_bundled_db.py
+# y el archivo queda en el árbol de trabajo, de donde EAS lo empaqueta
+# igual que hacía con assets/server-packs/. Sin este paso, Metro falla
+# en voz alta al no encontrar el asset (nunca en silencio).
+assets/bible.db

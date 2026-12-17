@@ -2,6 +2,22 @@
 
 This document explains how to build the Tzotzil Bible app for Android (APK/AAB) and iOS (IPA).
 
+## ⚠️ ANTES DE COMPILAR: generar la base de datos (TODO INCLUIDO)
+
+`assets/bible.db` (la Biblia completa: 15 versiones + deuterocanónicos,
+133.8 MB) **no vive en git** — supera el límite de 100 MB por archivo de
+GitHub y es un artefacto generado. Antes de cualquier `eas build`,
+genérala y verifícala desde los maestros versionados:
+
+```bash
+python3 scripts/data/build_data.py        # genera assets/bible.db
+python3 scripts/data/verify_bundled_db.py # debe salir ✅ en las 15 versiones
+```
+
+Si el archivo falta, Metro lo dice en voz alta al empaquetar (el
+`require('./assets/bible.db')` no resuelve): nunca compila en silencio
+una app sin Biblia.
+
 ## Prerequisites
 
 1. **EAS CLI**: Install the Expo Application Services CLI
