@@ -8,18 +8,18 @@
 // train (errors 90062 / 90186 — CFBundleShortVersionString must be higher than
 // the previously approved 7.1.1).
 //
-// Current values set for: 2026-12-17 22:11 UTC (release 7.1.7 — TODO INCLUIDO)
-// iOS buildNumber: "2612172211"
-// Android versionCode: 26121722 (YYMMDDHH format — max allowed by Google Play is 2,100,000,000)
+// Current values set for: 2026-12-18 05:47 UTC (release 7.1.8 — legal dentro de la app)
+// iOS buildNumber: "2612180547"
+// Android versionCode: 26121805 (YYMMDDHH format — max allowed by Google Play is 2,100,000,000)
 
-const BUILD_NUMBER = "2612172211";
-const VERSION_CODE = 26121722;
+const BUILD_NUMBER = "2612180547";
+const VERSION_CODE = 26121805;
 
 export default {
   expo: {
     name: "Tzotzil Bible",
     slug: "tzotzil-bible",
-    version: "7.1.7",
+    version: "7.1.8",
     scheme: "com.chyrris.tzotzilbible",
     orientation: "portrait",
     icon: "./assets/icon.png",

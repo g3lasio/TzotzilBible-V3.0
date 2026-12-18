@@ -296,11 +296,11 @@ export default function SettingsScreen() {
         </View>
 
         <View style={styles.legalSection}>
-          <TouchableOpacity onPress={() => Linking.openURL('https://bible.chyrris.com/privacy')}><Text style={styles.legalLink}>Política de Privacidad</Text></TouchableOpacity>
+          <TouchableOpacity onPress={() => navigation.navigate('Legal', { doc: 'privacy' })}><Text style={styles.legalLink}>Política de Privacidad</Text></TouchableOpacity>
           <Text style={styles.legalDot}>·</Text>
-          <TouchableOpacity onPress={() => Linking.openURL('https://bible.chyrris.com/terms')}><Text style={styles.legalLink}>Términos de Servicio</Text></TouchableOpacity>
+          <TouchableOpacity onPress={() => navigation.navigate('Legal', { doc: 'terms' })}><Text style={styles.legalLink}>Términos de Servicio</Text></TouchableOpacity>
           <Text style={styles.legalDot}>·</Text>
-          <TouchableOpacity onPress={() => Linking.openURL('https://bible.chyrris.com/legal-disclaimer')}><Text style={styles.legalLink}>Aviso Legal</Text></TouchableOpacity>
+          <TouchableOpacity onPress={() => navigation.navigate('Legal', { doc: 'legal' })}><Text style={styles.legalLink}>Aviso Legal</Text></TouchableOpacity>
         </View>
 
         <View style={styles.infoContainer}>

@@ -17,6 +17,7 @@ import MomentsScreen from '../screens/MomentsScreen';
 import SettingsScreen from '../screens/SettingsScreen';
 import AboutScreen from '../screens/AboutScreen';
 import ContactSupportScreen from '../screens/ContactSupportScreen';
+import LegalScreen from '../screens/LegalScreen';
 import TimelineScreen from '../screens/TimelineScreen';
 import TimelineEventDetailScreen from '../screens/TimelineEventDetailScreen';
 import Prophecy2300Screen from '../screens/Prophecy2300Screen';
@@ -133,6 +134,7 @@ export default function AppNavigator() {
       <RootStack.Screen name="Moments" component={MomentsScreen} />
       <RootStack.Screen name="About" component={AboutScreen} />
       <RootStack.Screen name="ContactSupport" component={ContactSupportScreen} />
+      <RootStack.Screen name="Legal" component={LegalScreen} />
       <RootStack.Screen name="Timeline" component={TimelineScreen} />
       <RootStack.Screen name="TimelineEventDetail" component={TimelineEventDetailScreen} />
       <RootStack.Screen name="Prophecy2300" component={Prophecy2300Screen} />

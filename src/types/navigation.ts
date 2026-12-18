@@ -59,6 +59,7 @@ export type RootStackParamList = {
   Moments: undefined;
   About: undefined;
   ContactSupport: undefined;
+  Legal: { doc: 'privacy' | 'terms' | 'legal' };
   Timeline: undefined;
   TimelineEventDetail: { eventId: string };
   Prophecy2300: undefined;
